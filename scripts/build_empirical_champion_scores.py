@@ -37,6 +37,38 @@ def has_combat_stats(participant: dict[str, Any]) -> bool:
     return stats.get("total_damage_dealt_to_champions") is not None
 
 
+# Riot's end-of-game payload stores these as int32.  A runaway Mayhem augment
+# loop can wrap one past 2**31, so it arrives negative (or absurdly large).
+# One such game is enough to drag a champion's mean damage below zero, which
+# then blows up every team feature built from it.  Real games stay orders of
+# magnitude under this cap (seen: 5e7 mitigated in a 76-minute game).
+SANE_STAT_MAX = 1e9
+SANITY_CHECKED_STATS = (
+    "total_damage_dealt_to_champions",
+    "physical_damage_dealt_to_champions",
+    "magic_damage_dealt_to_champions",
+    "true_damage_dealt_to_champions",
+    "time_ccing_others",
+    "total_damage_taken",
+    "damage_self_mitigated",
+    "total_heal",
+    "total_units_healed",
+    "total_heals_on_teammates",
+    "total_damage_shielded_on_teammates",
+    "effective_heal_and_shielding",
+)
+
+
+def has_sane_combat_stats(participant: dict[str, Any]) -> bool:
+    """False when any stat the fold reads is negative, non-finite or absurd."""
+    stats = participant.get("stats") or {}
+    for key in SANITY_CHECKED_STATS:
+        value = safe_float(stats.get(key))
+        if not (0.0 <= value <= SANE_STAT_MAX):  # also rejects NaN
+            return False
+    return True
+
+
 def safe_float(value: Any) -> float:
     try:
         return float(value or 0.0)
@@ -95,6 +127,9 @@ def add_match_to_agg(
     if len(by_team[100]) != 5 or len(by_team[200]) != 5:
         return
     if any(not has_combat_stats(participant) for team in by_team.values() for participant in team):
+        return
+    # A corrupt stat poisons team shares too, so drop the whole game.
+    if any(not has_sane_combat_stats(participant) for team in by_team.values() for participant in team):
         return
 
     blue_won = int(bool(blue_wins))

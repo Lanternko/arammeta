@@ -92,6 +92,31 @@ def feature_chunk(teams: TeamRows, idx_to_cid, profiles, feature_set, n_champs):
     return np.concatenate([champ, *comp_blocks], axis=1), names
 
 
+DEAD_MODEL_COEF = 1e-6
+
+
+def check_profiles(profiles) -> None:
+    """Refuse to train on champion profiles a corrupt game has poisoned: one
+    negative damage mean puts the team features on a scale lbfgs cannot fit."""
+    bad = [
+        int(cid) for cid, p in profiles.items()
+        if any(not (np.isfinite(v) and v >= 0.0) for v in (p.physical_dpm, p.magic_dpm, p.true_dpm))
+    ]
+    if bad:
+        raise click.ClickException(
+            f"champion profiles have negative or non-finite damage for champion ids {sorted(bad)[:10]}; "
+            "refusing to train (corrupt games in the pool?)")
+
+
+def check_model_alive(model) -> None:
+    """Refuse to ship a model that learned nothing (every coefficient ~0, i.e.
+    a 50% coin flip): the site would reject it and block every data publish."""
+    peak = float(np.abs(model.coef_).max())
+    if not np.isfinite(peak) or peak < DEAD_MODEL_COEF:
+        raise click.ClickException(
+            f"trained model is dead (max |coef| = {peak:.3g}); not writing artifacts")
+
+
 def build_x(blue: np.ndarray, red: np.ndarray, idx_to_cid, profiles, feature_set, n_champs):
     """CSR features for every game, built a slice at a time.  *blue*/*red* are
     ``(games, 5)`` champion columns.
@@ -215,6 +240,7 @@ def main(data, score_csv, current_patch, prev_patch, baseline_patch, holdout, va
                                            selected_rows=train_rows,
                                        ))
 
+    check_profiles(profiles)
     x_all, feat_names = build_x(blue_cols, red_cols, idx_to_cid, profiles, feature_set, n_champs)
     del blue_cols, red_cols
     feature_names = [f"champion:{idx_to_cid[i]}" for i in range(n_champs)] + feat_names
@@ -262,6 +288,8 @@ def main(data, score_csv, current_patch, prev_patch, baseline_patch, holdout, va
     ship_model = LogisticRegression(C=c_rec, max_iter=2000, solver="lbfgs")
     ship_model.fit(x_all, y_all, sample_weight=w_all)
     click.echo(f"shipped model: refit on all {len(y_all)} rows (C={c_rec}, half-life {half_life_days:g}d)")
+
+    check_model_alive(ship_model)
 
     # Save production model (drop-in for recommend_gui), same schema as train_composition_lr.
     out.mkdir(parents=True, exist_ok=True)
