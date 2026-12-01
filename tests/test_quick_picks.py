@@ -4,6 +4,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+import httpx
 
 from aram_nn.quick_picks import QuickPickSource, select_quick_overview
 
@@ -134,6 +137,92 @@ class QuickPickSourceTests(unittest.TestCase):
             # Not on disk and not allowed to download: the Tk thread gets None, not a stall.
             self.assertIsNone(source.icon_path("https://example.test/flash.png", fetch=False))
             self.assertIsNone(source.icon_path("", fetch=False))
+
+
+# What export_data() ships to other PCs: champion win rates and nothing else.
+PACKAGED = {"champs": {"7": {"name": "X", "wr": 0.5, "g": 10}}, "augs": {}}
+SITE = {**PAYLOAD, "champs": {"7": {"name": "X"}}}
+
+
+class FrozenAppPayloadTests(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.cache = Path(tmp.name)
+        self.site = SITE
+        self.online = True
+        self.requests: list[tuple[str, str | None]] = []
+        patcher = mock.patch("aram_nn.quick_picks.httpx.get", side_effect=self._get)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _get(self, url, params=None, **_):
+        self.requests.append((url, (params or {}).get("v")))
+        if not self.online:
+            raise httpx.ConnectError("offline")
+        if url.endswith("tier-list.json"):
+            return httpx.Response(200, json=self.site)
+        if url.endswith("/7.json"):
+            return httpx.Response(200, json=_detail())
+        return httpx.Response(200, content=b"png")
+
+    def _source(self) -> QuickPickSource:
+        return QuickPickSource(dict(PACKAGED), self.cache, site_payload=True)
+
+    def test_packaged_payload_is_completed_from_the_site(self) -> None:
+        source = self._source()
+
+        self.assertTrue(source.warm(7))
+        ov = source.overview(7)
+        self.assertEqual([i.name for i in ov.items], ["核心一", "核心二", "鞋", "Third", "第四件"])
+        self.assertEqual([a.name for a in ov.augments["kSilver"]], ["銀增幅"])
+        self.assertTrue(all(source.icon_path(ref, fetch=False) for ref in ov.icon_refs()))
+        self.assertIn(("https://arammeta.com/api/champions/7.json", "v1"), self.requests)
+        self.assertEqual(sum(url.endswith("tier-list.json") for url, _ in self.requests), 1)
+        self.assertFalse((self.cache / "detail" / "unversioned").exists())
+        self.assertEqual(list(self.cache.rglob("*.tmp")), [])
+
+    def test_shards_cached_by_the_old_app_are_ignored(self) -> None:
+        old = self.cache / "detail" / "unversioned" / "7.json"
+        old.parent.mkdir(parents=True)
+        old.write_text("{}", encoding="utf-8")
+
+        self.assertTrue(self._source().overview(7).complete)
+
+    def test_offline_reuses_the_last_payload_and_shard(self) -> None:
+        self._source().warm(7)
+        self.online = False
+
+        self.assertEqual(self._source().overview(7).items[0].name, "核心一")
+
+    def test_no_usable_payload_is_a_failure_not_bare_ids(self) -> None:
+        for name, online, site in (("offline", False, SITE), ("incomplete", True, PACKAGED)):
+            with self.subTest(name):
+                self.online, self.site = online, site
+                source = self._source()
+                self.assertFalse(source.warm(7))
+                self.assertIsNone(source.overview(7))
+
+    def test_recovers_once_the_site_is_reachable(self) -> None:
+        self.online = False
+        source = self._source()
+        self.assertFalse(source.warm(7))
+        self.online = True
+        self.assertTrue(source.warm(7))
+
+    def test_refresh_does_not_rename_a_champion_already_shown(self) -> None:
+        source = self._source()
+        source.warm(7)
+        self.site = {**SITE, "detailVersion": "v2", "itemLut": {"1": {"z": "改名"}}}
+        source._payload_at = float("-inf")
+        source._current_payload()
+
+        self.assertEqual(source.payload["detailVersion"], "v2")
+        self.assertEqual(source.overview(7).items[0].name, "核心一")
+
+    def test_source_checkout_never_fetches_the_site_payload(self) -> None:
+        QuickPickSource(PAYLOAD, self.cache).warm(7)
+        self.assertFalse(any(url.endswith("tier-list.json") for url, _ in self.requests))
 
 
 if __name__ == "__main__":

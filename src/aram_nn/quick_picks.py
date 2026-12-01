@@ -15,7 +15,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -23,6 +26,9 @@ import httpx
 
 SITE_BASE = "https://arammeta.com/"
 DDRAGON_ITEM_ICON = "https://ddragon.leagueoflegends.com/cdn/{ver}/img/item/{item_id}.png"
+SITE_PAYLOAD = "api/tier-list.json"
+PAYLOAD_MAX_AGE_SEC = 1800.0
+ICON_WORKERS = 8
 RARITIES = ("kSilver", "kGold", "kPrismatic")
 TOP_AUGMENTS = 3
 
@@ -77,6 +83,23 @@ class QuickOverview:
         for rows in self.augments.values():
             refs.extend(row.icon for row in rows)
         return [ref for ref in refs if ref]
+
+
+def _write_atomic(path: Path, content: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        temp.write_bytes(content)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _usable_payload(payload) -> bool:
+    """Whether the payload can name items and augments (the desktop data package cannot)."""
+    return isinstance(payload, dict) and all(
+        payload.get(key) for key in ("itemLut", "ddv", "augs", "champs", "detailVersion")
+    )
 
 
 def _finite(value) -> float | None:
@@ -190,6 +213,12 @@ class QuickPickSource:
     source checkout.  Anything missing there is fetched from the public site
     and kept under `cache_dir`.  All methods are safe to call off the Tk
     thread; none of them create Tk objects.
+
+    `site_payload=True` is for the frozen app, whose packaged payload carries
+    only champion win rates: names, icons and augments then come from the
+    site's own tier payload, refreshed on load and kept for offline use.
+    Without any usable copy there is no detail, so the UI reports a failed
+    load instead of rendering bare item ids and empty augment lists.
     """
 
     def __init__(
@@ -199,30 +228,76 @@ class QuickPickSource:
         local_root: Path | None = None,
         site_base: str = SITE_BASE,
         timeout: float = 6.0,
+        site_payload: bool = False,
     ) -> None:
         self.payload = payload
         self.cache_dir = Path(cache_dir)
         self.local_root = Path(local_root) if local_root else None
         self.site_base = site_base.rstrip("/") + "/"
         self.timeout = timeout
-        self._details: dict[int, dict | None] = {}
+        self.site_payload = site_payload
+        # Each champion keeps the payload its shard was loaded with, so a later
+        # refresh can never pair one site build's names with another's rows.
+        self._details: dict[int, tuple[dict, dict]] = {}
+        self._payload_at: float | None = None
+        self._payload_lock = threading.Lock()
         self._lock = threading.Lock()
 
     # ----- detail shards -----
 
     def detail(self, champion_id: int) -> dict | None:
+        loaded = self._loaded(champion_id)
+        return loaded[0] if loaded else None
+
+    def _loaded(self, champion_id: int) -> tuple[dict, dict] | None:
         with self._lock:
             if champion_id in self._details:
                 return self._details[champion_id]
-        detail = self._load_detail(champion_id)
-        if detail:  # a failed fetch stays uncached so the next game retries
-            with self._lock:
-                self._details[champion_id] = detail
-        return detail
+        payload = self._current_payload()
+        if payload is None:
+            return None
+        detail = self._load_detail(champion_id, payload)
+        if not detail:  # a failed fetch stays uncached so the next game retries
+            return None
+        with self._lock:
+            return self._details.setdefault(champion_id, (detail, payload))
 
-    def _load_detail(self, champion_id: int) -> dict | None:
-        base = str(self.payload.get("detailBase") or "api/champions").strip("/")
-        version = str(self.payload.get("detailVersion") or "unversioned")
+    def _current_payload(self) -> dict | None:
+        if not self.site_payload:
+            return self.payload
+        with self._payload_lock:
+            if self._payload_at is not None and time.monotonic() - self._payload_at < PAYLOAD_MAX_AGE_SEC:
+                return self.payload
+            cached = self.cache_dir / "tier-list.json"
+            try:
+                response = httpx.get(
+                    f"{self.site_base}{SITE_PAYLOAD}", timeout=self.timeout, follow_redirects=True,
+                )
+                payload = response.json() if response.status_code == 200 else None
+            except (httpx.HTTPError, ValueError):
+                payload = None
+            if _usable_payload(payload):
+                self.payload = payload
+                self._payload_at = time.monotonic()
+                try:
+                    _write_atomic(cached, response.content)
+                except OSError:
+                    pass
+                return payload
+            if _usable_payload(self.payload):  # this session's earlier copy
+                return self.payload
+            try:
+                payload = json.loads(cached.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return None
+            if not _usable_payload(payload):
+                return None
+            self.payload = payload
+            return payload
+
+    def _load_detail(self, champion_id: int, payload: dict) -> dict | None:
+        base = str(payload.get("detailBase") or "api/champions").strip("/")
+        version = str(payload.get("detailVersion") or "unversioned")
         rel = f"{base}/{int(champion_id)}.json"
         cached = self.cache_dir / "detail" / version / f"{int(champion_id)}.json"
         candidates = [cached]
@@ -242,17 +317,19 @@ class QuickPickSource:
             if response.status_code != 200:
                 return None
             detail = response.json()
-            cached.parent.mkdir(parents=True, exist_ok=True)
-            cached.write_bytes(response.content)
-            return detail
-        except (httpx.HTTPError, OSError, ValueError):
+        except (httpx.HTTPError, ValueError):
             return None
+        try:
+            _write_atomic(cached, response.content)
+        except OSError:
+            pass
+        return detail
 
     def overview(self, champion_id: int, route: int = 0) -> QuickOverview | None:
-        detail = self.detail(champion_id)
-        if not detail:
+        loaded = self._loaded(champion_id)
+        if not loaded:
             return None
-        return select_quick_overview(champion_id, detail, self.payload, route)
+        return select_quick_overview(champion_id, *loaded, route)
 
     # ----- icons -----
 
@@ -275,20 +352,19 @@ class QuickPickSource:
             response = httpx.get(url, timeout=self.timeout, follow_redirects=True)
             if response.status_code != 200 or not response.content:
                 return None
-            cached.parent.mkdir(parents=True, exist_ok=True)
-            cached.write_bytes(response.content)
+            _write_atomic(cached, response.content)
             return cached
         except (httpx.HTTPError, OSError):
             return None
 
     def warm(self, champion_id: int) -> bool:
         """Fetch the shard and every icon any route of this champion shows."""
-        detail = self.detail(champion_id)
-        if not detail:
+        loaded = self._loaded(champion_id)
+        if not loaded:
             return False
         refs: set[str] = set()
-        for route in range(max(1, route_count(detail))):
-            refs.update(select_quick_overview(champion_id, detail, self.payload, route).icon_refs())
-        for ref in sorted(refs):
-            self.icon_path(ref)
+        for route in range(max(1, route_count(loaded[0]))):
+            refs.update(select_quick_overview(champion_id, *loaded, route).icon_refs())
+        with ThreadPoolExecutor(ICON_WORKERS) as pool:
+            list(pool.map(self.icon_path, sorted(refs)))
         return True
