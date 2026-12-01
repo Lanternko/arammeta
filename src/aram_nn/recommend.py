@@ -525,7 +525,7 @@ def predict_blue_prob(
 class Suggestion:
     champion_id: int
     source: str            # "keep" or "bench"
-    win_prob: float        # absolute P(blue wins) under unknown/zeroed opponent
+    win_prob: float        # P(my team wins), opponent and side unknown
     delta: float           # display alias for score
     prob_delta_lr: float   # LR win_prob - baseline
     synergy_delta: float   # candidate anchor synergy minus current anchor synergy
@@ -762,11 +762,18 @@ def suggest_for_cell(
 
     baseline = predict_blue_prob(my_team_ids, model)
     baseline_logit = _logit_prob(baseline)
+    team_baseline = baseline
     ml_baseline_logit = float("nan")
     use_ml_delta = False
     if composition_model is not None:
         ml_baseline_logit, ml_unknown = composition_model.team_logit_contribution(my_team_ids)
         use_ml_delta = not ml_unknown and not math.isnan(ml_baseline_logit)
+        # The LR intercept is the blue-side advantage, so anchoring on it shows
+        # every team as if it were blue.  The single-team calibration is
+        # side-neutral and is what the team-combo rows already display.
+        if use_ml_delta and composition_model.single_team_intercept is not None:
+            baseline_logit = float(ml_baseline_logit + composition_model.single_team_intercept)
+            team_baseline = float(_sigmoid(baseline_logit))
     anchors = [int(c) for c in my_team_ids if int(c) != int(my_current_id)]
     current_synergy, _, _ = _combine_synergy(anchors, int(my_current_id), pair_stats)
 
@@ -804,7 +811,7 @@ def suggest_for_cell(
             ml_logit, ml_unknown = composition_model.team_logit_contribution(swapped)
             if not ml_unknown and not math.isnan(ml_logit):
                 prob = float(_sigmoid(baseline_logit + ml_logit - ml_baseline_logit))
-                score = prob - baseline
+                score = prob - team_baseline
             else:
                 score = 0.7 * synergy_delta + 0.3 * prob_delta_lr
         else:

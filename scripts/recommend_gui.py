@@ -677,6 +677,7 @@ def get_live_game_snapshot(alias_to_id: dict[str, int], timeout_sec: float = 1.0
     return {
         "my_team_ids": my_team_ids,
         "enemy_team_ids": enemy_team_ids,
+        "my_side": "blue" if active_team == "ORDER" else "red",
         "active_champion_id": active_champion_id or my_team_ids[0],
         "names": names,
         "game_time": ((data.get("gameData") or {}).get("gameTime")),
@@ -759,6 +760,8 @@ def get_gameflow_team_snapshot(session: dict | None, current_summoner: dict | No
     return {
         "my_team_ids": my_team_ids,
         "enemy_team_ids": enemy_team_ids,
+        # teamOne/teamTwo -> blue/red is unverified here; live data fills it in.
+        "my_side": None,
         "active_champion_id": active_champion_id,
         "names": {},
         "game_time": None,
@@ -778,8 +781,14 @@ def predict_matchup_prob(
     enemy_team_ids: list[int],
     model,
     composition_model,
+    my_side: str | None = None,
 ) -> float:
-    """Predict P(my team wins) with both in-game teams known."""
+    """Predict P(my team wins) with both in-game teams known.
+
+    The model intercept is the blue-side advantage: add it on "blue", subtract
+    it on "red", and leave it out when the side is unknown (None).
+    """
+    side_sign = {"blue": 1.0, "red": -1.0}.get(my_side, 0.0)
     if len(my_team_ids) != 5 or len(enemy_team_ids) != 5:
         return float("nan")
 
@@ -787,9 +796,9 @@ def predict_matchup_prob(
         my_logit, my_unknown = composition_model.team_logit_contribution(my_team_ids)
         enemy_logit, enemy_unknown = composition_model.team_logit_contribution(enemy_team_ids)
         if not my_unknown and not enemy_unknown:
-            return _sigmoid_scalar(float(my_logit - enemy_logit + composition_model.intercept))
+            return _sigmoid_scalar(float(my_logit - enemy_logit + side_sign * composition_model.intercept))
 
-    logit = float(model.intercept)
+    logit = side_sign * float(model.intercept)
     for cid in my_team_ids:
         idx = model.champ_to_idx.get(int(cid))
         if idx is None:
@@ -876,6 +885,7 @@ def poll_loop(
                                     "ingame",
                                     tuple(snapshot["my_team_ids"]),
                                     tuple(snapshot["enemy_team_ids"]),
+                                    snapshot["my_side"],
                                 )
                                 if state != last_hash:
                                     current_combo = describe_team_combo(
@@ -893,6 +903,7 @@ def poll_loop(
                                         snapshot["enemy_team_ids"],
                                         model,
                                         composition_model,
+                                        snapshot["my_side"],
                                     )
                                     q.put(("ingame", snapshot, current_combo, enemy_combo))
                                     last_hash = state
