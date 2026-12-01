@@ -131,7 +131,8 @@ def _quick_pick_source(payload: dict, payload_path: Path) -> QuickPickSource | N
     """In-game quick picks read the site's generated champion shards.
 
     From source those sit next to the tier payload under docs/; the frozen app
-    ships only the tier payload, so it fetches shards from the public site.
+    ships champion win rates only, so it fetches the shards and the payload
+    that names their items and augments from the public site.
     """
     if not payload:
         return None
@@ -140,6 +141,7 @@ def _quick_pick_source(payload: dict, payload_path: Path) -> QuickPickSource | N
         payload,
         _icon_cache_dir().parent / "quick-picks",
         local_root=None if frozen else payload_path.parent.parent,
+        site_payload=frozen,
     )
 
 
