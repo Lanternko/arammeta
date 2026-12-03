@@ -314,7 +314,8 @@ def pick_role_verdict(
     override_score: float = 0.55,
     loyal_share: float = 0.45,
     loyal_override_share: float = 0.55,
-    tvd_thresh: float = 0.18,
+    tvd_thresh: float = 0.20,
+    allround_score: float = 0.30,
 ) -> dict | None:
     """Choose the headline role and title kind from win rate, volume, and pick share.
 
@@ -322,7 +323,9 @@ def pick_role_verdict(
     population), empirical-Bayes shrinkage (``prior``), binomial confidence
     (sqrt(n)), and population-normalized pick preference ((share / pop) ** beta),
     while letting a high-pick main role with >= population win rate stay "top"
-    unless another role overwhelmingly outperforms it.
+    unless another role overwhelmingly outperforms it. Balanced players
+    (``tvd <= tvd_thresh``) without a strong standout (``score < allround_score``)
+    resolve to "allrounder".
     """
     if not class_rows:
         return None
@@ -378,6 +381,9 @@ def pick_role_verdict(
     if qualified_main and not strong_alt:
         main_score = best["score"] if (best is not None and best["role"] == main_role) else 0.0
         return _result("top", main, main_ratio, main_score)
+
+    if everyone_share and tvd <= tvd_thresh and (best is None or best["score"] < allround_score):
+        return _result("allrounder", main, main_ratio, 0.0)
 
     if best is not None and best["score"] >= score_thresh:
         if best["role"] == main_role or best["pick_ratio"] >= 1.3:
@@ -989,22 +995,33 @@ def pick_badge(mine: dict, ref: dict | None) -> dict | None:
     return best
 
 
-def pick_class(roles: list[dict], dist: dict[str, list[float]]) -> dict | None:
-    """Role whose share is highest relative to other players.
+def everyone_role_share(champ_meta: dict[str, dict]) -> dict[str, float]:
+    """Population pick share per primary role, from tier-list champion game counts."""
+    tag_games: Counter = Counter()
+    for m in champ_meta.values():
+        if m.get("tags") and m.get("g"):
+            tag_games[m["tags"][0]] += m["g"]
+    total = sum(tag_games.values())
+    return {t: g / total for t, g in tag_games.items()} if total else {}
 
-    ``roles`` is ``WrappedStats.roles``.  Returns {role, share, percentile} where
-    percentile = share of sampled players this player out-plays on that role.
+
+def role_badge(verdict: dict | None, class_rows: list[dict]) -> dict | None:
+    """Profile badge derived from the classes-card verdict, so both never disagree.
+
+    Returns {kind, role} where kind is "player" (X玩家), "hidden" (隱藏X) or
+    "allrounder" (全能玩家, role kept only for stat/colour choices, no icon).
+    play_more is advice, not identity, so its badge falls back to the main role.
     """
-    mine = {r["role"]: r["share"] for r in roles}
-    best = None
-    for role, ref in dist.items():
-        if not ref:
-            continue
-        s = mine.get(role, 0.0)
-        p = bisect.bisect_left(ref, s) / len(ref)
-        if best is None or (p, s) > (best["percentile"], best["share"]):
-            best = {"role": role, "share": s, "percentile": p}
-    return best
+    if not verdict:
+        return None
+    kind = verdict["kind"]
+    if kind == "allrounder":
+        return {"kind": "allrounder", "role": verdict["role"]}
+    if kind == "hidden":
+        return {"kind": "hidden", "role": verdict["role"]}
+    if kind == "play_more" and class_rows:
+        return {"kind": "player", "role": class_rows[0]["role"]}
+    return {"kind": "player", "role": verdict["role"]}
 
 
 # --- 英雄池 vs 同場次玩家 --------------------------------------------------------

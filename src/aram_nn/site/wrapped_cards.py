@@ -76,6 +76,15 @@ def _role_zh(role: str) -> str:
     return ROLE_LABELS_ZH.get(role, role)
 
 
+def badge_label(rbadge: dict[str, str]) -> str:
+    """Profile badge text for ``player_wrapped.role_badge`` output."""
+    if rbadge["kind"] == "allrounder":
+        return "全能玩家"
+    if rbadge["kind"] == "hidden":
+        return f'隱藏{_role_zh(rbadge["role"])}'
+    return f'{_role_zh(rbadge["role"])}玩家'
+
+
 def real_augment(names: dict[str, Any], aid: str) -> dict[str, Any] | None:
     """Return augment metadata if it has a player-facing CJK name."""
     a = (names.get("augs") or {}).get(aid)
@@ -236,7 +245,6 @@ def build_wrapped_payload(
     stats: pw.WrappedStats,
     names: dict[str, Any],
     percentile: float | None,
-    cls: dict[str, Any] | None,
     *,
     style: str = DEFAULT_STYLE,
     champ_ref: dict[str, Any] | None = None,
@@ -269,6 +277,10 @@ def build_wrapped_payload(
     a1 = augs[0] if augs else None
 
     name, _, tag = stats.riot_id.partition("#")
+    # 職業卡標題與頭像徽章共用同一個 verdict，避免同一人被說成兩種職業
+    class_rows, _ = pw.class_breakdown(stats.champions, champs, class_wr=class_wr)
+    verdict = pw.pick_role_verdict(class_rows, pw.everyone_role_share(champs), class_wr)
+    rbadge = pw.role_badge(verdict, class_rows)
     badge = pw.pick_badge(pw.player_means(stats.edge_means, stats.games, stats.seconds_played), badge_ref)
     pool = len(champs)
     played = len({c["champion_id"] for c in stats.champions if c["champion_id"] in champs})
@@ -345,7 +357,7 @@ def build_wrapped_payload(
         )
 
     def class_high() -> tuple[str, str]:
-        role_name = (cls or {}).get("role")
+        role_name = (rbadge or {}).get("role")
         if role_name == "Tank" and stats.best_tank:
             return high("最高承受傷害", stats.best_tank, f"{stats.best_tank['value']:,}")
         if role_name == "Support" and stats.best_heal:
@@ -472,13 +484,6 @@ def build_wrapped_payload(
         for k, v, t in facts[:6]
     )
 
-    class_rows, _ = pw.class_breakdown(stats.champions, champs, class_wr=class_wr)
-    tag_games: dict[str, int] = {}
-    for m in champs.values():
-        if m.get("tags") and m.get("g"):
-            tag_games[m["tags"][0]] = tag_games.get(m["tags"][0], 0) + m["g"]
-    everyone_share = {t: g / sum(tag_games.values()) for t, g in tag_games.items()} if tag_games else {}
-    verdict = pw.pick_role_verdict(class_rows, everyone_share, class_wr)
     if verdict:
         v_kind, v_role, v_row, v_ratio = verdict["kind"], verdict["role"], verdict["row"], verdict["ratio"]
         rname = _role_zh(v_role)
@@ -554,10 +559,16 @@ def build_wrapped_payload(
     classes_html = "".join(class_row(r) for r in class_rows)
     persona_html = f'<div class="persona">{html.escape(badge["title"])}</div>' if badge else ""
     # 職業徽章掛在頭像下緣（樣式在 player_wrapped.html .rbadge）
-    role_badge = (
-        f'<span class="rbadge"><span><span><span><i style="--m:url({masks.get(cls["role"], "")})"></i>'
-        f'<b>{_role_zh(cls["role"])}玩家</b></span></span></span></span>'
-    ) if cls else ""
+    role_badge = ""
+    if rbadge:
+        icon = (
+            "" if rbadge["kind"] == "allrounder"
+            else f'<i style="--m:url({masks.get(rbadge["role"], "")})"></i>'
+        )
+        role_badge = (
+            f'<span class="rbadge"><span><span><span>{icon}'
+            f'<b>{badge_label(rbadge)}</b></span></span></span></span>'
+        )
     edge_line = f'<div class="edge">{class_fact}</div>' if class_fact else ""
     review_html = _review_card(
         stats.fav_best_game,
@@ -618,7 +629,7 @@ def build_wrapped_payload(
         cards.append({"id": "aug", "html": aug_html})
     cards.append({"id": "trivia", "html": trivia_card_html})
 
-    colour_role = cls["role"] if cls else (class_rows[0]["role"] if class_rows else None)
+    colour_role = rbadge["role"] if rbadge else None
     if style == "hextech":
         pal = HEXTECH
     elif style in BERRY:
@@ -640,6 +651,7 @@ def build_wrapped_payload(
         "hero": c1_meta["name"],
         "persona": badge["title"] if badge else "",
         "class_title": classes_title,
+        "role_badge": badge_label(rbadge) if rbadge else "",
         "games": stats.games,
         "wr": int(round(stats.win_rate * 100)),
         "cards": cards,

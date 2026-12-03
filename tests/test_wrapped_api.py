@@ -6,7 +6,11 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from aram_nn.lcu import player_wrapped as pw
-from aram_nn.site.wrapped_api import WrappedService, create_wrapped_app
+from aram_nn.site.wrapped_api import (
+    RESULT_CACHE_VERSION,
+    WrappedService,
+    create_wrapped_app,
+)
 from aram_nn.site.wrapped_cards import extract_card_css
 
 
@@ -130,7 +134,7 @@ def test_wrapped_api_resolves_inputs_caches_and_serves_assets(tmp_path):
         assert data["art_url"] == "/api/wrapped/dd/img/champion/splash/Yasuo_0.jpg"
 
     # Disk cache file created and reused
-    cached_file = cache_dir / "wrapped_results" / "bush-puuid_lilac.json"
+    cached_file = cache_dir / "wrapped_results" / f"bush-puuid_lilac_v{RESULT_CACHE_VERSION}.json"
     assert cached_file.is_file()
 
     # Unknown player -> 404 and negative-cached
