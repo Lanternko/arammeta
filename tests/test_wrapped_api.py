@@ -111,6 +111,8 @@ def test_wrapped_api_resolves_inputs_caches_and_serves_assets(tmp_path):
     app = create_wrapped_app(svc, rate_limit_per_hour=50)
     client = TestClient(app)
 
+    assert client.get("/api/wrapped/health").json() == {"ok": True}
+
     # Landing HTML serves with injected CSS and OG tags
     home = client.get("/")
     assert home.status_code == 200

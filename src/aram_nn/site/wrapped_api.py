@@ -460,6 +460,11 @@ def create_wrapped_app(
                 return FileResponse(cand, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
         raise HTTPException(status_code=404, detail="og image not found")
 
+    @app.get("/api/wrapped/health")
+    def health() -> JSONResponse:
+        """Cheap liveness probe for the watchdog: no DB query, never rate-limited."""
+        return JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
+
     @app.get("/api/wrapped/player")
     async def player_wrapped_endpoint(
         request: Request,
