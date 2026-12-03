@@ -140,6 +140,29 @@ _PARTICIPANT_STAT_ALIASES: dict[str, tuple[str, ...]] = {
     "sight_wards_bought": ("sightWardsBoughtInGame",),
     "neutral_minions_enemy_jungle": ("neutralMinionsKilledEnemyJungle",),
     "neutral_minions_team_jungle": ("neutralMinionsKilledTeamJungle",),
+    # --- SGP (match-v5) only, from 2026-12-04.  LCU-captured rows never have
+    # them; tell the two apart by total_heals_on_teammates being present.
+    # The first five live in v5 ``challenges``.
+    "save_ally_from_death": ("saveAllyFromDeath",),
+    "skillshots_hit": ("skillshotsHit",),
+    "skillshots_dodged": ("skillshotsDodged",),
+    "snowballs_hit": ("snowballsHit",),
+    "heal_from_map_sources": ("HealFromMapSources",),
+    # Ping counts, mostly zero.
+    "all_in_pings": ("allInPings",),
+    "assist_me_pings": ("assistMePings",),
+    "basic_pings": ("basicPings",),
+    "command_pings": ("commandPings",),
+    "danger_pings": ("dangerPings",),
+    "enemy_missing_pings": ("enemyMissingPings",),
+    "enemy_vision_pings": ("enemyVisionPings",),
+    "get_back_pings": ("getBackPings",),
+    "hold_pings": ("holdPings",),
+    "need_vision_pings": ("needVisionPings",),
+    "on_my_way_pings": ("onMyWayPings",),
+    "push_pings": ("pushPings",),
+    "retreat_pings": ("retreatPings",),
+    "vision_cleared_pings": ("visionClearedPings",),
 }
 
 # Keys omitted from the stored payload when their value is 0, instead of written
@@ -162,6 +185,14 @@ _SPARSE_ZERO_STAT_KEYS = frozenset({
     "vision_score", "wards_placed", "wards_killed",
     "vision_wards_bought", "sight_wards_bought",
     "neutral_minions_enemy_jungle", "neutral_minions_team_jungle",
+    # SGP-only (see above): absent in an SGP row means 0.
+    "save_ally_from_death", "skillshots_hit", "skillshots_dodged",
+    "snowballs_hit", "heal_from_map_sources", "all_in_pings",
+    "assist_me_pings", "basic_pings", "command_pings",
+    "danger_pings", "enemy_missing_pings", "enemy_vision_pings",
+    "get_back_pings", "hold_pings", "need_vision_pings",
+    "on_my_way_pings", "push_pings", "retreat_pings",
+    "vision_cleared_pings",
 })
 
 
