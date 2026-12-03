@@ -16,7 +16,8 @@ MayhemLCUWatchdogKeepalive（Task Scheduler，每分鐘）
 ARAMMeta API／Tunnel（Task Scheduler，登入時啟動）
 ├─ data/site/run_meta_pick_api.py
 ├─ data/site/run_arammeta_tunnel.py
-└─ ARAMMeta Watchdog（登入時＋每分鐘）自癒 API 與 tunnel
+├─ data/site/run_wrapped_api.py：年度回顧查詢 API（:8793，code 跑 worktrees/wrapped-runtime）
+└─ ARAMMeta Watchdog（登入時＋每分鐘）自癒 API、Wrapped API 與 tunnel
    └─ data/site/watch_arammeta.py
 
 ARAMMeta Backup（Task Scheduler，每日 03:15）
@@ -50,6 +51,7 @@ Crawler 通知（Task Scheduler）
 | Recommender refresh | `scripts/mayhem_lcu_watchdog.py` defaults | growth 25%；目前 patch 至少 15,000 games |
 | 生成站台 allowlist | `src/aram_nn/site/static_publish.py::DEFAULT_DOC_PATHS` | atomic build／stage／commit／push |
 | ARAMMeta API tasks | `data/site/install_arammeta_tasks.ps1`（本機、gitignored） | API、Tunnel、每分鐘 Watchdog、03:15 Backup |
+| Wrapped API（arammeta.com/wrapped 查詢） | 排程 `ARAMMeta Wrapped API` → `data/site/run_wrapped_api.py`（本機、gitignored）；tunnel `~/.cloudflared/config.yml` 的 `path: ^/api/wrapped/` 規則 | uvicorn `127.0.0.1:8793`，每 IP 每小時 60 次；code 跑 detached `aram-winrate-nn-workspace\worktrees\wrapped-runtime`（不動主 API 的 api-runtime），上線後端改動＝前進該 worktree 再殺 8793 的 process；頁面 `docs/wrapped/` 由 `scripts/build_wrapped_page.py` 產生 |
 
 `mayhem_lcu_watchdog.py --help` 顯示的是通用 CLI defaults；這台機器以 `watchdog_keepalive.ps1` 的參數覆寫為準。調整 production profile 時改 wrapper，不要只改 Python default 或備份 XML。
 
@@ -68,6 +70,7 @@ Crawler 通知（Task Scheduler）
 | Discord crawler tasks | `logs/crawler-stall-alert.log`、`logs/crawler-status-discord.log` |
 | Stale DB snapshot 保留策略 | `logs/prune-stale-db-snapshots.log`（無可刪時不寫 log） |
 | ARAMMeta API／tunnel／backup | `data/site/` 下對應 `.log`、`.out.log`、`.err.log` 與 `backups/` |
+| Wrapped API | `data/site/wrapped_api.{out,err}.log`；watchdog 動作記在 `data/site/arammeta_watchdog.jsonl` 的 `wrapped_ok` |
 
 State JSON／JSONL 是恢復與門檻判斷依據，不是可隨手清除的 cache。`games.db`、`games.db-wal`、`games.db-shm` 在 collector 執行時絕對不要移動、替換或分開處理。
 
