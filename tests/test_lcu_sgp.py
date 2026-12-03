@@ -107,11 +107,12 @@ def test_converted_game_parses_like_lcu_detail() -> None:
     assert first["perks"] == {"ids": [8112, 8139, 8138, 8135, 8304, 8345], "styles": [8100, 8300]}
     # Map 12 lane/role are NONE and are not stored.
     assert "lane" not in first and "role" not in first
-    # Parity with LCU-sourced rows: LCU never reported these stats, and
-    # challenges must not leak v5-only keys into the payload.
-    assert "total_heals_on_teammates" not in first["stats"]
-    assert "total_damage_shielded_on_teammates" not in first["stats"]
-    assert "effective_heal_and_shielding" not in first["stats"]
+    # v5-only ally stats are kept (LCU rows lack them: absent = not captured);
+    # challenges reach the whitelist, but non-whitelisted keys (kda) do not.
+    assert first["stats"]["total_heals_on_teammates"] == 500
+    assert first["stats"]["total_damage_shielded_on_teammates"] == 700
+    assert first["stats"]["effective_heal_and_shielding"] == 1234
+    assert "kda" not in first["stats"]
     private = record["participants_private"][0]
     assert private["puuid"] == "puuid-0"
     assert private["riotId"] == "name0#TW2"

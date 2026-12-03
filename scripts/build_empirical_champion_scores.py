@@ -69,6 +69,9 @@ def has_sane_combat_stats(participant: dict[str, Any]) -> bool:
     return True
 
 
+USE_ALLY_HEAL_STATS = False
+
+
 def safe_float(value: Any) -> float:
     try:
         return float(value or 0.0)
@@ -154,11 +157,20 @@ def add_match_to_agg(
             frontline = taken + 0.5 * mitigated
             heal = safe_float(stats.get("total_heal"))
             units_healed = max(safe_float(stats.get("total_units_healed")), 1.0)
-            ally_heal_raw = stats.get("total_heals_on_teammates")
-            ally_shield_raw = stats.get("total_damage_shielded_on_teammates")
+            # SGP-captured games carry real ally heal/shield from 2026-12-04;
+            # LCU-captured ones never do.  Mixing the two sustain formulas
+            # within one patch would shift sustain_score (a tier-list/model
+            # input), so they stay ignored until USE_ALLY_HEAL_STATS is turned
+            # on deliberately, once a whole patch has them.
+            if USE_ALLY_HEAL_STATS:
+                ally_heal_raw = stats.get("total_heals_on_teammates")
+                ally_shield_raw = stats.get("total_damage_shielded_on_teammates")
+                effective_heal_shield = safe_float(stats.get("effective_heal_and_shielding"))
+            else:
+                ally_heal_raw = ally_shield_raw = None
+                effective_heal_shield = 0.0
             ally_heal = safe_float(ally_heal_raw)
             ally_shield = safe_float(ally_shield_raw)
-            effective_heal_shield = safe_float(stats.get("effective_heal_and_shielding"))
             if ally_heal_raw is not None or ally_shield_raw is not None:
                 self_heal = max(heal - ally_heal, 0.0)
                 sustain = ally_heal + 0.8 * ally_shield + 0.35 * self_heal
