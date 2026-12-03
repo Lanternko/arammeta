@@ -14,6 +14,7 @@ ADSENSE_SITE_ORIGIN = "https://arammeta.com"
 ADSENSE_CLIENT_ID = "ca-pub-8593280194977470"
 ADSENSE_PUBLISHER_ID = "pub-8593280194977470"
 ADSENSE_CERTIFICATION_AUTHORITY_ID = "f08c47fec0942fa0"
+ADSENSE_FOOTER_SLOT_ID = "7274412715"
 SKILL_SCALING_SNAPSHOT = (
     Path(__file__).resolve().parent / "site_data" / "champ_skill_scaling.json"
 )
@@ -94,6 +95,35 @@ def render_adsense_verification_tag(*, site_url: str = "") -> str:
         "<script async "
         "src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?"
         f"client={client}' crossorigin='anonymous'></script>"
+    )
+
+
+def render_adsense_display_unit(
+    *,
+    site_url: str = "",
+    slot_id: str = ADSENSE_FOOTER_SLOT_ID,
+    label: str = "廣告",
+    with_i18n: bool = True,
+) -> str:
+    """Return a production-only horizontal AdSense display unit for below main content."""
+    if (site_url or "").strip().rstrip("/") != ADSENSE_SITE_ORIGIN:
+        return ""
+    client = html.escape(ADSENSE_CLIENT_ID, quote=True)
+    slot = html.escape(slot_id, quote=True)
+    escaped_label = html.escape(label)
+    i18n_attrs = (
+        " data-i18n-zh='廣告' data-i18n-zh-cn='广告' data-i18n-en='Advertisement'"
+        if with_i18n
+        else ""
+    )
+    return (
+        "<aside class='site-ad-slot' aria-label='Advertisement' data-nosnippet>"
+        f"<span class='site-ad-label'{i18n_attrs}>{escaped_label}</span>"
+        "<ins class='adsbygoogle' style='display:block' "
+        f"data-ad-client='{client}' data-ad-slot='{slot}' "
+        "data-ad-format='horizontal' data-full-width-responsive='true'></ins>"
+        "<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>"
+        "</aside>"
     )
 
 
@@ -706,6 +736,35 @@ li + li { margin-top: 8px; }
 }
 """
 
+_INFO_PAGE_AD_CSS = """
+.site-ad-slot {
+  margin-top: 44px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+.site-ad-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.site-ad-slot ins {
+  display: block;
+  min-height: 90px;
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .site-ad-slot { margin-top: 32px; padding: 10px 12px 12px; }
+  .site-ad-slot ins { min-height: 60px; }
+}
+"""
+
 
 def _header_role_search_html() -> str:
     """Header search popover: name search + one segmented row of role icons.
@@ -976,6 +1035,18 @@ def _info_page_html(
         for href, label, key in nav_items
     )
     adsense = render_adsense_verification_tag(site_url=site_url) if include_adsense else ""
+    if include_adsense:
+        ad_label = (
+            "Advertisement"
+            if html_lang == "en"
+            else "广告" if html_lang == "zh-Hans" else "廣告"
+        )
+        ad_unit = render_adsense_display_unit(
+            site_url=site_url, label=ad_label, with_i18n=False,
+        )
+    else:
+        ad_unit = ""
+    ad_css = _INFO_PAGE_AD_CSS if ad_unit else ""
     return (
         f"<!doctype html><html lang='{esc(html_lang, quote=True)}'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
@@ -984,7 +1055,7 @@ def _info_page_html(
         f"<link rel='canonical' href='{esc(canonical, quote=True)}'>"
         f"<link rel='icon' href='/favicon.svg?v={favicon_asset_version()}' type='image/svg+xml'>"
         f"{head_extra_html}"
-        f"{adsense}<style>{_INFO_PAGE_CSS}{extra_css}</style></head>"
+        f"{adsense}<style>{_INFO_PAGE_CSS}{ad_css}{extra_css}</style></head>"
         f"<body class='{esc(body_class, quote=True)}'>"
         "<header class='topbar'><div class='topbar-inner'>"
         "<a class='brand' href='/' aria-label='arammeta 首頁'>aram<span>meta</span></a>"
@@ -994,7 +1065,7 @@ def _info_page_html(
         f"<p class='eyebrow'>{esc(eyebrow)}</p><h1>{esc(title)}</h1>"
         f"<p class='lede'>{esc(description)}</p>"
         f"<p class='updated'>{esc(updated_label)}{esc(updated_separator)}{esc(updated)}</p>"
-        f"{body_html}</main>"
+        f"{body_html}{ad_unit}</main>"
         "<footer class='page-footer'><div class='page-footer-inner'>"
         f"<nav aria-label='頁尾導覽'>{nav}</nav>"
         f"<p>{esc(footer_disclaimer)}</p>"
@@ -4748,6 +4819,10 @@ def render_html(
     # Each route's own explanation sits under the active view.
     from aram_nn.site.route_intro import route_intro_html
     parts.append(route_intro_html())
+    if not player_history_route:
+        ad_unit = render_adsense_display_unit(site_url=site_url)
+        if ad_unit:
+            parts.append(ad_unit)
     parts.append("</main>")
 
     js = _read_site_template("site.js")
