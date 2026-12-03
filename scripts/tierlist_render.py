@@ -746,6 +746,10 @@ def _header_role_search_html() -> str:
     )
 
 
+# The header's 年度回顧 link (arammeta.com/wrapped) appears from this moment.
+WRAPPED_OPEN_AT = "2026-12-04T11:50:00+08:00"
+
+
 def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> str:
     """Canonical product header shared by the app and feedback page.
 
@@ -810,6 +814,17 @@ def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> st
         "</button>"
     )
     parts.append("<nav class='nav-tabs' role='tablist' aria-label='主要分頁'>")
+    # Year-in-review link, first right after the brand: a plain link out of the SPA (no data-nav-tab, so the
+    # tablist JS ignores it).  Hidden until WRAPPED_OPEN_AT; the inline script
+    # reveals it on pages without site.js; site.js repeats it for app-shell pages,
+    # where scripts inserted with the shell do not run.
+    parts.append(
+        f"<a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/' hidden data-open-at='{WRAPPED_OPEN_AT}' "
+        "data-i18n-zh='年度回顧' data-i18n-zh-cn='年度回顾' data-i18n-en='Year in Review'>年度回顧</a>"
+        "<script>(function(){var a=document.getElementById('nav-wrapped'),"
+        "t=Date.parse(a.dataset.openAt)-Date.now();"
+        "if(t<=0)a.hidden=false;else if(t<864e5)setTimeout(function(){a.hidden=false},t)})()</script>"
+    )
     for i, (nav_key, nav_zh, nav_en, nav_zh_cn) in enumerate(NAV_TABS):
         # Home is reached through the brand, so no product tab starts selected.
         panel_key = "home" if nav_key == "champions" else nav_key

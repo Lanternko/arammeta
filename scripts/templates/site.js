@@ -9,6 +9,14 @@
     }
 
 
+    // 年度回顧 header link: hidden until its open time (data-open-at).
+    const wrappedNav = document.getElementById('nav-wrapped');
+    if (wrappedNav) {
+        const wait = Date.parse(wrappedNav.dataset.openAt) - Date.now();
+        if (wait <= 0) wrappedNav.hidden = false;
+        else if (wait < 864e5) setTimeout(() => { wrappedNav.hidden = false; }, wait);
+    }
+
     // GitHub Pages deep-link bootstrap: lightweight path shells (and 404.html)
     // stash the intended URL then bounce to /.  Restore before any route read
     // so shareable paths like /column/sprees-not-snowball open the right view.
