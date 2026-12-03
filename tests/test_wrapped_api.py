@@ -141,6 +141,8 @@ def test_wrapped_api_resolves_inputs_caches_and_serves_assets(tmp_path):
     # Same-origin asset serving & traversal rejection
     emb = client.get("/assets/emblem.png")
     assert emb.status_code == 200
+    # ACAO even without an Origin header, so a browser-cached copy also passes CORS checks
+    assert emb.headers.get("access-control-allow-origin") == "*"
     assert "immutable" in emb.headers.get("cache-control", "")
 
     aug = client.get("/assets/docs/assets/icons/aug7.png")

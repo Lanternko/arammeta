@@ -85,6 +85,15 @@ def _normalize_query(raw: str) -> str:
     return cleaned
 
 
+# Public images, cached for a year: always send ACAO.  If the browser first caches a
+# copy without it (an <img> loaded without crossorigin), the card saver's CORS
+# request reuses that copy and is blocked.
+IMMUTABLE_PUBLIC_HEADERS = {
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "Access-Control-Allow-Origin": "*",
+}
+
+
 class WrappedService:
     """In-memory index, disk/memory caching, and singleflight builder for Wrapped."""
 
@@ -505,7 +514,7 @@ def create_wrapped_app(
         return FileResponse(
             emblem_path,
             media_type="image/png",
-            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+            headers=IMMUTABLE_PUBLIC_HEADERS,
         )
 
     @app.get("/assets/docs/{asset_path:path}")
@@ -514,7 +523,7 @@ def create_wrapped_app(
         target = (docs_root / asset_path).resolve()
         if not any(root in target.parents for root in docs_allowed_roots) or not target.is_file():
             raise HTTPException(status_code=404, detail="asset not found")
-        return FileResponse(target, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+        return FileResponse(target, headers=IMMUTABLE_PUBLIC_HEADERS)
 
     @app.get("/api/wrapped/dd/{asset_path:path}")
     async def ddragon_proxy(asset_path: str) -> Response:
@@ -530,7 +539,7 @@ def create_wrapped_app(
         return Response(
             content=data,
             media_type=media,
-            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+            headers=IMMUTABLE_PUBLIC_HEADERS,
         )
 
     return app
