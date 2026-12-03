@@ -9,11 +9,11 @@ def _payload():
         "augs": {"3081": {"icon": "assets/icons/destiny.png"}},
         "itemLut": {"3089": {"e": "Rabadon's Deathcap", "z": "死亡之帽"}, "3032": {"e": "Yun Tal", "z": "芮蘭颶風箭"}},
         "champs": {
-            "10": {"name_zh": "凱爾", "name_en": "Kayle", "alias": "Kayle",
+            "10": {"name_zh": "凱爾", "name_en": "Kayle", "alias": "Kayle", "tags": ["Marksman"],
                    "destinyItem": {"id": 3032, "lift": 0.066, "alt": {"id": 3089, "lift": 0.05}}},
-            "1": {"name_zh": "安妮", "name_en": "Annie", "alias": "Annie",
+            "1": {"name_zh": "安妮", "name_en": "Annie", "alias": "Annie", "tags": ["Mage"],
                   "destinyItem": {"id": 3089, "lift": 0.09, "prev": True}},
-            "2": {"name_zh": "歐拉夫", "name_en": "Olaf", "alias": "Olaf"},
+            "2": {"name_zh": "歐拉夫", "name_en": "Olaf", "alias": "Olaf", "tags": ["Fighter"]},
         },
     }
 
@@ -37,6 +37,15 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert "版本 26.23" in zh
     assert "href='https://arammeta.com/augments/weapon-of-destiny/'" in zh
     assert zh.count("rel='alternate'") == 4 and "noindex" not in zh
+    assert "class='dw-common-btn'" in zh
+    assert "data-item='3089' aria-pressed='false'" in zh
+    assert "data-item='3032' aria-pressed='false'" in zh
+    assert zh.count("data-item='3089'") >= 2
+    assert "role-seg-bar role-chip-bar" in zh
+    assert "role-seg-icon role-seg-mage" in zh
+    assert "class='search-wrap dw-search-wrap'" in zh
+    assert "data-tags='Mage'" in zh
+    assert "火女" in zh  # nickname alias included in search keys
     cn = (tmp_path / "zh-cn/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "<html lang='zh-Hans'>" in cn and "凯尔" in cn and "灭世者的死亡之帽" in cn
     assert "href='/zh-cn/champions/kayle/'" in cn
