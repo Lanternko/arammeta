@@ -38,7 +38,7 @@ DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR = 60
 RESULT_CACHE_TTL_SEC = 24 * 3600
 # Bump when payload semantics change so cached cards are not served stale.
 # v2: profile badge follows the classes-card verdict (pick_role_verdict).
-RESULT_CACHE_VERSION = 2
+RESULT_CACHE_VERSION = 3
 NEGATIVE_CACHE_TTL_SEC = 600.0
 _DD_ALLOWED_RE = re.compile(
     r"^(?:img/champion/(?:tiles|splash)/[A-Za-z0-9_]+\.jpg|[0-9.]+/img/(?:champion|item)/[A-Za-z0-9_]+\.png)$"

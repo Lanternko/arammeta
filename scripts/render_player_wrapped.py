@@ -388,8 +388,6 @@ def render(stats: pw.WrappedStats, names: dict, percentile: float | None,
         role = (rbadge or {}).get("role")
         if role == "Tank" and stats.best_tank:
             return high("最高承受傷害", stats.best_tank, f"{stats.best_tank['value']:,}")
-        if role == "Support" and stats.best_heal:
-            return high("最高補血", stats.best_heal, f"{stats.best_heal['value']:,}")
         return high("最高輸出", stats.best_damage, f"{(stats.best_damage or {}).get('damage', 0):,}")
 
     tiles_ = [
