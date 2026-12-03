@@ -16,6 +16,7 @@ if str(SCRIPTS) not in sys.path:
 from tierlist_render import (  # noqa: E402
     _retire_public_column_code,
     _site_base_href,
+    _site_header_html,
     _localize_full_shell_html,
     _spa_deep_link_stub,
     champion_page_routes,
@@ -102,6 +103,42 @@ class SpaPathShellTests(unittest.TestCase):
         self.assertIn("data-ad-format='horizontal'", unit)
         self.assertIn("(adsbygoogle = window.adsbygoogle || []).push({});", unit)
         self.assertIn("site-ad-slot", unit)
+
+    def test_header_has_destiny_link_instead_of_draft_tab(self) -> None:
+        header = _site_header_html(patch_label="26.23")
+        self.assertIn("id='nav-destiny'", header)
+        self.assertIn("href='/augments/weapon-of-destiny/'", header)
+        self.assertNotIn("id='tab-draft'", header)
+        self.assertNotIn("data-nav-tab='draft'", header)
+        # Order: 增幅 -> 命定武器 -> 26.23
+        self.assertLess(header.index("id='tab-augments'"), header.index("id='nav-destiny'"))
+        self.assertLess(header.index("id='nav-destiny'"), header.index("id='tab-changes'"))
+
+    def test_localize_full_shell_rewrites_destiny_and_draft_hrefs(self) -> None:
+        shell = (
+            "<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'>"
+            "<title>arammeta</title><meta name='description' content='d'>"
+            "<link rel='canonical' href='https://arammeta.com/'>"
+            "<meta property='og:url' content='https://arammeta.com/'>"
+            "<meta property='og:title' content='t'><meta name='twitter:title' content='t'>"
+            "<meta property='og:description' content='d'><meta name='twitter:description' content='d'>"
+            "</head><body>"
+            "<a id='nav-destiny' href='/augments/weapon-of-destiny/'>命定武器</a>"
+            "<a href='/draft/'>選角</a>"
+            "</body></html>"
+        )
+        en = _localize_full_shell_html(
+            shell, site_url="https://arammeta.com/", canonical_path="/en/",
+            html_lang="en", title="EN · arammeta", description="en desc",
+        )
+        self.assertIn("href='/en/augments/weapon-of-destiny/'", en)
+        self.assertIn("href='/en/draft/'", en)
+        cn = _localize_full_shell_html(
+            shell, site_url="https://arammeta.com/", canonical_path="/zh-cn/",
+            html_lang="zh-Hans", title="CN · arammeta", description="cn desc",
+        )
+        self.assertIn("href='/zh-cn/augments/weapon-of-destiny/'", cn)
+        self.assertIn("href='/zh-cn/draft/'", cn)
 
     def test_site_base_href(self) -> None:
         self.assertEqual(_site_base_href("https://arammeta.com/"), "https://arammeta.com/")
@@ -422,7 +459,8 @@ class SpaPathShellTests(unittest.TestCase):
                 self.assertNotIn("feedback-footer", page)
                 font_region = "SC" if lang == "zh-Hans" else "TC"
                 self.assertIn(f"family=Noto+Sans+{font_region}:wght@400;500;600;700", page)
-                self.assertIn(f"href='{prefix}/draft/'", page)
+                self.assertIn(f"href='{prefix}/augments/weapon-of-destiny/'", page)
+                self.assertNotIn(f"href='{prefix}/draft/'", page)
                 self.assertIn(f"href='{prefix}/augments/'", page)
                 self.assertNotIn("aria-controls='view-", page)
             cn = (root / "zh-cn/feedback/index.html").read_text(encoding="utf-8")

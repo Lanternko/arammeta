@@ -11,6 +11,12 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from aram_nn.site.champion_search import (
+    ROLE_LABELS,
+    ROLE_ORDER,
+    champion_search_blob,
+)
+
 
 DESTINY_AUGMENT_ID = "3081"
 DESTINY_SLUG = "augments/weapon-of-destiny"
@@ -21,7 +27,8 @@ _COPY = {
         "page_title": "命定武器推薦裝備：每隻英雄第一件出什麼",
         "description": "ARAM 大亂鬥增幅「命定武器」該配哪件裝備？每隻英雄第一件傳說裝備的推薦與勝率差。",
         "lede": "你的第一件傳說裝備會變成命定武器，所以第一件出什麼很重要。下面是每隻英雄的推薦，數字是出這件比不出多贏多少。",
-        "common": "最多英雄適合", "champs": "隻英雄", "search": "搜尋英雄",
+        "common": "最多英雄適合", "champs": "隻英雄", "search": "搜尋英雄名稱（中 / 英）",
+        "role_group": "依職業篩選",
         "or": "或", "prev": "上版資料", "version": "版本", "empty": "找不到這隻英雄",
     },
     "zh-Hans": {
@@ -30,7 +37,8 @@ _COPY = {
         "page_title": "命定武器推荐装备：每个英雄第一件出什么",
         "description": "海克斯大乱斗「命定武器」该配哪件装备？每个英雄第一件传说装备的推荐与胜率差。",
         "lede": "你的第一件传说装备会变成命定武器，所以第一件出什么很重要。下面是每个英雄的推荐，数字是出这件比不出多赢多少。",
-        "common": "最多英雄适合", "champs": "个英雄", "search": "搜索英雄",
+        "common": "最多英雄适合", "champs": "个英雄", "search": "搜索英雄名称（中 / 英）",
+        "role_group": "按职业筛选",
         "or": "或", "prev": "上版数据", "version": "版本", "empty": "找不到这个英雄",
     },
     "en": {
@@ -39,7 +47,8 @@ _COPY = {
         "page_title": "Weapon of Destiny: Best First Item for Every Champion",
         "description": "Which item to pair with the ARAM Mayhem augment Weapon of Destiny: the best first Legendary item for every champion, with the win rate gain.",
         "lede": "Your first Legendary item becomes the Weapon of Destiny, so the first buy matters. Here is the pick for every champion; the number is how much more often you win with it than without it.",
-        "common": "Fits the most champions", "champs": "champions", "search": "Search champion",
+        "common": "Fits the most champions", "champs": "champions", "search": "Search champion (EN / ZH)",
+        "role_group": "Filter by role",
         "or": "or", "prev": "previous patch", "version": "Patch", "empty": "No champion found",
     },
 }
@@ -91,8 +100,15 @@ def destiny_rows(data: dict, cn: dict, *, locale: str, champion_slugs: set[str] 
         slug = str(champ.get("alias") or "").lower()
         names = [champ.get("name_zh") or "", champ.get("name_en") or "", cn_champs.get(str(cid)) or ""]
         name = {"en": names[1], "zh-Hans": names[2] or names[0]}.get(locale, names[0])
+        tags = [str(t) for t in (champ.get("tags") or []) if t]
+        keys = champion_search_blob(
+            [*names, slug],
+            alias=slug,
+            t2s=cn.get("t2s") if isinstance(cn, dict) else None,
+        )
         rows.append({
-            "cid": str(cid), "image": str(champ.get("image") or ""), "name": name or names[1], "keys": " ".join(n for n in names if n).lower(),
+            "cid": str(cid), "image": str(champ.get("image") or ""), "name": name or names[1],
+            "keys": keys, "tags": tags,
             "slug": slug if champion_slugs is None or slug in champion_slugs else "",
             "best": best, "alt": item(destiny["alt"]) if (destiny.get("alt") or {}).get("id") else None,
             "prev": bool(destiny.get("prev")),
@@ -145,16 +161,19 @@ def render_destiny_page(
         ) if r["alt"] else ""
         prev = f"<span class='dw-prev'>{copy['prev']}</span>" if r["prev"] else ""
         return (
-            f"<li class='dw-row' data-k='{esc(r['keys'], quote=True)}'>{champ}"
+            f"<li class='dw-row' data-k='{esc(r['keys'], quote=True)}' "
+            f"data-tags='{esc(' '.join(r['tags']), quote=True)}' "
+            f"data-item='{esc(r['best']['id'], quote=True)}'>{champ}"
             f"<span class='dw-picks'>{item_html(r['best'], 'dw-item')}{alt}{prev}</span></li>"
         )
 
     top = Counter(r["best"]["id"] for r in rows).most_common(4)
     by_id = {r["best"]["id"]: r["best"] for r in rows}
     common = "".join(
-        f"<li><img loading='lazy' width='36' height='36' src='{esc(by_id[i]['icon'], quote=True)}' alt=''>"
+        f"<li><button type='button' class='dw-common-btn' data-item='{esc(i, quote=True)}' aria-pressed='false'>"
+        f"<img loading='lazy' width='36' height='36' src='{esc(by_id[i]['icon'], quote=True)}' alt=''>"
         f"<span class='dw-common-name'>{esc(by_id[i]['name'])}</span>"
-        f"<span class='dw-common-n'>{n} {copy['champs']}</span></li>"
+        f"<span class='dw-common-n'>{n} {copy['champs']}</span></button></li>"
         for i, n in top
     )
     crumbs = json.dumps({
@@ -165,6 +184,22 @@ def render_destiny_page(
             {"@type": "ListItem", "position": 3, "name": copy["title"], "item": canonical},
         ],
     }, ensure_ascii=False)
+    role_labels = ROLE_LABELS[locale]
+    role_buttons = "".join(
+        f"<button type='button' class='chip role-seg{' active' if not role else ''}' "
+        f"data-role='{esc(role, quote=True)}' aria-pressed='{'true' if not role else 'false'}' "
+        f"title='{esc(role_labels[role], quote=True)}' aria-label='{esc(role_labels[role], quote=True)}'>"
+        f"<span class='role-seg-icon role-seg-{role.lower() or 'all'}' aria-hidden='true'></span>"
+        f"<span class='chip-label'>{esc(role_labels[role])}</span></button>"
+        for role in ("", *ROLE_ORDER)
+    )
+    search_icon = (
+        "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' "
+        "stroke='currentColor' stroke-width='2' stroke-linecap='round' "
+        "stroke-linejoin='round' aria-hidden='true'>"
+        "<circle cx='11' cy='11' r='7'></circle>"
+        "<line x1='21' y1='21' x2='16.5' y2='16.5'></line></svg>"
+    )
     icon = f"<img class='dw-aug' width='56' height='56' src='/{esc(aug['icon'], quote=True)}' alt=''>" if aug.get("icon") else ""
     font_region = "SC" if locale == "zh-Hans" else "TC"
     patch = _display_patch(data.get("patch_prefix") or "")
@@ -195,12 +230,18 @@ def render_destiny_page(
 <div class='dw-head'>{icon}<h1>{esc(copy['title'])}</h1></div>
 <p class='dw-lede'>{esc(copy['lede'])}</p>
 <section class='dw-common' aria-label='{copy['common']}'><h2>{copy['common']}</h2><ul>{common}</ul></section>
-<input class='dw-search' type='search' placeholder='{copy['search']}' aria-label='{copy['search']}' autocomplete='off'>
+<div class='filter-bar dw-toolbar'>
+<div class='role-chips'>
+<div class='role-seg-bar role-chip-bar' role='group' aria-label='{esc(copy['role_group'], quote=True)}'>{role_buttons}</div>
+<span class='shown-count'><span id='dw-shown-n'>{len(rows)}</span> / {len(rows)}</span>
+</div>
+<label class='search-wrap dw-search-wrap'>{search_icon}<input class='search dw-search' type='search' placeholder='{esc(copy['search'], quote=True)}' aria-label='{esc(copy['search'], quote=True)}' autocomplete='off' spellcheck='false'></label>
+</div>
 <ul class='dw-list'>{''.join(row_html(r) for r in rows)}</ul>
 <p class='dw-empty' hidden>{copy['empty']}</p>
 </main>
 <script>document.querySelector('.classic-status-theme').addEventListener('click',()=>{{const theme=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=theme;try{{localStorage.setItem('aram-mayhem-site-theme',theme)}}catch{{}}}});
-(()=>{{const q=document.querySelector('.dw-search'),rows=[...document.querySelectorAll('.dw-row')],empty=document.querySelector('.dw-empty');q.addEventListener('input',()=>{{const k=q.value.trim().toLowerCase();let n=0;for(const r of rows){{const hit=!k||r.dataset.k.includes(k);r.hidden=!hit;if(hit)n++}}empty.hidden=n>0}})}})();</script>
+(()=>{{const norm=v=>{{let t=String(v||'');try{{t=t.normalize('NFKC')}}catch{{}}t=t.toLocaleLowerCase();try{{t=t.normalize('NFD')}}catch{{}}return t.replace(/[\\u0300-\\u036f]/g,'').replace(/[\\u200b-\\u200d\\ufeff]/g,'')}};const compact=v=>norm(v).replace(/[^a-z0-9\\u3400-\\u9fff]+/g,'');const tokens=v=>norm(v).replace(/[^a-z0-9\\u3400-\\u9fff]+/g,' ').split(/\\s+/).filter(Boolean);const subseq=(q,c)=>{{let at=0;for(const ch of c){{if(ch===q[at])at+=1;if(at===q.length)return true}}return false}};const editWithin=(a,b,lim)=>{{if(Math.abs(a.length-b.length)>lim)return lim+1;let prev=Array.from({{length:b.length+1}},(_,i)=>i),pp=null;for(let i=1;i<=a.length;i+=1){{const next=[i];for(let j=1;j<=b.length;j+=1){{const cost=a[i-1]===b[j-1]?0:1;let val=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+cost);if(pp&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])val=Math.min(val,pp[j-2]+1);next.push(val)}}pp=prev;prev=next}}return prev[b.length]}};const tokMatch=(q,c)=>{{if(!q||!c)return false;if(c.includes(q))return true;const min=/[\\u3400-\\u9fff]/.test(q)?4:5;if(q.length<min)return false;if(subseq(q,c))return true;const max=1;if(c.length>=Math.max(3,q.length-max))for(let s=0;s+q.length<=c.length;s+=1)if(editWithin(q,c.slice(s,s+q.length),max)<=max)return true;return c.length>=3&&Math.abs(c.length-q.length)<=max&&editWithin(q,c,max)<=max}};const matchesText=(h,q)=>{{const nq=norm(String(q||'').trim());if(!nq)return false;const nt=norm(h);if(nt.includes(nq))return true;const cq=compact(nq);if(cq&&compact(nt).includes(cq))return true;const qt=tokens(nq),tt=tokens(nt);return Boolean(qt.length&&tt.length&&qt.every(t=>tt.some(c=>tokMatch(t,c))))}};const hasExact=(h,q)=>{{const cq=compact(String(q||'').trim());return Boolean(cq&&tokens(h).includes(cq))}};const q=document.querySelector('.dw-search'),rows=[...document.querySelectorAll('.dw-row')],btns=[...document.querySelectorAll('.dw-common-btn')],roleBtns=[...document.querySelectorAll('.dw-toolbar .role-seg')],shownEl=document.getElementById('dw-shown-n'),empty=document.querySelector('.dw-empty');let activeItem='',activeRole='';const apply=()=>{{const query=q.value.trim();const exact=query?new Set(rows.filter(r=>hasExact(r.dataset.k||'',query))):null;let n=0;for(const r of rows){{const tags=(r.dataset.tags||'').split(' ');const hit=(!activeItem||r.dataset.item===activeItem)&&(!activeRole||tags.includes(activeRole))&&(!query||(exact.size?exact.has(r):matchesText(r.dataset.k||'',query)));r.hidden=!hit;if(hit)n++}}if(shownEl)shownEl.textContent=String(n);empty.hidden=n>0}};q.addEventListener('input',apply);for(const b of btns){{b.addEventListener('click',()=>{{activeItem=activeItem===b.dataset.item?'':b.dataset.item;for(const o of btns)o.setAttribute('aria-pressed',String(o.dataset.item===activeItem));apply()}})}}for(const rb of roleBtns){{rb.addEventListener('click',()=>{{activeRole=rb.dataset.role||'';for(const o of roleBtns){{const on=(o.dataset.role||'')===activeRole;o.classList.toggle('active',on);o.setAttribute('aria-pressed',String(on))}}apply()}})}}}})();</script>
 </body></html>
 """
 

@@ -50,12 +50,30 @@
     .dw-common { margin-top: 36px; }
     .dw-common h2 { margin: 0 0 12px; color: var(--text-muted); font-size: 12px; font-weight: 500; }
     .dw-common ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-    .dw-common li { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); }
+    .dw-common li { min-width: 0; }
+    .dw-common-btn {
+        display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; align-items: center;
+        width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm);
+        background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer;
+        transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+    }
+    .dw-common-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .dw-common-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .dw-common-btn[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: color-mix(in oklab, var(--accent) 12%, var(--surface));
+    }
     .dw-common img { grid-row: span 2; border-radius: 6px; }
     .dw-common-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
     .dw-common-n { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-    .dw-search { display: block; width: 100%; max-width: 320px; height: 40px; margin: 36px 0 12px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; }
-    .dw-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .filter-bar.dw-toolbar {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 14px 16px; margin: 28px 0 12px; padding: 0;
+    }
+    .dw-toolbar .role-chips { margin: 0; flex-wrap: wrap; }
+    .dw-toolbar .shown-count,
+    .dw-toolbar #dw-shown-n { color: var(--text-muted, #9aa0a6); }
+    .dw-search-wrap { display: block; flex: 0 1 280px; width: 280px; max-width: 100%; }
     .dw-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; margin: 0; padding: 0; list-style: none; }
     .dw-row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--border); }
     .dw-row[hidden] { display: none; }
@@ -79,7 +97,7 @@
         .dw-head h1 { font-size: 24px; }
         .dw-aug { width: 44px; height: 44px; }
         .dw-common ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .dw-search { max-width: none; }
+        .dw-search-wrap { flex: 1 1 100%; width: 100%; }
         .dw-list { grid-template-columns: minmax(0, 1fr); }
     }
 
@@ -4767,6 +4785,7 @@
         padding: 7px 14px;
         border-radius: 8px;
         cursor: pointer;
+        text-decoration: none;
         white-space: nowrap;
         position: relative;
         transition: color 0.14s, background-color 0.14s;
@@ -11548,7 +11567,7 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
     .feedback-main { padding-top: 28px; }
     .feedback-main h1 { font-size: 24px; }
 }
-</style></head><body class='feedback-page'><header class='site-header' data-nosnippet><div class='site-header-inner'><a class='brand' data-nav-tab='home' aria-label='arammeta' href='/en/'><span class='brand-title' id='site-title' aria-label='arammeta'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a><nav class='nav-tabs' aria-label='Main navigation'><a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/' hidden data-open-at='2026-12-04T11:50:00+08:00' data-i18n-zh='年度回顧' data-i18n-zh-cn='年度回顾' data-i18n-en='Year in Review'>Year in Review</a><script>(function(){var a=document.getElementById('nav-wrapped'),t=Date.parse(a.dataset.openAt)-Date.now();if(t<=0)a.hidden=false;else if(t<864e5)setTimeout(function(){a.hidden=false},t)})()</script><a class='nav-tab' id='tab-champions' data-nav-tab='champions' data-i18n-zh='英雄' data-i18n-en='Champions' href='/en/champions/'>Champions</a><a class='nav-tab' id='tab-augments' data-nav-tab='augments' data-i18n-zh='增幅' data-i18n-zh-cn='海克斯' data-i18n-en='Augments' href='/en/augments/'>Augments</a><a class='nav-tab' id='tab-draft' data-nav-tab='draft' data-i18n-zh='選角' data-i18n-zh-cn='选角' data-i18n-en='Draft' href='/en/draft/'>Draft</a><a class='nav-tab' id='tab-changes' data-nav-tab='changes' data-i18n-zh='版本變動' data-i18n-en='Patch Changes' href='/en/changes/'>Patch Changes</a></nav><div class='header-actions'><button class='icon-btn theme-toggle' id='theme-toggle' data-theme-toggle type='button' title='切換淺色' aria-label='切換主題'><svg class='icon-sun' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'></path></svg><svg class='icon-moon' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5Z'></path></svg></button><details class='lang-menu' id='lang-menu'><summary class='icon-btn lang-toggle' id='lang-toggle' title='Language' aria-label='Language / 語言: English'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'></circle><path d='M2 12h20'></path><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'></path></svg><span id='lang-toggle-label' lang='en'>Language</span></summary><div class='lang-menu-list' role='menu'><button type='button' role='menuitem' data-lang='zh'>繁體中文</button><button type='button' role='menuitem' data-lang='zh-CN'>简体中文</button><button type='button' role='menuitem' data-lang='en' class='is-active' aria-current='true'>English</button></div></details></div></div></header><main class='site-main feedback-main'><h1>Feedback</h1>
+</style></head><body class='feedback-page'><header class='site-header' data-nosnippet><div class='site-header-inner'><a class='brand' data-nav-tab='home' aria-label='arammeta' href='/en/'><span class='brand-title' id='site-title' aria-label='arammeta'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a><nav class='nav-tabs' aria-label='Main navigation'><a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/' hidden data-open-at='2026-12-04T11:50:00+08:00' data-i18n-zh='年度回顧' data-i18n-zh-cn='年度回顾' data-i18n-en='Year in Review'>Year in Review</a><script>(function(){var a=document.getElementById('nav-wrapped'),t=Date.parse(a.dataset.openAt)-Date.now();if(t<=0)a.hidden=false;else if(t<864e5)setTimeout(function(){a.hidden=false},t)})()</script><a class='nav-tab' id='tab-champions' data-nav-tab='champions' data-i18n-zh='英雄' data-i18n-en='Champions' href='/en/champions/'>Champions</a><a class='nav-tab' id='tab-augments' data-nav-tab='augments' data-i18n-zh='增幅' data-i18n-zh-cn='海克斯' data-i18n-en='Augments' href='/en/augments/'>Augments</a><a class='nav-tab' id='nav-destiny' href='/en/augments/weapon-of-destiny/' data-href-zh='/augments/weapon-of-destiny/' data-href-zh-cn='/zh-cn/augments/weapon-of-destiny/' data-href-en='/en/augments/weapon-of-destiny/' data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' data-i18n-en='Weapon of Destiny'>Weapon of Destiny</a><a class='nav-tab' id='tab-changes' data-nav-tab='changes' data-i18n-zh='版本變動' data-i18n-en='Patch Changes' href='/en/changes/'>Patch Changes</a></nav><div class='header-actions'><button class='icon-btn theme-toggle' id='theme-toggle' data-theme-toggle type='button' title='切換淺色' aria-label='切換主題'><svg class='icon-sun' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'></path></svg><svg class='icon-moon' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5Z'></path></svg></button><details class='lang-menu' id='lang-menu'><summary class='icon-btn lang-toggle' id='lang-toggle' title='Language' aria-label='Language / 語言: English'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'></circle><path d='M2 12h20'></path><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'></path></svg><span id='lang-toggle-label' lang='en'>Language</span></summary><div class='lang-menu-list' role='menu'><button type='button' role='menuitem' data-lang='zh'>繁體中文</button><button type='button' role='menuitem' data-lang='zh-CN'>简体中文</button><button type='button' role='menuitem' data-lang='en' class='is-active' aria-current='true'>English</button></div></details></div></div></header><main class='site-main feedback-main'><h1>Feedback</h1>
 <form class="feedback-form" data-feedback-form data-endpoint="https://api.arammeta.com/api/feedback" data-locale="en">
 <label class="feedback-field"><span class="feedback-label">Message</span>
 <textarea name="message" minlength="5" maxlength="3000" required placeholder="For example:

@@ -51,6 +51,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
     if (pendingBootLang === 'en' || pendingBootLang === 'zh-CN') {
         try {
             document.documentElement.lang = pendingBootLang === 'en' ? 'en' : 'zh-Hans';
+            const bootHrefSuffix = pendingBootLang === 'en' ? 'en' : 'zh-cn';
+            document.querySelectorAll('[data-href-zh]').forEach(el => {
+                const href = el.getAttribute(`data-href-${bootHrefSuffix}`);
+                if (href) el.setAttribute('href', href);
+            });
             if (pendingBootLang === 'en') {
                 document.querySelectorAll('[data-i18n-zh]').forEach(el => {
                     const val = el.getAttribute('data-i18n-en');

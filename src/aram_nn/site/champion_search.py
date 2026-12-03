@@ -1,0 +1,231 @@
+"""Shared champion search aliases, role metadata, and search-blob helpers."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+
+ROLE_ORDER: tuple[str, ...] = (
+    "Assassin",
+    "Fighter",
+    "Mage",
+    "Marksman",
+    "Support",
+    "Tank",
+)
+
+ROLE_LABELS: dict[str, dict[str, str]] = {
+    "zh-Hant": {
+        "": "全部",
+        "Assassin": "刺客",
+        "Fighter": "戰士",
+        "Mage": "法師",
+        "Marksman": "射手",
+        "Support": "輔助",
+        "Tank": "坦克",
+    },
+    "zh-Hans": {
+        "": "全部",
+        "Assassin": "刺客",
+        "Fighter": "战士",
+        "Mage": "法师",
+        "Marksman": "射手",
+        "Support": "辅助",
+        "Tank": "坦克",
+    },
+    "en": {
+        "": "All",
+        "Assassin": "Assassin",
+        "Fighter": "Fighter",
+        "Mage": "Mage",
+        "Marksman": "Marksman",
+        "Support": "Support",
+        "Tank": "Tank",
+    },
+}
+
+# Common TW/CN player nicknames and typo variants belong to the hero-only
+# index. Keep this explicit: ambiguous slang can make a fast in-game lookup
+# noisier than a normal substring search.
+CHAMPION_SEARCH_ALIASES: dict[str, tuple[str, ...]] = {
+    # Short nicknames/typos are explicit: fuzzy matching stays conservative
+    # so two-character queries do not match every similarly named champion.
+    # Include both scripts for slang absent from the official-name t2s map.
+    "aatrox": ("劍魔", "剑魔", "暗裔劍魔", "厄薩斯"),
+    "ahri": ("狐狸", "九尾狐"),
+    "akali": ("阿卡莉", "阿卡利"),
+    "akshan": ("阿克尚", "阿克桑"),
+    "alistar": ("牛", "牛頭", "牛头", "老牛"),
+    "amumu": ("木木", "阿木木", "木乃伊"),
+    "anivia": ("冰鳥", "冰鸟", "鳳凰", "凤凰"),
+    "annie": ("安妮", "火女"),
+    "aphelios": ("月男", "亞菲利歐", "亚菲利欧"),
+    "ashe": ("艾希", "寒冰", "冰弓"),
+    "aurelionsol": ("龍王", "龙王", "索爾", "索尔", "ASol"),
+    "azir": ("沙皇",),
+    "bard": ("巴德",),
+    "blitzcrank": ("機器人", "机器人", "機械人", "机械人"),
+    "brand": ("火人", "火男"),
+    "braum": ("布朗姆", "布隆"),
+    "caitlyn": ("女警", "凱特琳", "凯特琳"),
+    "camille": ("卡蜜兒", "青鋼影", "青钢影"),
+    "cassiopeia": ("蛇女",),
+    "chogath": ("大蟲", "大虫", "科加斯"),
+    "corki": ("飛機", "飞机"),
+    "darius": ("諾手", "诺手", "達瑞斯", "达瑞斯"),
+    "diana": ("皎月", "黛安娜"),
+    "draven": ("德萊文", "德莱文"),
+    "drmundo": ("蒙多", "蒙多醫生", "蒙多医生"),
+    "ekko": ("艾克",),
+    "elise": ("蜘蛛", "蜘蛛女"),
+    "evelynn": ("寡婦", "寡妇", "伊芙琳"),
+    "ezreal": ("EZ", "伊澤", "伊泽", "小黃毛", "小黄毛"),
+    "fiddlesticks": ("稻草人",),
+    "fiora": ("劍姬", "剑姬"),
+    "fizz": ("小魚人", "小鱼人", "魚人", "鱼人"),
+    "galio": ("加里歐", "加里奥"),
+    "gangplank": ("船長", "船长", "GP"),
+    "garen": ("蓋倫", "盖伦"),
+    "gnar": ("吶兒", "呐儿", "納兒"),
+    "gragas": ("酒桶", "古拉格斯"),
+    "graves": ("男槍", "男枪", "葛雷夫"),
+    "gwen": ("剪刀妹", "關", "格溫", "格温"),
+    "hecarim": ("人馬", "人马"),
+    "heimerdinger": ("大頭", "大头", "砲台", "炮台"),
+    "illaoi": ("觸手媽", "触手妈", "海獸祭司", "海兽祭司"),
+    "irelia": ("刀妹", "伊瑞莉雅", "伊瑞利亞", "伊瑞利亚", "伊瑞莉亞"),
+    "ivern": ("埃爾文", "艾翁", "小樹", "小树"),
+    "janna": ("風女", "风女", "珍娜"),
+    "jarvaniv": ("皇子", "嘉文", "J4", "德瑪西亞皇子", "德玛西亚皇子"),
+    "jax": ("武器", "武器大師", "武器大师", "賈克斯", "贾克斯"),
+    "jayce": ("杰西", "傑斯", "杰斯"),
+    "jhin": ("燼", "烬", "戲命師", "戏命师"),
+    "jinx": ("金克絲", "金克丝"),
+    "kaisa": ("卡莎", "凱莎", "凯莎"),
+    "kalista": ("滑板鞋", "卡莉絲塔", "卡莉丝塔"),
+    "karma": ("卡瑪", "卡玛", "扇子媽", "扇子妈"),
+    "karthus": ("死歌", "死哥"),
+    "kassadin": ("卡薩丁", "卡萨丁"),
+    "katarina": ("卡特", "卡特蓮娜", "卡特琳娜"),
+    "kayle": ("天使",),
+    "kennen": ("電老鼠", "电老鼠", "凱南", "凯南"),
+    "khazix": ("螳螂", "卡茲克", "卡兹克"),
+    "kindred": ("千珏", "羊", "羊羊"),
+    "kogmaw": ("大嘴", "克格莫"),
+    "ksante": ("奎桑提", "卡桑帝"),
+    "leblanc": ("LB", "勒布朗", "妖姬", "詭術妖姬", "诡术妖姬"),
+    "leesin": ("李星", "李青", "盲僧", "瞎子"),
+    "leona": ("日女", "雷歐娜", "雷欧娜"),
+    "lillia": ("莉莉婭", "莉莉娅", "小鹿"),
+    "lissandra": ("冰女", "麗珊卓", "丽珊卓"),
+    "lucian": ("路西恩", "盧錫安", "卢锡安"),
+    "lulu": ("露露",),
+    "lux": ("拉克絲", "拉克丝", "光女", "光輝", "光辉"),
+    "malphite": ("石頭人", "石头人", "石頭", "石头"),
+    "malzahar": ("馬爾扎哈", "马尔扎哈", "螞蚱", "蚂蚱"),
+    "maokai": ("大樹", "大树", "茂凱", "茂凯"),
+    "masteryi": ("易大師", "易大师", "劍聖", "剑圣", "易師傅", "易师傅"),
+    "missfortune": ("MF", "好運姐", "好运姐", "女槍", "女枪", "賞金", "赏金"),
+    "monkeyking": ("猴子", "悟空", "孫悟空", "孙悟空", "Wukong"),
+    "mordekaiser": ("魔鬥", "魔斗", "鐵男", "铁男", "金屬大師", "金属大师"),
+    "morgana": ("莫甘娜", "魔甘娜", "模乾那", "魔干娜"),
+    "nami": ("娜美", "人魚", "人鱼"),
+    "nasus": ("狗頭", "狗头"),
+    "nautilus": ("泰坦", "納帝魯斯", "纳帝鲁斯"),
+    "nidalee": ("豹女", "奈德麗", "奈德丽"),
+    "nocturne": ("夜曲", "夢魘", "梦魇", "NOC"),
+    "nunu": ("努努", "努努和威朗普", "雪人"),
+    "olaf": ("歐拉夫", "欧拉夫"),
+    "orianna": ("球女", "發條", "发条"),
+    "pantheon": ("潘森", "斯巴達", "斯巴达"),
+    "poppy": ("波比",),
+    "pyke": ("派克",),
+    "qiyana": ("琪亞娜", "琪亚娜", "奇亞娜", "奇亚娜"),
+    "quinn": ("鳥人", "鸟人", "葵恩"),
+    "rammus": ("龍龜", "龙龟", "烏龜", "乌龟"),
+    "reksai": ("挖掘機", "挖掘机", "雷珂煞"),
+    "rell": ("銳兒", "锐儿", "芮爾", "芮尔"),
+    "renekton": ("鱷魚", "鳄鱼"),
+    "rengar": ("獅子", "狮子", "獅子狗", "狮子狗"),
+    "riven": ("瑞文", "銳雯", "锐雯"),
+    "rumble": ("藍寶", "蓝宝", "蘭博", "兰博"),
+    "ryze": ("光頭", "光头", "瑞茲", "瑞兹"),
+    "sejuani": ("豬女", "猪女", "史瓦妮"),
+    "senna": ("賽娜", "赛娜"),
+    "seraphine": ("瑟拉芬", "瑟菈芬", "歌姬"),
+    "sett": ("腕豪", "賽特", "赛特", "瑟提"),
+    "shaco": ("小丑",),
+    "shen": ("腎", "慎"),
+    "shyvana": ("龍女", "龙女", "希瓦娜"),
+    "singed": ("辛吉德", "煉金", "炼金", "毒男"),
+    "sion": ("賽恩", "赛恩", "塞恩"),
+    "sivir": ("輪子媽", "轮子妈", "希維爾", "希维尔"),
+    "skarner": ("蠍子", "蝎子"),
+    "sona": ("琴女", "索娜"),
+    "soraka": ("奶媽", "奶妈", "星媽", "星妈", "索拉卡"),
+    "swain": ("烏鴉", "乌鸦", "斯溫", "斯温"),
+    "sylas": ("賽勒斯", "赛勒斯", "塞拉斯"),
+    "syndra": ("星朵拉", "辛德拉", "暗黑元首"),
+    "tahmkench": ("塔姆", "蛤蟆", "鯰魚", "鲶鱼", "TK"),
+    "taliyah": ("岩雀", "塔莉雅"),
+    "talon": ("男刀", "塔隆"),
+    "taric": ("寶石", "宝石", "塔里克"),
+    "teemo": ("提摩", "提莫"),
+    "thresh": ("錘石", "锤石", "瑟雷西"),
+    "tristana": ("小砲", "小炮"),
+    "trundle": ("巨魔", "特朗德"),
+    "tryndamere": ("蠻王", "蛮王", "蠻三刀", "蛮三刀"),
+    "twistedfate": ("TF", "卡牌", "逆命"),
+    "twitch": ("老鼠", "圖奇", "图奇"),
+    "udyr": ("烏迪爾", "乌迪尔", "UD"),
+    "urgot": ("螃蟹", "烏爾加特", "乌尔加特"),
+    "varus": ("韋魯斯", "韦鲁斯"),
+    "vayne": ("VN", "汎", "薇恩"),
+    "veigar": ("小法", "小法師", "小法师", "維迦", "维迦"),
+    "velkoz": ("大眼", "大眼怪", "威寇茲", "威寇兹"),
+    "vex": ("薇可絲", "薇可丝", "薇古絲", "薇古丝"),
+    "viego": ("維爾戈", "维尔戈", "破敗王", "破败王"),
+    "viktor": ("三隻手", "三只手", "維克托", "维克托"),
+    "vladimir": ("吸血鬼",),
+    "volibear": ("熊", "狗熊", "雷熊"),
+    "warwick": ("狼人", "沃維克", "沃维克", "WW"),
+    "xayah": ("霞",),
+    "xerath": ("齊勒斯", "泽拉斯", "澤拉斯"),
+    "xinzhao": ("趙信", "赵信", "菊花信"),
+    "yasuo": ("犽宿", "亞索", "亚索", "牙宿"),
+    "yone": ("犽凝", "永恩", "牙凝"),
+    "yorick": ("約瑞科", "约瑞科", "掘墓", "挖墳", "挖坟"),
+    "yuumi": ("貓", "猫", "貓咪", "猫咪"),
+    "zac": ("札克", "扎克", "果凍", "果冻"),
+    "zed": ("劫",),
+    "zeri": ("婕莉", "澤麗", "泽丽"),
+    "ziggs": ("炸彈人", "炸弹人", "希格斯"),
+    "zilean": ("時光", "时光", "時光老頭", "时光老头", "極靈", "极灵"),
+    "zoe": ("柔依", "佐伊"),
+    "zyra": ("枷蘿", "枷萝", "婕拉", "植物人"),
+}
+
+
+def champion_search_blob(
+    names: Iterable[str],
+    *,
+    alias: str = "",
+    t2s: Mapping[str, str] | None = None,
+) -> str:
+    """Build a deduplicated lowercase search string with aliases and simplified variants."""
+    seen: set[str] = set()
+    out: list[str] = []
+
+    def add(term: str) -> None:
+        clean = str(term or "").strip().lower()
+        if not clean or clean in seen:
+            return
+        seen.add(clean)
+        out.append(clean)
+
+    raw_terms = list(names) + list(CHAMPION_SEARCH_ALIASES.get(str(alias or "").lower(), ()))
+    for term in raw_terms:
+        add(term)
+        if t2s and term:
+            simplified = "".join(t2s.get(ch, ch) for ch in str(term))
+            add(simplified)
+    return " ".join(out)
