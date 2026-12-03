@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from aram_nn.lcu import player_wrapped as pw
+from aram_nn.lcu.riot_id_index import RiotIdIndex
 
 from .meta_pick import InProcessRateLimiter, client_key_from_request
 from .wrapped_cards import (
@@ -97,6 +98,7 @@ class WrappedService:
         result_ttl_sec: float = RESULT_CACHE_TTL_SEC,
         negative_ttl_sec: float = NEGATIVE_CACHE_TTL_SEC,
         allow_db_scan: bool = False,
+        riot_id_index: RiotIdIndex | None = None,
     ) -> None:
         self.repo_root = (repo_root or default_repo_root()).resolve()
         self.data_root = (data_root or default_data_root(self.repo_root)).resolve()
@@ -106,6 +108,7 @@ class WrappedService:
         self.result_ttl_sec = result_ttl_sec
         self.negative_ttl_sec = negative_ttl_sec
         self.allow_db_scan = allow_db_scan
+        self.riot_id_index = riot_id_index
 
         self._lock = threading.Lock()
         self._id_index: dict[str, tuple[str, str]] = {}
@@ -217,9 +220,22 @@ class WrappedService:
             neg_ts = self._neg_cache.get(norm_key)
             if neg_ts is not None and (time.monotonic() - neg_ts) < self.negative_ttl_sec:
                 raise pw.PlayerNotFound(normalized_query)
-            if self._has_parquet_index and not self.allow_db_scan:
+
+        if self.riot_id_index is not None:
+            resolved = self.riot_id_index.lookup(normalized_query)
+            if resolved is not None:
+                with self._lock:
+                    self._id_index[norm_key] = (resolved.puuid, resolved.riot_id)
+                return resolved
+            # The index walks newest games first, so a recent-games scan adds nothing
+            # (and costs ~30 s of games.db reads per miss).
+            scan = False
+        else:
+            scan = not self._has_parquet_index or self.allow_db_scan
+        if not scan:
+            with self._lock:
                 self._neg_cache[norm_key] = time.monotonic()
-                raise pw.PlayerNotFound(normalized_query)
+            raise pw.PlayerNotFound(normalized_query)
 
         con = pw.connect_readonly(self.db_path)
         try:
