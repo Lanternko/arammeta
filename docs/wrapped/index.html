@@ -79,7 +79,7 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .pausemark{position:absolute;left:50%;top:50%;z-index:3;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:rgba(11,11,16,.55);display:flex;align-items:center;justify-content:center;gap:9px;opacity:0;transform:scale(.85);transition:opacity .2s var(--ease),transform .2s var(--ease);pointer-events:none}
 .pausemark i{width:7px;height:26px;border-radius:2px;background:var(--ink)}
 .stage.paused .pausemark{opacity:1;transform:scale(1)}
-.hit:focus-visible{outline:2px solid var(--brand);outline-offset:-4px}
+.hit:focus,.hit:focus-visible{outline:none}
 .close{position:absolute;top:16px;right:16px;z-index:4;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;
   background:rgba(0,0,0,.45);color:#fff;font:400 26px/40px Inter,sans-serif}
 .close:focus-visible{outline:2px solid var(--brand)}
@@ -287,13 +287,14 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wcard .agrid .cell .s{margin-top:4px;font-size:24px;color:var(--mute)}
 .wcard .combos{margin-top:18px;width:100%;display:grid;grid-template-columns:1fr;gap:18px}
 .wcard .combo{padding:28px 32px;display:flex;align-items:center;gap:28px;text-align:left;border-radius:28px}
-.wcard .combo.good{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28)}
+.wcard .combo.good{background:linear-gradient(110deg,rgba(84,140,240,.36),rgba(255,255,255,.05));border:1px solid rgba(110,160,250,.5)}
 .wcard .combo.bad{background:linear-gradient(110deg,rgba(224,96,90,.34),rgba(255,255,255,.05));border:1px solid rgba(224,96,90,.45)}
 .wcard .combo .pair{display:flex;align-items:center;gap:10px;flex:none}
 .wcard .combo .pair img{width:108px;height:108px;border-radius:20px;object-fit:cover;border:2px solid rgba(255,255,255,.5);background:#0b0e13}
 .wcard .combo.bad .pair img{filter:grayscale(.55)}
 .wcard .combo .pair span{font-family:Inter,sans-serif;font-size:40px;font-weight:900}
 .wcard .combo .lab{font-size:26px;font-weight:900;color:var(--hi)}
+.wcard .combo.good .lab{color:#a9c8ff}
 .wcard .combo.bad .lab{color:#ff9a94}
 .wcard .combo .t{margin-top:4px;font-size:34px;font-weight:700;line-height:1.3}
 .wcard .combo .t b{font-weight:900}
@@ -373,9 +374,9 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   <div class="stage" id="stage" tabindex="-1">
     <div class="deck" id="deck"></div>
     <div class="bars" id="bars"></div>
-    <button class="hit prev" id="prev" aria-label="上一張"></button>
-    <button class="hit mid" id="mid" aria-label="暫停／繼續"></button>
-    <button class="hit next" id="next" aria-label="下一張"></button>
+    <button class="hit prev" tabindex="-1" id="prev" aria-label="上一張"></button>
+    <button class="hit mid" tabindex="-1" id="mid" aria-label="暫停／繼續"></button>
+    <button class="hit next" tabindex="-1" id="next" aria-label="下一張"></button>
     <div class="pausemark" aria-hidden="true"><i></i><i></i></div>
   </div>
   <div class="actions" id="actions">

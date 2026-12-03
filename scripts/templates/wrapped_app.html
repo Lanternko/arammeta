@@ -79,7 +79,7 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .pausemark{position:absolute;left:50%;top:50%;z-index:3;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:rgba(11,11,16,.55);display:flex;align-items:center;justify-content:center;gap:9px;opacity:0;transform:scale(.85);transition:opacity .2s var(--ease),transform .2s var(--ease);pointer-events:none}
 .pausemark i{width:7px;height:26px;border-radius:2px;background:var(--ink)}
 .stage.paused .pausemark{opacity:1;transform:scale(1)}
-.hit:focus-visible{outline:2px solid var(--brand);outline-offset:-4px}
+.hit:focus,.hit:focus-visible{outline:none}
 .close{position:absolute;top:16px;right:16px;z-index:4;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;
   background:rgba(0,0,0,.45);color:#fff;font:400 26px/40px Inter,sans-serif}
 .close:focus-visible{outline:2px solid var(--brand)}
@@ -145,9 +145,9 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   <div class="stage" id="stage" tabindex="-1">
     <div class="deck" id="deck"></div>
     <div class="bars" id="bars"></div>
-    <button class="hit prev" id="prev" aria-label="上一張"></button>
-    <button class="hit mid" id="mid" aria-label="暫停／繼續"></button>
-    <button class="hit next" id="next" aria-label="下一張"></button>
+    <button class="hit prev" tabindex="-1" id="prev" aria-label="上一張"></button>
+    <button class="hit mid" tabindex="-1" id="mid" aria-label="暫停／繼續"></button>
+    <button class="hit next" tabindex="-1" id="next" aria-label="下一張"></button>
     <div class="pausemark" aria-hidden="true"><i></i><i></i></div>
   </div>
   <div class="actions" id="actions">
