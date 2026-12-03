@@ -2,9 +2,9 @@
 
 Four cards per player: 總覽 (games, win rate, single-game highs), 我的英雄
 (class + top-5 champions), 海克斯 (top-5 augments, best and worst champion+augment
-pair) and 冷知識 (hours played, blue/red side, pentakills ...).  The class is
-the role this player plays more than other players do (see
-``player_wrapped.pick_class``), so it is not "Fighter" for everyone.
+pair) and 冷知識 (hours played, blue/red side, pentakills ...).  The class
+badge and the classes-card title share one verdict
+(``player_wrapped.pick_role_verdict`` → ``role_badge``), so they never disagree.
 Stats come from the live local games.db, read-only; see
 ``aram_nn.lcu.player_wrapped`` for coverage limits (from 2026-06, captured
 games only).
@@ -36,6 +36,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from aram_nn.lcu import player_wrapped as pw  # noqa: E402
+from aram_nn.site.wrapped_cards import badge_label  # noqa: E402
 from champion_roles import ROLE_LABELS  # noqa: E402
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
@@ -293,7 +294,7 @@ def review_card(g: dict | None, meta: dict, names: dict, champ_ref: dict, img: p
             + f'{cmp_html}</div>')
 
 
-def render(stats: pw.WrappedStats, names: dict, percentile: float | None, cls: dict | None,
+def render(stats: pw.WrappedStats, names: dict, percentile: float | None,
            out: pathlib.Path, slug: str, style: str = "glass-a", champ_ref: dict | None = None,
            pool_ref: dict | None = None, everyone_blue: float | None = None,
            badge_ref: dict | None = None, class_wr: dict | None = None,
@@ -301,6 +302,10 @@ def render(stats: pw.WrappedStats, names: dict, percentile: float | None, cls: d
     img = out / "img"
     img.mkdir(parents=True, exist_ok=True)
     champs, ddv = names["champs"], names["ddv"]
+    # 職業卡標題與頭像徽章共用同一個 verdict，避免同一人被說成兩種職業
+    class_rows, _ = pw.class_breakdown(stats.champions, champs, class_wr=class_wr)
+    verdict = pw.pick_role_verdict(class_rows, pw.everyone_role_share(champs), class_wr)
+    rbadge = pw.role_badge(verdict, class_rows)
     top = [c for c in stats.champions if c["champion_id"] in champs][:5]
     c1 = top[0]
     c1_meta = champs[c1["champion_id"]]
@@ -380,7 +385,7 @@ def render(stats: pw.WrappedStats, names: dict, percentile: float | None, cls: d
     def class_high() -> tuple[str, str]:
         """First tile follows the play class: tanks show damage absorbed,
         supports healing, everyone else (fighters included) damage dealt."""
-        role = (cls or {}).get("role")
+        role = (rbadge or {}).get("role")
         if role == "Tank" and stats.best_tank:
             return high("最高承受傷害", stats.best_tank, f"{stats.best_tank['value']:,}")
         if role == "Support" and stats.best_heal:
@@ -472,14 +477,7 @@ def render(stats: pw.WrappedStats, names: dict, percentile: float | None, cls: d
     trivia_html = "".join(f'<div class="panel"><div class="k">{k}</div><div class="v num">{v}</div><div class="s">{t}</div></div>'
                           for k, v, t in facts[:6])
 
-    # 職業：每個職業的場次、勝率、前三名英雄，與稱號判決
-    class_rows, _ = pw.class_breakdown(stats.champions, champs, class_wr=class_wr)
-    tag_games: dict[str, int] = {}
-    for m in champs.values():
-        if m.get("tags") and m.get("g"):
-            tag_games[m["tags"][0]] = tag_games.get(m["tags"][0], 0) + m["g"]
-    everyone_share = {t: g / sum(tag_games.values()) for t, g in tag_games.items()} if tag_games else {}
-    verdict = pw.pick_role_verdict(class_rows, everyone_share, class_wr)
+    # 職業：每個職業的場次、勝率、前三名英雄，與稱號判決（verdict 已在開頭算好）
     if verdict:
         v_kind, v_role, v_row, v_ratio = verdict["kind"], verdict["role"], verdict["row"], verdict["ratio"]
         rname = role_zh(v_role)
@@ -540,10 +538,11 @@ def render(stats: pw.WrappedStats, names: dict, percentile: float | None, cls: d
 
     persona = f'<div class="persona">{html.escape(badge["title"])}</div>' if badge else ""
     # 職業徽章掛在頭像下緣（樣式在 player_wrapped.html .rbadge）
-    role_badge = (
-        f'<span class="rbadge"><span><span><span><i style="--m:url({masks.get(cls["role"], "")})"></i>'
-        f'<b>{role_zh(cls["role"])}玩家</b></span></span></span></span>'
-    ) if cls else ""
+    role_badge = ""
+    if rbadge:
+        icon = "" if rbadge["kind"] == "allrounder" else f'<i style="--m:url({masks.get(rbadge["role"], "")})"></i>'
+        role_badge = (f'<span class="rbadge"><span><span><span>{icon}'
+                      f'<b>{badge_label(rbadge)}</b></span></span></span></span>')
 
     review_html = review_card(stats.fav_best_game, c1_meta, names, champ_ref or {}, img)
     aug_rest = "".join(
@@ -594,7 +593,7 @@ def render(stats: pw.WrappedStats, names: dict, percentile: float | None, cls: d
     if a1:
         cards.append(("aug", splash))
     cards.append(("trivia", splash))
-    colour_role = cls["role"] if cls else (class_rows[0]["role"] if class_rows else None)
+    colour_role = rbadge["role"] if rbadge else None
     pngs = []
     for card, art in cards:
         if style == "hextech":
@@ -663,16 +662,18 @@ def main() -> int:
             status = 1
             continue
         percentile = pw.percentile_from_hist(hist, stats.games) if hist else None
-        cls = pw.pick_class(stats.roles, role_ref["dist"])
+        class_wr = {t: m["win_rate"] for t, m in role_ref["metrics"].items() if "win_rate" in m}
         if args.json:
             d = stats.to_dict()
             d["games_percentile"] = percentile
-            d["play_class"] = cls
+            rows, _ = pw.class_breakdown(stats.champions, names["champs"], class_wr=class_wr)
+            v = pw.pick_role_verdict(rows, pw.everyone_role_share(names["champs"]), class_wr)
+            d["role_verdict"] = {k: v[k] for k in ("kind", "role", "ratio", "score")} if v else None
+            d["role_badge"] = pw.role_badge(v, rows)
             print(json.dumps(d, ensure_ascii=False, indent=1))
             continue
         slug = re.sub(r"[^\w-]+", "_", stats.riot_id)
-        class_wr = {t: m["win_rate"] for t, m in role_ref["metrics"].items() if "win_rate" in m}
-        pngs = [p for st in styles for p in render(stats, names, percentile, cls, out, slug, st, role_ref["champ"], pool_ref,
+        pngs = [p for st in styles for p in render(stats, names, percentile, out, slug, st, role_ref["champ"], pool_ref,
                                                     everyone_blue, role_ref.get("badges"), class_wr, args.emblem)]
         print(f"{stats.riot_id}: {stats.games} 場, {time.time() - t0:.1f}s -> " + ", ".join(str(p) for p in pngs))
     return status

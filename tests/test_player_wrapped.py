@@ -389,3 +389,50 @@ def test_pick_role_verdict_covers_all_kinds_and_sample_floor():
     skewed_flat = _rows({"Tank": (40, 19), "Mage": (35, 17), "Fighter": (25, 12)})
     assert pw.pick_role_verdict(skewed_flat, _POP_SHARE, _POP_WR)["kind"] == "most"
 
+
+def test_pick_role_verdict_allrounder_priority():
+    # Balanced player (tvd <= 0.20) with only a mild edge (0.16 <= score < 0.30) -> allrounder
+    mild_balanced = _rows({"Mage": (48, 26), "Fighter": (46, 23), "Marksman": (44, 22),
+                           "Tank": (28, 14), "Assassin": (18, 9), "Support": (16, 8)})
+    v_mild = pw.pick_role_verdict(mild_balanced, _POP_SHARE, _POP_WR)
+    assert 0.16 <= (48 / 63 * (26 / 48 - 0.5) * (48 ** 0.5)) < 0.30
+    assert v_mild["kind"] == "allrounder"
+
+    # Balanced player with a genuinely strong standout (score >= 0.30) keeps the standout role
+    strong_balanced = _rows({"Mage": (48, 28), "Fighter": (46, 23), "Marksman": (44, 22),
+                             "Tank": (28, 14), "Assassin": (18, 9), "Support": (16, 8)})
+    v_strong = pw.pick_role_verdict(strong_balanced, _POP_SHARE, _POP_WR)
+    assert (v_strong["kind"], v_strong["role"]) == ("top", "Mage")
+    assert v_strong["score"] >= 0.30
+
+
+def test_role_badge_follows_verdict():
+    from aram_nn.site.wrapped_cards import badge_label
+
+    def badge(counts):
+        rows = _rows(counts)
+        return pw.role_badge(pw.pick_role_verdict(rows, _POP_SHARE, _POP_WR), rows)
+
+    # top -> X玩家
+    b = badge({"Fighter": (58, 30), "Marksman": (33, 13), "Tank": (31, 16),
+               "Mage": (27, 18), "Assassin": (19, 9), "Support": (9, 6)})
+    assert badge_label(b) == "戰士玩家"
+    # hidden -> 隱藏X
+    b = badge({"Fighter": (82, 33), "Mage": (37, 20), "Tank": (35, 16),
+               "Marksman": (23, 12), "Support": (15, 7), "Assassin": (13, 7)})
+    assert badge_label(b) == "隱藏法師"
+    # play_more is advice, badge keeps the main role
+    b = badge({"Fighter": (90, 40), "Tank": (33, 16), "Marksman": (25, 8),
+               "Assassin": (22, 13), "Mage": (24, 10)})
+    assert (b["kind"], badge_label(b)) == ("player", "戰士玩家")
+    # allrounder -> 全能玩家
+    b = badge({"Mage": (24, 12), "Fighter": (23, 12), "Marksman": (22, 11),
+               "Tank": (14, 7), "Assassin": (9, 4), "Support": (8, 4)})
+    assert (b["kind"], badge_label(b)) == ("allrounder", "全能玩家")
+    assert pw.role_badge(None, []) is None
+
+
+def test_everyone_role_share_uses_primary_tag_games():
+    meta = {"1": {"tags": ["Mage", "Support"], "g": 30}, "2": {"tags": ["Tank"], "g": 10}, "3": {"tags": []}}
+    assert pw.everyone_role_share(meta) == {"Mage": 0.75, "Tank": 0.25}
+

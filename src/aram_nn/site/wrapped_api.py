@@ -36,6 +36,9 @@ from .wrapped_cards import (
 
 DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR = 60
 RESULT_CACHE_TTL_SEC = 24 * 3600
+# Bump when payload semantics change so cached cards are not served stale.
+# v2: profile badge follows the classes-card verdict (pick_role_verdict).
+RESULT_CACHE_VERSION = 2
 NEGATIVE_CACHE_TTL_SEC = 600.0
 _DD_ALLOWED_RE = re.compile(
     r"^(?:img/champion/(?:tiles|splash)/[A-Za-z0-9_]+\.jpg|[0-9.]+/img/(?:champion|item)/[A-Za-z0-9_]+\.png)$"
@@ -264,7 +267,7 @@ class WrappedService:
     def _result_disk_path(self, puuid: str, style: str) -> Path:
         safe_puuid = re.sub(r"[^A-Za-z0-9_-]", "_", puuid)
         safe_style = re.sub(r"[^A-Za-z0-9_-]", "_", style)
-        return self.cache_dir / "wrapped_results" / f"{safe_puuid}_{safe_style}.json"
+        return self.cache_dir / "wrapped_results" / f"{safe_puuid}_{safe_style}_v{RESULT_CACHE_VERSION}.json"
 
     def _get_cached_result(self, puuid: str, style: str) -> dict[str, Any] | None:
         key = (puuid, style)
@@ -297,7 +300,6 @@ class WrappedService:
             con.close()
 
         percentile = pw.percentile_from_hist(self.hist, stats.games) if self.hist else None
-        cls = pw.pick_class(stats.roles, self.role_ref.get("dist") or {})
         ddv = self.names.get("ddv") or ""
 
         def tile_url(alias: str) -> str:
@@ -320,7 +322,6 @@ class WrappedService:
             stats,
             self.names,
             percentile,
-            cls,
             style=style,
             champ_ref=self.role_ref.get("champ"),
             pool_ref=self.pool_ref,
