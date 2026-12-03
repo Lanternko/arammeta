@@ -11203,6 +11203,77 @@ html:not(.nfx-off) .nav-tab.nav-wrapped{color:var(--lilac)!important;background:
 html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;background:color-mix(in srgb,var(--lilac) 24%,transparent)!important}
 .nav-tab.nav-wrapped[hidden]{display:none!important}
 
+/* First-visit language suggestion bar: fixed bottom-right so it adds zero CLS. */
+.lang-suggest-banner {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 32px);
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--surface-raised);
+    color: var(--text);
+    box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.28));
+    font-size: 13px;
+    line-height: 1.4;
+    animation: lang-suggest-in 180ms ease-out;
+}
+.lang-suggest-text { color: var(--text-muted); }
+.lang-suggest-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.lang-suggest-btn {
+    min-height: 32px;
+    padding: 5px 11px;
+    border: 0;
+    border-radius: var(--r-sm, 6px);
+    background: var(--accent);
+    color: var(--accent-on);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.lang-suggest-btn:hover { filter: brightness(1.07); }
+.lang-suggest-close {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm, 6px);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+.lang-suggest-close:hover { background: var(--surface-2); color: var(--text); }
+.lang-suggest-btn:focus-visible,
+.lang-suggest-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes lang-suggest-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lang-suggest-banner { animation: none; }
+}
+@media (max-width: 640px) {
+    .lang-suggest-banner {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        justify-content: space-between;
+        max-width: none;
+    }
+}
+
 /* ===== Player history lookup =====
        One quiet secondary panel on Home. It uses the shared theme tokens and
        hairline section rules, with no nested cards or decorative gradients. */

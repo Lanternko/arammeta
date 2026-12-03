@@ -887,6 +887,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
     const TOTAL_GAMES = (__BUILD.totalGames || '');
     const LANG_KEY = 'aram-mayhem-site-lang';
+    const LANG_BANNER_DISMISSED_KEY = 'aram-mayhem-lang-banner-dismissed';
     const THEME_KEY = 'aram-mayhem-site-theme';
     const SEARCH_SCOPE_KEY = 'aram-mayhem-site-search-scope';
     // Home is reached through the brand; Champions owns list/detail navigation.
@@ -11164,9 +11165,83 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const menu = document.getElementById('lang-menu');
         if (menu) menu.open = false;
     }
+    function dismissLangSuggestBanner(persist) {
+        const banner = document.getElementById('lang-suggest-banner');
+        if (banner) banner.remove();
+        if (persist) {
+            try { localStorage.setItem(LANG_BANNER_DISMISSED_KEY, '1'); } catch {}
+        }
+    }
+    function detectSuggestedLang() {
+        if (IS_EMBED || currentLang !== 'zh' || hadSavedLang) return null;
+        try {
+            if (localStorage.getItem(LANG_BANNER_DISMISSED_KEY)) return null;
+        } catch {}
+        const langs = (Array.isArray(navigator.languages) && navigator.languages.length
+            ? navigator.languages
+            : [navigator.language]).filter(Boolean);
+        const primary = String(langs[0] || '').trim().toLowerCase();
+        if (!primary) return null;
+        if (
+            primary.startsWith('zh-tw')
+            || primary.startsWith('zh-hk')
+            || primary.startsWith('zh-mo')
+            || primary.startsWith('zh-hant')
+        ) return null;
+        if (
+            primary.startsWith('zh-cn')
+            || primary.startsWith('zh-sg')
+            || primary.startsWith('zh-hans')
+        ) return 'zh-CN';
+        if (primary.startsWith('zh')) return null;
+        return 'en';
+    }
+    function maybeShowLangSuggestBanner() {
+        const suggested = detectSuggestedLang();
+        if (!suggested || document.getElementById('lang-suggest-banner') || !document.body) return;
+        const isCn = suggested === 'zh-CN';
+        const banner = document.createElement('aside');
+        banner.id = 'lang-suggest-banner';
+        banner.className = 'lang-suggest-banner';
+        banner.setAttribute('role', 'region');
+        banner.setAttribute('aria-label', 'Language suggestion');
+        banner.setAttribute('lang', isCn ? 'zh-Hans' : 'en');
+
+        const text = document.createElement('span');
+        text.className = 'lang-suggest-text';
+        text.textContent = isCn ? '切换到简体中文版？' : 'View arammeta in English?';
+
+        const actions = document.createElement('div');
+        actions.className = 'lang-suggest-actions';
+
+        const switchBtn = document.createElement('button');
+        switchBtn.type = 'button';
+        switchBtn.className = 'lang-suggest-btn';
+        switchBtn.textContent = isCn ? '切换为简体中文' : 'Switch to English';
+        switchBtn.addEventListener('click', () => {
+            dismissLangSuggestBanner(false);
+            applyLanguage(suggested);
+            trackEvent('lang_suggest_accept', { language: suggested });
+        });
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'lang-suggest-close';
+        closeBtn.textContent = '×';
+        closeBtn.setAttribute('aria-label', isCn ? '关闭' : 'Dismiss');
+        closeBtn.addEventListener('click', () => {
+            dismissLangSuggestBanner(true);
+            trackEvent('lang_suggest_dismiss', { language: suggested });
+        });
+
+        actions.append(switchBtn, closeBtn);
+        banner.append(text, actions);
+        document.body.appendChild(banner);
+    }
     function applyLanguage(nextLang, historyMode) {
         // historyMode: 'replace' (default, language toggle) | 'none' (URL already correct)
         if (historyMode == null) historyMode = 'replace';
+        dismissLangSuggestBanner(false);
         currentLang = normalizeLang(nextLang);
         _trZhCN = null;  // rebuild simplified COPY proxy after lang change / names load
         const copy = tr();
@@ -11997,6 +12072,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const langPick = ev.target.closest('.lang-menu-list [data-lang]');
         if (langPick) {
             const nextLang = normalizeLang(langPick.getAttribute('data-lang'));
+            dismissLangSuggestBanner(false);
             applyLanguage(nextLang);
             trackEvent('language_toggle', { language: nextLang });
             return;
@@ -12405,6 +12481,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
     }
 
+    // Capture prior preference before boot's applyLanguage() writes LANG_KEY.
+    let hadSavedLang = false;
+    try {
+        hadSavedLang = Boolean(localStorage.getItem(LANG_KEY));
+    } catch {}
+
     // Language: URL locale prefix + stub-stashed aram-spa-lang win (see pendingBootLang
     // at top of file).  Bare paths are zh, except a soft preference on home `/`
     // that rewrites to the last chosen non-zh locale.
@@ -12460,6 +12542,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             applyTheme(savedTheme === 'light' ? 'light' : 'dark');
         } catch { applyTheme('dark'); }
         routeFromLocation(true, 'replace');  // instant: no View Transition on first paint
+        maybeShowLangSuggestBanner();
     }
     // Position the sliding indicator/thumb now (base CSS has transition:none so
     // they snap), commit that layout with a reflow, THEN enable the transitions
