@@ -36,14 +36,21 @@ form{position:relative;margin-top:40px;width:min(640px,100%);display:flex;align-
   border-radius:999px;background:rgba(18,16,26,.78);border:1px solid var(--line);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
 form:focus-within{border-color:rgba(192,132,252,.7);box-shadow:0 0 0 4px rgba(192,132,252,.16)}
-form input{flex:1;min-width:0;height:56px;padding:0 20px;border:0;background:transparent;color:var(--ink);
+form input{flex:1 1 0;min-width:0;transition:flex-grow .45s var(--ease),padding .45s var(--ease),opacity .25s var(--ease);height:56px;padding:0 20px;border:0;background:transparent;color:var(--ink);
   font:500 clamp(17px,2vw,20px)/1 "Noto Sans TC",sans-serif;outline:none}
 form input::placeholder{color:var(--dim)}
-form button{flex:none;height:56px;padding:0 28px;border:0;border-radius:999px;background:var(--brand);color:#140a20;
-  font:900 17px/1 "Noto Sans TC",sans-serif;cursor:pointer;transition:background .15s var(--ease),transform .15s var(--ease)}
+form button{flex:0 0 auto;height:56px;padding:0 28px;border:0;border-radius:999px;background:var(--brand);color:#140a20;
+  font:900 17px/1 "Noto Sans TC",sans-serif;cursor:pointer;white-space:nowrap;
+  /* 放開時用會超出一點的曲線彈回（軟彈感），按下時快速壓下 */
+  transition:background .3s var(--ease),color .3s var(--ease),flex-grow .45s var(--ease),transform .42s cubic-bezier(.34,1.56,.64,1)}
 form button:hover:not(:disabled){background:var(--brand-hi)}
-form button:active:not(:disabled){transform:scale(.97)}
-form button:disabled{opacity:.7;cursor:wait}
+form button:active:not(:disabled){transform:scale(.92);transition-duration:.3s,.3s,.45s,.08s}
+/* 查詢中：搜尋欄收起，按鈕撐滿整條、褪成透明，只留置中的丁香淺色字 */
+form.busy{border-color:rgba(216,180,254,.35);box-shadow:none}
+form.busy input{flex-grow:0;padding:0;opacity:0;pointer-events:none}
+form.busy button{flex-grow:1;background:transparent;color:var(--brand-hi);cursor:wait}
+form.busy button span{animation:btn-breathe 1.4s ease-in-out .45s infinite}
+@keyframes btn-breathe{0%,100%{opacity:1}50%{opacity:.55}}
 form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .note{margin-top:auto;padding-top:24px;font-size:13px;color:var(--mute);opacity:.72}
 .msg{min-height:24px;margin-top:18px;font-size:15px;color:var(--mute)}
@@ -106,7 +113,7 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   .bars{right:62px}
   .close{top:6px;right:10px}
 }
-@media (prefers-reduced-motion:reduce){.slide,.toast{transition:none}.stage.loading::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.slide,.toast,form button,form input{transition:none}form button span{animation:none!important}.stage.loading::after{animation:none}}
 
 /* ---------- 卡片樣式（與離線渲染同源） ---------- */
 .wcard{--bg:#0b0b10;--ink:#f6f3ec;--mute:rgba(246,243,236,.72);--dim:rgba(246,243,236,.56);--brand:#c084fc;
@@ -355,7 +362,7 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   <form id="f" role="search" autocomplete="off">
     <label for="q" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">召喚師名稱</label>
     <input id="q" name="q" placeholder="名字#TAG" spellcheck="false">
-    <button type="submit" id="go">查看</button>
+    <button type="submit" id="go"><span>查看</span></button>
   </form>
   <p class="msg" id="msg" role="status"></p>
   <p class="note">僅限台港澳伺服器 · 收錄 2026/6 起對局</p>
@@ -454,7 +461,9 @@ function absolutize(text) {
     msg.textContent = "";
     busy = true;
     goBtn.disabled = true;
-    goBtn.textContent = "查詢中…";
+    goBtn.setAttribute("aria-busy", "true");
+    $("f").classList.add("busy");
+    goBtn.firstChild.textContent = "生成回顧中…";
     try {
       const resp = await fetch(`${API}/api/wrapped/player?q=${encodeURIComponent(query)}`);
       if (!resp.ok) {
@@ -470,12 +479,17 @@ function absolutize(text) {
     } finally {
       busy = false;
       goBtn.disabled = false;
-      goBtn.textContent = "查看";
+      goBtn.removeAttribute("aria-busy");
+      $("f").classList.remove("busy");
+      goBtn.firstChild.textContent = "查看";
     }
   }
   q.addEventListener("input", () => { msg.textContent = ""; });
   q.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 229) return; });
-  $("f").addEventListener("submit", e => { e.preventDefault(); lookup(q.value); });
+  $("f").addEventListener("submit", e => {
+    e.preventDefault();
+    lookup(q.value);
+  });
 
   /* ---------- 故事播放與 DOM 轉 PNG ---------- */
   const story = $("story"), stage = $("stage"), deck = $("deck"), bars = $("bars"), toastEl = $("toast"), exportHost = $("export-host");
