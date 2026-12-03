@@ -37,7 +37,7 @@ Mayhem 是產品與研究預設。ARAM（450）是歷史路徑；2450／4310 目
 - **Provenance** — 記錄資料來自 public API、LCU poller、snowball、匯入檔或 snapshot；不要以 `latest` 檔名取代可重現的 dataset identity。
 - **Stable semantics** — 英雄集合按 `championId` 升序；4310 Jade ID 先正規化；稀疏 participant stat 缺鍵視 schema 定義處理，不用分表或任意補值改變意義。
 - **Freshness and completeness** — LCU 只留最近約 20 場，漏收無法完整回補；新 patch 的低樣本、seed-family selection bias 與 late-arriving tail 都要在解讀中揭露。
-- **Privacy** — PUUID、Riot ID、summoner name 與 private frontier 永不進 public payload；網站只發布去識別化聚合統計。
+- **Privacy** — PUUID、Riot ID、summoner name 與 private frontier 永不進 public payload；網站只發布去識別化聚合統計。例外（2026-12-04 使用者核可）：單人查詢服務（`/wrapped`）可依使用者輸入的完整 Riot ID 回傳該玩家本人的資料，但不得提供玩家名單、名稱自動完成或批次輸出，且必須有每 IP 查詢次數上限。
 - **Statistical reliability** — 小樣本不可直接按 raw win rate 排名。公開數字使用 sample floor、Bayesian/empirical-Bayes shrinkage、confidence-aware ordering，並同時呈現樣本數與版本。
 
 細部 dataset contract、實驗 manifest 與驗收流程見 `documents/guides/experiments-and-data.md`。

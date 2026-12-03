@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 海克斯大亂鬥 · 年度回顧</title>
+<meta name="description" content="輸入召喚師名稱，查看你的 2026 海克斯大亂鬥本命英雄、隱藏職業、最強海克斯與年度冷知識。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="2026 海克斯大亂鬥年度回顧 | arammeta">
+<meta property="og:description" content="輸入召喚師名稱，查看你的 2026 海克斯大亂鬥本命英雄、隱藏職業、最強海克斯與年度冷知識。">
+<meta property="og:url" content="https://arammeta.com/wrapped">
+<meta property="og:image" content="https://arammeta.com/wrapped/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="2026 海克斯大亂鬥年度回顧">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://arammeta.com/wrapped/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter:wght@600;800;900&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b10;--ink:#f6f3ec;--mute:rgba(246,243,236,.68);--dim:rgba(246,243,236,.42);
+  --brand:#c084fc;--brand-hi:#d8b4fe;--line:rgba(255,255,255,.16);--ease:cubic-bezier(.2,.7,.2,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{min-height:100%;background:var(--bg);color:var(--ink)}
+body{font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+canvas#waves{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:22px clamp(20px,4vw,48px)}
+.wm{font-family:Outfit,sans-serif;font-size:22px;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
+.wm .a{font-weight:500;color:var(--mute)}.wm .m{font-weight:700;color:var(--brand)}
+main{position:relative;z-index:1;min-height:calc(100dvh - 72px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:clamp(110px,26vh,280px) !important;
+  text-align:center;padding:0 20px 28px}
+.year{font-family:Inter,sans-serif;font-weight:900;font-size:clamp(72px,13vw,168px);line-height:.95;letter-spacing:-.04em;color:var(--brand-hi)}
+h1{margin-top:8px;font-weight:900;font-size:clamp(36px,6.4vw,84px);line-height:1.08;letter-spacing:.01em}
+form{position:relative;margin-top:40px;width:min(640px,100%);display:flex;align-items:center;gap:8px;padding:8px;
+  border-radius:999px;background:rgba(18,16,26,.78);border:1px solid var(--line);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+form:focus-within{border-color:rgba(192,132,252,.7);box-shadow:0 0 0 4px rgba(192,132,252,.16)}
+form input{flex:1;min-width:0;height:56px;padding:0 20px;border:0;background:transparent;color:var(--ink);
+  font:500 clamp(17px,2vw,20px)/1 "Noto Sans TC",sans-serif;outline:none}
+form input::placeholder{color:var(--dim)}
+form button{flex:none;height:56px;padding:0 28px;border:0;border-radius:999px;background:var(--brand);color:#140a20;
+  font:900 17px/1 "Noto Sans TC",sans-serif;cursor:pointer;transition:background .15s var(--ease),transform .15s var(--ease)}
+form button:hover{background:var(--brand-hi)}
+form button:active{transform:scale(.97)}
+form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 8px);list-style:none;text-align:left;border-radius:20px;overflow:hidden;
+  background:rgba(18,16,26,.96);border:1px solid var(--line);display:none;z-index:5}
+.sug.open{display:block}
+.sug li{padding:14px 24px;font-size:17px;cursor:pointer;display:flex;gap:6px;align-items:baseline}
+.sug li .t{font-family:Inter,sans-serif;font-weight:600;font-size:15px;color:var(--dim)}
+.sug li[aria-selected="true"],.sug li:hover{background:rgba(192,132,252,.14)}
+.note{margin-top:auto;padding-top:24px;font-size:13px;color:var(--mute);opacity:.72}
+.msg{min-height:24px;margin-top:18px;font-size:15px;color:var(--mute)}
+
+/* 故事播放：一張張 9:16 卡片 */
+.story{position:fixed;inset:0;z-index:10;background:rgba(6,5,10,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.story.open{display:flex}
+.stage{position:relative;height:min(calc(100dvh - 104px),calc((100vw - 32px)*16/9));aspect-ratio:9/16;border-radius:18px;overflow:hidden;
+  background:#111;box-shadow:0 30px 80px rgba(0,0,0,.6);flex:none}
+.stage:focus{outline:none}
+.stage.loading::after{content:"";position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;
+  border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--brand-hi);animation:spin .8s linear infinite;z-index:3;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s var(--ease);-webkit-touch-callout:default}
+.stage img.on{opacity:1}
+.bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:5px;z-index:3}
+.bars i{flex:1;padding:6px 0;cursor:pointer;display:block}
+.bars i .track{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.bars i b{display:block;height:100%;width:0;background:#fff}
+.bars i.done b{width:100%}
+.hit{position:absolute;top:0;bottom:0;z-index:2;border:0;background:transparent;cursor:pointer}
+.hit.prev{left:0;width:35%}.hit.next{right:0;width:65%}
+.hit:focus-visible{outline:2px solid var(--brand);outline-offset:-4px}
+.close{position:absolute;top:16px;right:16px;z-index:4;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;
+  background:rgba(0,0,0,.45);color:#fff;font:400 26px/40px Inter,sans-serif}
+.close:focus-visible{outline:2px solid var(--brand)}
+.actions{display:flex;align-items:center;justify-content:center;gap:10px;z-index:4}
+.actions button{height:42px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.09);color:var(--ink);font:700 15px/1 "Noto Sans TC",sans-serif;cursor:pointer;
+  transition:background .15s var(--ease),border-color .15s var(--ease),transform .15s var(--ease);white-space:nowrap}
+.actions button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.34)}
+.actions button:active{transform:scale(.97)}
+.actions button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* 底部列：左邊圓形下載圖示、右邊寬的分享鈕（外框、同高） */
+.actions{position:relative;width:min(100%,460px);padding:0 16px}
+.actions button{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;background:transparent;border-color:rgba(255,255,255,.32);font-size:17px}
+.actions button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.actions button.icon{width:54px;padding:0}
+.actions button.wide{flex:1}
+.share-menu{position:absolute;right:16px;bottom:calc(100% + 10px);min-width:210px;padding:6px;border-radius:18px;
+  background:rgba(18,16,26,.96);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.6);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;flex-direction:column;gap:2px;z-index:6}
+.share-menu.open{display:flex}
+.share-menu button{width:100%;height:44px;padding:0 14px;border:0;border-radius:12px;justify-content:flex-start;
+  background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
+.share-menu button:hover,.share-menu button:focus-visible{background:rgba(192,132,252,.16)}
+.share-menu button[hidden]{display:none}
+.toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-8px);z-index:13;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;
+  background:rgba(11,11,16,.9);border:1px solid rgba(255,255,255,.22);color:var(--ink);font:600 14px/1.3 "Noto Sans TC",sans-serif;
+  pointer-events:none;opacity:0;transition:opacity .25s var(--ease),transform .25s var(--ease)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:560px){
+  h1{font-size:8.2vw}
+  form{margin-top:32px;padding:6px;gap:6px}
+  form input{height:48px;padding:0 6px 0 16px;font-size:17px}
+  form button{height:48px;padding:0 18px;font-size:15px}
+  .story{padding:8px 0 12px;gap:10px}
+  .stage{height:min(calc(100dvh - 84px),calc(100vw*16/9));max-width:100vw;border-radius:0}
+  .stage img{object-fit:contain;background:#000}
+  .bars{right:62px}
+  .close{top:6px;right:10px}
+}
+@media (prefers-reduced-motion:reduce){.stage img,.toast{transition:none}.stage.loading::after{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="waves" aria-hidden="true"></canvas>
+<header class="top">
+  <a class="wm" href="./"><span class="a">aram</span><span class="m">meta</span></a>
+</header>
+<main>
+  <div class="year">2026</div>
+  <h1>海克斯大亂鬥年度回顧</h1>
+  <form id="f" role="search" autocomplete="off">
+    <label for="q" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">召喚師名稱</label>
+    <input id="q" name="q" placeholder="名字#TAG" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" spellcheck="false">
+    <button type="submit">查看</button>
+    <ul class="sug" id="sug" role="listbox"></ul>
+  </form>
+  <p class="msg" id="msg" role="status"></p>
+  <p class="note">僅限台港澳伺服器 · 收錄 2026/6 起對局</p>
+</main>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-label="年度回顧">
+  <div class="stage" id="stage" tabindex="-1">
+    <div class="bars" id="bars"></div>
+    <button class="hit prev" id="prev" aria-label="上一張"></button>
+    <button class="hit next" id="next" aria-label="下一張"></button>
+  </div>
+  <div class="actions" id="actions">
+    <button type="button" class="icon" id="save-btn" aria-label="下載這張圖" title="下載這張圖"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg></button>
+    <button type="button" class="wide" id="copy-btn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5.5 20 11l-6 5.5V13c-5 0-8 1.5-10 5 .5-5.5 3.5-9 10-9.5z"/></svg>分享</button>
+    <div class="share-menu" id="share-menu" role="menu" aria-label="分享選項">
+      <button type="button" role="menuitem" id="share-copy-img">複製圖片</button>
+      <button type="button" role="menuitem" id="share-copy-link">複製連結</button>
+      <button type="button" role="menuitem" id="share-save-all" hidden>儲存所有圖片</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="close" id="close" aria-label="關閉">×</button>
+</div>
+
+<script id="manifest" type="application/json">{{MANIFEST}}</script>
+<script>
+(() => {
+  const PLAYERS = JSON.parse(document.getElementById("manifest").textContent);
+  const cleanInput = s => String(s || "").replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u00ad]/g, "").normalize("NFKC").trim();
+  const norm = s => cleanInput(s).toLowerCase().replace(/\s+/g, "");
+  const key = p => norm(p.name + "#" + p.tag);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = id => document.getElementById(id);
+  const q = $("q"), sug = $("sug"), msg = $("msg");
+
+  /* ---------- 背景：發光波紋 ---------- */
+  const cv = $("waves"), cx = cv.getContext("2d");
+  let W = 0, H = 0, dpr = 1;
+  function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; }
+  size(); addEventListener("resize", size);
+  /* 由外到內：深靛 → 藍紫 → 莓紅 → 淡紫，一圈圈實心色帶疊上去，像 Spotify 的聲波 */
+  const STOPS = [[30,20,80],[59,50,170],[91,63,209],[124,58,237],[192,38,122],[224,69,123],[192,132,252],[233,213,255]];
+  const lerp = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  function col(k) { const x = k * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)); return lerp(STOPS[i], STOPS[i + 1], x - i); }
+  const N = 18;
+  function draw(t) {
+    cx.clearRect(0, 0, W, H);
+    const ox = W / 2, oy = -40 * dpr, R = Math.min(W * 0.62, H * 0.62);
+    for (let i = 0; i < N; i++) {
+      const k = i / (N - 1);                     // 0 = 最外圈, 1 = 最內圈
+      const r = R * (1 - k * 0.9);
+      const c = col(k), amp = 0.05 + 0.04 * (1 - k);
+      cx.beginPath();
+      for (let s = 0; s <= 120; s++) {
+        const a = Math.PI * s / 120;
+        const wob = 1 + amp * Math.sin(a * 7 + t / 700 * (1 + k * .6) + i * .9) * Math.sin(a);
+        cx.lineTo(ox + Math.cos(a) * r * 1.25 * wob, oy + Math.sin(a) * r * 0.72 * wob);
+      }
+      cx.closePath();
+      cx.fillStyle = `rgb(${c})`;
+      cx.shadowColor = `rgba(${c},.8)`;
+      cx.shadowBlur = 28 * dpr;
+      cx.fill();
+      // 每圈之間留一道暗縫，讓色帶分得開
+      cx.shadowBlur = 0;
+      cx.strokeStyle = "rgba(11,11,16,.3)";
+      cx.lineWidth = 2 * dpr;
+      cx.stroke();
+    }
+    // 底部淡出到背景色，避免和標題搶
+    const g = cx.createLinearGradient(0, H * 0.18, 0, H * 0.62);
+    g.addColorStop(0, "rgba(11,11,16,0)"); g.addColorStop(1, "rgba(11,11,16,1)");
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    if (!reduce) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  /* ---------- 搜尋 ---------- */
+  let hits = [], sel = -1;
+  function match(text) {
+    const s = norm(text);
+    if (!s) return [];
+    const exact = PLAYERS.filter(p => key(p) === s || (!s.includes("#") && norm(p.name) === s));
+    if (exact.length) return exact;
+    return PLAYERS.filter(p => key(p).includes(s)).slice(0, 6);
+  }
+  function renderSug() {
+    sug.innerHTML = "";
+    hits.forEach((p, i) => {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === sel);
+      li.append(p.name); const t = document.createElement("span"); t.className = "t"; t.textContent = "#" + p.tag; li.append(t);
+      li.addEventListener("mousedown", e => { e.preventDefault(); open(p); });
+      sug.append(li);
+    });
+    const show = hits.length > 0 && document.activeElement === q;
+    sug.classList.toggle("open", show); q.setAttribute("aria-expanded", show);
+  }
+  q.addEventListener("input", () => { hits = match(q.value); sel = -1; msg.textContent = ""; renderSug(); });
+  q.addEventListener("blur", () => sug.classList.remove("open"));
+  q.addEventListener("keydown", e => {
+    if (e.isComposing || e.keyCode === 229 || !hits.length) return;
+    if (e.key === "ArrowDown") { sel = (sel + 1) % hits.length; renderSug(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { sel = (sel - 1 + hits.length) % hits.length; renderSug(); e.preventDefault(); }
+  });
+  $("f").addEventListener("submit", e => {
+    e.preventDefault();
+    if (sel >= 0 && hits[sel]) return open(hits[sel]);
+    const raw = cleanInput(q.value);
+    if (!raw) { msg.textContent = ""; return; }
+    if (!raw.includes("#") || raw.endsWith("#")) {
+      const base = raw.replace(/#+$/, "").trim();
+      if (!base) { msg.textContent = "還沒有這位玩家的年度回顧"; return; }
+      const tw2 = base + "#tw2";
+      q.value = tw2;
+      const hitTw2 = match(tw2);
+      if (hitTw2.length) return open(hitTw2[0]);
+      const fallback = match(base);
+      if (fallback.length === 1) return open(fallback[0]);
+      if (fallback.length > 1) { msg.textContent = "有好幾位同名玩家，請加上 #TAG"; hits = fallback; renderSug(); return; }
+      msg.textContent = "還沒有這位玩家的年度回顧";
+      return;
+    }
+    q.value = raw;
+    const found = match(raw);
+    if (found.length === 1 || (found.length && norm(raw).includes("#"))) return open(found[0]);
+    if (found.length > 1) { msg.textContent = "有好幾位同名玩家，請加上 #TAG"; hits = found; renderSug(); return; }
+    msg.textContent = "還沒有這位玩家的年度回顧";
+  });
+
+  /* ---------- 故事播放 ---------- */
+  const story = $("story"), stage = $("stage"), bars = $("bars"), toastEl = $("toast");
+  const SITE = "https://arammeta.com/wrapped";
+  const DUR = 7000;
+  let cur = null, idx = 0, imgs = [], timer = 0, t0 = 0, elapsed = 0, toastTimer = 0;
+  // 暫停原因：按住、選單開著、截圖模式、正在存檔。任何一個在就不自動換頁。
+  const holds = new Set();
+  const hold = (why, on) => { on ? holds.add(why) : holds.delete(why); t0 = performance.now(); };
+
+  function toast(text, ms = 2600) {
+    toastEl.textContent = text; toastEl.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms);
+  }
+  function cardFilename(p, i) {
+    const m = (p.cards[i] || "").match(/-(profile|hero|classes|aug|trivia)\.png$/);
+    const safe = (p.name || "wrapped").replace(/[\\/:*?"<>|]+/g, "_");
+    return `${safe}_${i + 1}_${m ? m[1] : "card"}.png`;
+  }
+  function downloadCard(i) {
+    const a = document.createElement("a");
+    a.href = cur.cards[i]; a.download = cardFilename(cur, i);
+    document.body.append(a); a.click(); a.remove();
+  }
+  async function saveAll() {
+    hold("busy", true);
+    try {
+      for (let i = 0; i < cur.cards.length; i++) {
+        downloadCard(i);
+        if (i + 1 < cur.cards.length) await new Promise(r => setTimeout(r, 250));
+      }
+    } finally { hold("busy", false); }
+  }
+  // 每個人分享的網址都一樣，所以只帶一句本命英雄＋網址。
+  function shareText(p) {
+    const line = p.hero ? `我的大亂鬥本命英雄是${p.hero}，你的呢？` : "我的大亂鬥年度回顧出爐了，你的呢？";
+    return `${line}
+${SITE}`;
+  }
+  async function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); return true; } catch {}
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-9999px;opacity:0";
+    document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch {}
+    ta.remove(); return ok;
+  }
+  // 手機的「下載」走系統分享選單，裡面有「儲存影像」可直接存進相簿。
+  // iOS 只在點擊當下允許叫出分享選單，所以圖檔要在打開回顧時先抓好，點下去才能立刻叫出來。
+  const touch = matchMedia("(pointer: coarse)").matches;
+  let ready = null, prefetchedFor = null;
+  function ensureSrc(i) {
+    if (cur && imgs[i] && !imgs[i].getAttribute("src")) imgs[i].src = cur.cards[i];
+  }
+  function afterFirst(p) {
+    if (cur !== p) return;
+    for (let k = 1; k < imgs.length; k++) ensureSrc(k);
+    prefetch(p);
+  }
+  async function prefetch(p) {
+    if (prefetchedFor === p) return;
+    prefetchedFor = p;
+    const buf = new Array(p.cards.length).fill(null);
+    ready = buf;
+    for (let i = 0; i < p.cards.length; i++) {
+      if (cur !== p) return;
+      try {
+        const blob = await (await fetch(p.cards[i])).blob();
+        if (cur !== p) return;
+        buf[i] = new File([blob], cardFilename(p, i), { type: "image/png" });
+      } catch {}
+    }
+  }
+  function saveToPhotos(files) {
+    if (!touch || !files || !navigator.canShare || !navigator.canShare({ files })) return null;
+    return navigator.share({ files }).then(() => "shared", err => (err && err.name === "AbortError") ? "cancelled" : null);
+  }
+  const shareMenu = $("share-menu"), shareCopyImg = $("share-copy-img"), shareCopyLink = $("share-copy-link"), shareSaveAll = $("share-save-all"), copyBtn = $("copy-btn");
+  function toggleMenu(on) {
+    const next = typeof on === "boolean" ? on : !shareMenu.classList.contains("open");
+    shareMenu.classList.toggle("open", next);
+    copyBtn.setAttribute("aria-expanded", String(next));
+    hold("menu", next);
+  }
+  async function copyImage(i) {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === "undefined") {
+        toast("此瀏覽器不支援複製圖片，請點下載"); return;
+      }
+      const blob = (ready && ready[i]) ? ready[i] : await (await fetch(cur.cards[i])).blob();
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      toast("已複製圖片");
+    } catch {
+      toast("此瀏覽器不支援複製圖片，請點下載");
+    }
+  }
+  function open(p) {
+    sug.classList.remove("open"); msg.textContent = "";
+    q.value = p.name + "#" + p.tag;
+    cur = p; idx = 0; holds.clear(); ready = null; prefetchedFor = null; toggleMenu(false);
+    stage.querySelectorAll("img").forEach(n => n.remove());
+    bars.innerHTML = "";
+    imgs = p.cards.map((src, i) => {
+      const im = new Image();
+      im.decoding = "async";
+      im.fetchPriority = i === 0 ? "high" : "low";
+      im.alt = `${p.name} 的年度回顧 第 ${i + 1} 張`;
+      const done = () => {
+        if (cur !== p) return;
+        if (i === 0) afterFirst(p);
+        if (idx === i) { hold("load", false); stage.classList.remove("loading"); }
+      };
+      im.addEventListener("load", done);
+      im.addEventListener("error", done);
+      stage.prepend(im);
+      const bar = document.createElement("i");
+      bar.innerHTML = '<span class="track"><b></b></span>';
+      bar.addEventListener("click", e => { e.stopPropagation(); show(i); });
+      bars.append(bar);
+      return im;
+    });
+    ensureSrc(0);
+    story.classList.add("open"); document.body.style.overflow = "hidden";
+    try { history.replaceState(null, "", "?p=" + encodeURIComponent(p.name + "#" + p.tag)); } catch {}
+    stage.focus(); show(0);
+  }
+  function close() {
+    toggleMenu(false);
+    stage.classList.remove("loading");
+    story.classList.remove("open"); holds.clear();
+    document.body.style.overflow = ""; cancelAnimationFrame(timer);
+    try { history.replaceState(null, "", location.pathname); } catch {}
+    q.focus();
+  }
+  function show(i) {
+    toggleMenu(false);
+    idx = Math.max(0, Math.min(i, imgs.length - 1)); elapsed = 0; t0 = performance.now();
+    ensureSrc(idx);
+    imgs.forEach((im, j) => im.classList.toggle("on", j === idx));
+    const im = imgs[idx];
+    if (im.complete && im.naturalWidth > 0) {
+      hold("load", false); stage.classList.remove("loading");
+      if (idx === 0) afterFirst(cur);
+    } else {
+      hold("load", true); stage.classList.add("loading");
+    }
+    shareSaveAll.hidden = idx !== imgs.length - 1;
+    [...bars.children].forEach((b, j) => {
+      b.classList.toggle("done", j < idx);
+      b.querySelector("b").style.width = j < idx ? "100%" : "0";
+    });
+    cancelAnimationFrame(timer);
+    if (!reduce) timer = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    if (!holds.size) elapsed += now - t0;
+    t0 = now;
+    bars.children[idx].querySelector("b").style.width = Math.min(100, elapsed / DUR * 100) + "%";
+    if (elapsed >= DUR) {
+      if (idx + 1 < imgs.length) return show(idx + 1);
+      return;                       // 停在最後一張，不自動關掉
+    }
+    timer = requestAnimationFrame(tick);
+  }
+  $("next").addEventListener("click", () => show(idx + 1));
+  $("prev").addEventListener("click", () => show(idx - 1));
+  $("close").addEventListener("click", close);
+  copyBtn.addEventListener("click", e => { e.stopPropagation(); toggleMenu(); });
+  shareCopyImg.addEventListener("click", async () => { toggleMenu(false); await copyImage(idx); });
+  shareCopyLink.addEventListener("click", async () => {
+    toggleMenu(false);
+    toast(await copyText(shareText(cur)) ? "已複製連結" : "複製失敗，請長按網址列複製");
+  });
+  shareSaveAll.addEventListener("click", async () => {
+    toggleMenu(false);
+    const shared = saveToPhotos(ready && ready.every(Boolean) ? ready : null);
+    if (shared) { const r = await shared; if (r) return; }
+    await saveAll(); toast(`已存 ${imgs.length} 張到下載資料夾`);
+  });
+  $("save-btn").addEventListener("click", async () => {
+    toggleMenu(false);
+    const shared = saveToPhotos(ready && ready[idx] ? [ready[idx]] : null);
+    if (shared) { const r = await shared; if (r) return; }
+    downloadCard(idx); toast("已存這張到下載資料夾");
+  });
+  document.addEventListener("click", e => {
+    if (shareMenu.classList.contains("open") && !e.target.closest("#actions")) toggleMenu(false);
+  });
+  stage.addEventListener("pointerdown", () => hold("press", true));
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) stage.addEventListener(ev, () => hold("press", false));
+  addEventListener("keydown", e => {
+    if (!story.classList.contains("open")) return;
+    if (e.key === "Escape") {
+      if (shareMenu.classList.contains("open")) { toggleMenu(false); copyBtn.focus(); return; }
+      close(); return;
+    }
+    if (e.key === "ArrowRight" || (e.key === " " && !e.target.closest("button"))) { show(idx + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") show(idx - 1);
+  });
+
+  const pre = new URLSearchParams(location.search).get("p");
+  if (pre) {
+    const cleaned = cleanInput(pre);
+    let m = match(cleaned);
+    if (!m.length && cleaned && !cleaned.includes("#")) m = match(cleaned + "#tw2");
+    if (m.length === 1) open(m[0]);
+    else q.value = cleaned;
+  }
+})();
+</script>
+</body>
+</html>

@@ -41,6 +41,7 @@ python scripts/prune_stale_db_snapshots.py
 - `tier_list.py` — 舊版 LR-solo 權重抽英雄 tier list（CSV 輸出，非現行站台管線）
 - `build_augment_category_editor.py` — 產生 `outputs/exports/augment-category-editor.html`（手動修正 augment 分類 → `scripts/augment_category_overrides.json`）
 - `render_augment_cards.py` + `templates/augment_card.html` — 社群用 augment 圖卡（4:5 1080×1350 PNG，讀線上 API、headless Chrome 截圖）；改檔內 `CARDS` 換海克斯，`--out <dir>`
+- `render_player_wrapped.py` + `templates/player_wrapped.html` — 玩家年度回顧圖卡（9:16 1080×1920 PNG，總覽／英雄／職業／海克斯／冷知識五張；預設丁香 lilac；同系另有 blueberry／dusk／frost／ink，另有海克斯藍金 hextech、依本命職業 class、依英雄原畫取色 glass-a／glass-shift）：`python scripts/render_player_wrapped.py "名字#TAG" --out <dir> [--style blueberry,dusk,...|all] [--emblem original|mono]`；`--json` 只印數據。讀本機 games.db（唯讀，邏輯在 `aram_nn.lcu.player_wrapped`），只含 2026-06 起有收錄的海克斯大亂鬥對局；「比 X% 玩家多」第一次要掃 ~8 分鐘、職業參考分布約 3 分鐘，之後快取
 - `build_augment_pools.py` — 從 CommunityDragon 遊戲資料產生 `docs/api/augment-pools.json`（`/augments/pools/`）；每個 patch 跑一次，不隨 data publisher 自動更新
 
 ## 2. 資料收集 harness（LCU collector / watchdog / snowball / overwolf）

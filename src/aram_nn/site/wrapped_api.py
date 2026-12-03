@@ -1,0 +1,515 @@
+"""FastAPI service that computes per-player Wrapped JSON on demand."""
+
+from __future__ import annotations
+
+import asyncio
+import glob
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.request
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+
+from aram_nn.lcu import player_wrapped as pw
+
+from .meta_pick import InProcessRateLimiter, client_key_from_request
+from .wrapped_cards import (
+    DEFAULT_STYLE,
+    METAL_KEYS,
+    STYLES,
+    WrappedNotEnoughGames,
+    build_wrapped_payload,
+    class_icon_masks,
+    extract_card_css,
+)
+
+DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR = 60
+RESULT_CACHE_TTL_SEC = 24 * 3600
+NEGATIVE_CACHE_TTL_SEC = 600.0
+_DD_ALLOWED_RE = re.compile(
+    r"^(?:img/champion/(?:tiles|splash)/[A-Za-z0-9_]+\.jpg|[0-9.]+/img/(?:champion|item)/[A-Za-z0-9_]+\.png)$"
+)
+
+
+def default_repo_root() -> Path:
+    return Path(__file__).resolve().parents[3]
+
+
+def default_data_root(repo_root: Path) -> Path:
+    """Resolve primary checkout when running inside a git worktree."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            capture_output=True,
+            text=True,
+            check=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ).stdout.strip()
+        if out:
+            return Path(out).parent
+    except Exception:
+        pass
+    return repo_root
+
+
+def wrapped_rate_limit_per_hour() -> int:
+    raw = os.environ.get("ARAM_WRAPPED_RATE_LIMIT_PER_HOUR", "").strip()
+    if not raw:
+        return DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR
+
+
+def _normalize_query(raw: str) -> str:
+    cleaned = pw._clean_riot_id(raw)
+    if not cleaned:
+        raise ValueError("empty riot id")
+    if "#" not in cleaned or cleaned.endswith("#"):
+        base = cleaned.rstrip("#").strip()
+        if not base:
+            raise ValueError("empty riot id")
+        return f"{base}#tw2"
+    return cleaned
+
+
+class WrappedService:
+    """In-memory index, disk/memory caching, and singleflight builder for Wrapped."""
+
+    def __init__(
+        self,
+        *,
+        repo_root: Path | None = None,
+        data_root: Path | None = None,
+        db_path: Path | None = None,
+        cache_dir: Path | None = None,
+        result_ttl_sec: float = RESULT_CACHE_TTL_SEC,
+        negative_ttl_sec: float = NEGATIVE_CACHE_TTL_SEC,
+        allow_db_scan: bool = False,
+    ) -> None:
+        self.repo_root = (repo_root or default_repo_root()).resolve()
+        self.data_root = (data_root or default_data_root(self.repo_root)).resolve()
+        env_db = os.environ.get("ARAM_WRAPPED_DB", "").strip()
+        self.db_path = Path(db_path or env_db or (self.data_root / "data" / "lcu" / "games.db"))
+        self.cache_dir = Path(cache_dir or (self.data_root / "data" / "cache"))
+        self.result_ttl_sec = result_ttl_sec
+        self.negative_ttl_sec = negative_ttl_sec
+        self.allow_db_scan = allow_db_scan
+
+        self._lock = threading.Lock()
+        self._id_index: dict[str, tuple[str, str]] = {}
+        self._has_parquet_index = False
+        self._neg_cache: dict[str, float] = {}
+        self._mem_results: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
+        self._flight_lock = asyncio.Lock()
+        self._in_flight: dict[tuple[str, str], asyncio.Future[dict[str, Any]]] = {}
+        self._dd_lock = asyncio.Lock()
+        self._dd_flight: dict[str, asyncio.Future[bytes]] = {}
+
+        self.names: dict[str, Any] = {"augs": {}, "champs": {}, "ddv": ""}
+        self.hist: dict[int, int] | None = None
+        self.role_ref: dict[str, Any] = {"dist": {}, "metrics": {}, "rating": None, "champ": {}, "badges": None}
+        self.pool_ref: dict[str, Any] | None = None
+        self.everyone_blue: float | None = None
+        self.class_wr: dict[str, float] = {}
+        self.masks: dict[str, str] = {}
+        self._refs_loaded = False
+
+    def load_references(self) -> None:
+        """Load static caches, champion/augment names, and the parquet Riot ID index."""
+        tier_path = self.repo_root / "docs" / "api" / "tier-list.json"
+        if tier_path.exists():
+            current = json.loads(tier_path.read_text(encoding="utf-8"))
+        else:
+            current = {"augs": {}, "champs": {}, "ddv": ""}
+
+        names_cache = self.cache_dir / "player_wrapped_names.json"
+        if names_cache.exists():
+            names = json.loads(names_cache.read_text(encoding="utf-8"))
+        else:
+            names = {"augs": {}}
+        augs = dict(names.get("augs") or {})
+        for k, v in (current.get("augs") or {}).items():
+            augs[k] = {"name": v.get("name_zh") or v.get("name"), "icon": v.get("icon")}
+        for k, key in METAL_KEYS.items():
+            a = augs.get(k)
+            if a and a.get("name") and not a["name"].endswith(key):
+                augs[k] = {**a, "name": f'{a["name"]} {key}'}
+        self.names = {
+            "augs": augs,
+            "champs": current.get("champs") or {},
+            "ddv": current.get("ddv") or "",
+        }
+
+        site_css = self.repo_root / "scripts" / "templates" / "site.css"
+        if site_css.exists():
+            self.masks = class_icon_masks(site_css)
+
+        hist_path = self.cache_dir / "player_wrapped_games_hist.json"
+        if hist_path.exists():
+            data = json.loads(hist_path.read_text(encoding="utf-8"))
+            self.hist = {int(k): v for k, v in (data.get("hist") or {}).items()}
+
+        role_path = self.cache_dir / "player_wrapped_role_dist.json"
+        if role_path.exists():
+            self.role_ref = json.loads(role_path.read_text(encoding="utf-8"))
+            self.class_wr = {
+                t: m["win_rate"]
+                for t, m in (self.role_ref.get("metrics") or {}).items()
+                if "win_rate" in m
+            }
+
+        pool_path = self.cache_dir / "player_wrapped_champ_pool.json"
+        if pool_path.exists():
+            self.pool_ref = json.loads(pool_path.read_text(encoding="utf-8"))
+
+        blue_path = self.cache_dir / "player_wrapped_blue_wr.json"
+        if blue_path.exists():
+            self.everyone_blue = float(json.loads(blue_path.read_text(encoding="utf-8"))["blue_win_rate"])
+
+        self._load_parquet_index()
+        self._refs_loaded = True
+
+    def _load_parquet_index(self) -> None:
+        files = sorted(glob.glob(str(self.data_root / "data" / "ratings" / "players__q2400__*.parquet")))
+        if not files:
+            return
+        import pyarrow.parquet as pq
+
+        t = pq.read_table(files[-1], columns=["puuid", "game_name", "tag_line"])
+        idx: dict[str, tuple[str, str]] = {}
+        for puuid, gname, tag in zip(
+            t["puuid"].to_pylist(),
+            t["game_name"].to_pylist(),
+            t["tag_line"].to_pylist(),
+        ):
+            if puuid and gname and tag:
+                rid = f"{gname}#{tag}"
+                idx[pw._norm_riot_id(rid)] = (str(puuid), rid)
+        with self._lock:
+            self._id_index.update(idx)
+            self._has_parquet_index = bool(idx)
+
+    def ensure_loaded(self) -> None:
+        if not self._refs_loaded:
+            self.load_references()
+
+    def _resolve_sync(self, query: str) -> pw.Resolved:
+        self.ensure_loaded()
+        normalized_query = _normalize_query(query)
+        norm_key = pw._norm_riot_id(normalized_query)
+
+        with self._lock:
+            hit = self._id_index.get(norm_key)
+            if hit:
+                return pw.Resolved(hit[0], hit[1], "memory-index")
+            neg_ts = self._neg_cache.get(norm_key)
+            if neg_ts is not None and (time.monotonic() - neg_ts) < self.negative_ttl_sec:
+                raise pw.PlayerNotFound(normalized_query)
+            if self._has_parquet_index and not self.allow_db_scan:
+                self._neg_cache[norm_key] = time.monotonic()
+                raise pw.PlayerNotFound(normalized_query)
+
+        con = pw.connect_readonly(self.db_path)
+        try:
+            resolved = pw.resolve_riot_id(con, normalized_query, players_glob=None)
+        except pw.PlayerNotFound:
+            with self._lock:
+                self._neg_cache[norm_key] = time.monotonic()
+            raise
+        finally:
+            con.close()
+
+        with self._lock:
+            self._id_index[norm_key] = (resolved.puuid, resolved.riot_id)
+            self._neg_cache.pop(norm_key, None)
+        return resolved
+
+    def _result_disk_path(self, puuid: str, style: str) -> Path:
+        safe_puuid = re.sub(r"[^A-Za-z0-9_-]", "_", puuid)
+        safe_style = re.sub(r"[^A-Za-z0-9_-]", "_", style)
+        return self.cache_dir / "wrapped_results" / f"{safe_puuid}_{safe_style}.json"
+
+    def _get_cached_result(self, puuid: str, style: str) -> dict[str, Any] | None:
+        key = (puuid, style)
+        now = time.monotonic()
+        with self._lock:
+            item = self._mem_results.get(key)
+            if item and (now - item[0]) < self.result_ttl_sec:
+                return item[1]
+        disk_path = self._result_disk_path(puuid, style)
+        try:
+            if (time.time() - disk_path.stat().st_mtime) < self.result_ttl_sec:
+                payload = json.loads(disk_path.read_text(encoding="utf-8"))
+                with self._lock:
+                    self._mem_results[key] = (now, payload)
+                return payload
+        except (OSError, ValueError):
+            pass
+        return None
+
+    def _compute_and_cache_sync(self, resolved: pw.Resolved, style: str) -> dict[str, Any]:
+        con = pw.connect_readonly(self.db_path)
+        try:
+            stats = pw.compute_wrapped(
+                con,
+                resolved,
+                champ_meta=self.names["champs"],
+                rating=self.role_ref.get("rating"),
+            )
+        finally:
+            con.close()
+
+        percentile = pw.percentile_from_hist(self.hist, stats.games) if self.hist else None
+        cls = pw.pick_class(stats.roles, self.role_ref.get("dist") or {})
+        ddv = self.names.get("ddv") or ""
+
+        def tile_url(alias: str) -> str:
+            return f"/api/wrapped/dd/img/champion/tiles/{alias}_0.jpg"
+
+        def splash_url(alias: str) -> str:
+            return f"/api/wrapped/dd/img/champion/splash/{alias}_0.jpg"
+
+        def item_url(iid: str) -> str | None:
+            if not ddv:
+                return None
+            # Mayhem-specific variants (12xxxx / 22xxxx) share icons with base 4-digit items.
+            cand = iid[-4:] if len(iid) > 4 else iid
+            return f"/api/wrapped/dd/{ddv}/img/item/{cand}.png"
+
+        def aug_url(icon_rel: str) -> str:
+            return f"/assets/docs/{icon_rel.lstrip('/')}"
+
+        payload = build_wrapped_payload(
+            stats,
+            self.names,
+            percentile,
+            cls,
+            style=style,
+            champ_ref=self.role_ref.get("champ"),
+            pool_ref=self.pool_ref,
+            everyone_blue=self.everyone_blue,
+            badge_ref=self.role_ref.get("badges"),
+            class_wr=self.class_wr,
+            masks=self.masks,
+            tile_url=tile_url,
+            splash_url=splash_url,
+            item_url=item_url,
+            aug_url=aug_url,
+            emblem_url="/assets/emblem.png",
+        )
+
+        disk_path = self._result_disk_path(resolved.puuid, style)
+        try:
+            disk_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = disk_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, disk_path)
+        except OSError:
+            pass
+        with self._lock:
+            self._mem_results[(resolved.puuid, style)] = (time.monotonic(), payload)
+        return payload
+
+    async def get_player_payload(self, query: str, style: str = DEFAULT_STYLE) -> dict[str, Any]:
+        if style not in STYLES:
+            style = DEFAULT_STYLE
+        resolved = await asyncio.to_thread(self._resolve_sync, query)
+        cached = self._get_cached_result(resolved.puuid, style)
+        if cached is not None:
+            return cached
+
+        flight_key = (resolved.puuid, style)
+        leader = False
+        async with self._flight_lock:
+            fut = self._in_flight.get(flight_key)
+            if fut is None:
+                fut = asyncio.get_running_loop().create_future()
+                self._in_flight[flight_key] = fut
+                leader = True
+        if not leader:
+            return await asyncio.shield(fut)
+
+        try:
+            result = await asyncio.to_thread(self._compute_and_cache_sync, resolved, style)
+            if not fut.done():
+                fut.set_result(result)
+            return result
+        except BaseException as exc:
+            if not fut.done():
+                fut.set_exception(exc)
+            raise
+        finally:
+            async with self._flight_lock:
+                if self._in_flight.get(flight_key) is fut:
+                    self._in_flight.pop(flight_key, None)
+
+    async def get_ddragon_asset(self, rel_path: str) -> bytes:
+        if not _DD_ALLOWED_RE.match(rel_path):
+            raise ValueError("invalid ddragon asset path")
+        dest = (self.cache_dir / "wrapped_dd" / rel_path).resolve()
+        dd_root = (self.cache_dir / "wrapped_dd").resolve()
+        if dd_root not in dest.parents:
+            raise ValueError("path outside cache root")
+        if dest.is_file():
+            return dest.read_bytes()
+
+        leader = False
+        async with self._dd_lock:
+            fut = self._dd_flight.get(rel_path)
+            if fut is None:
+                fut = asyncio.get_running_loop().create_future()
+                self._dd_flight[rel_path] = fut
+                leader = True
+        if not leader:
+            return await asyncio.shield(fut)
+
+        def _fetch() -> bytes:
+            if dest.is_file():
+                return dest.read_bytes()
+            url = f"https://ddragon.leagueoflegends.com/cdn/{rel_path}"
+            req = urllib.request.Request(url, headers={"User-Agent": "arammeta-wrapped"})
+            data = urllib.request.urlopen(req, timeout=20).read()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_suffix(dest.suffix + ".tmp")
+            tmp.write_bytes(data)
+            os.replace(tmp, dest)
+            return data
+
+        try:
+            data = await asyncio.to_thread(_fetch)
+            if not fut.done():
+                fut.set_result(data)
+            return data
+        except BaseException as exc:
+            if not fut.done():
+                fut.set_exception(exc)
+            raise
+        finally:
+            async with self._dd_lock:
+                if self._dd_flight.get(rel_path) is fut:
+                    self._dd_flight.pop(rel_path, None)
+
+
+def create_wrapped_app(
+    service: WrappedService | None = None,
+    *,
+    rate_limit_per_hour: int | None = None,
+) -> FastAPI:
+    """Create the FastAPI app serving Wrapped JSON, assets, and frontend."""
+    svc = service or WrappedService()
+    limiter = InProcessRateLimiter(
+        wrapped_rate_limit_per_hour() if rate_limit_per_hour is None else rate_limit_per_hour
+    )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        svc.ensure_loaded()
+        yield
+
+    app = FastAPI(title="ARAM Mayhem Wrapped API", version="0.1.0", lifespan=lifespan)
+
+    cors_raw = os.environ.get("ARAM_SITE_CORS_ORIGINS", "").strip()
+    if cors_raw:
+        origins = [o.strip() for o in cors_raw.split(",") if o.strip()]
+        if origins:
+            app.add_middleware(
+                CORSMiddleware,
+                allow_origins=origins,
+                allow_methods=["GET", "OPTIONS"],
+                allow_headers=["Content-Type"],
+            )
+
+    templates_dir = svc.repo_root / "scripts" / "templates"
+    app_tpl = templates_dir / "wrapped_app.html"
+    card_tpl = templates_dir / "player_wrapped.html"
+    emblem_path = templates_dir / "wrapped_emblem.png"
+    docs_allowed_roots = (
+        (svc.repo_root / "docs" / "assets").resolve(),
+        (svc.repo_root / "docs" / "img").resolve(),
+    )
+
+    def _render_app_html() -> str:
+        css = extract_card_css(card_tpl)
+        return app_tpl.read_text(encoding="utf-8").replace("{{CARD_CSS}}", css).replace("{{WRAPPED_API}}", "")
+
+    @app.get("/", response_class=HTMLResponse)
+    @app.get("/index.html", response_class=HTMLResponse)
+    def index_page() -> HTMLResponse:
+        return HTMLResponse(_render_app_html(), headers={"Cache-Control": "no-cache"})
+
+    @app.get("/og.png")
+    def og_image() -> FileResponse:
+        for cand in (
+            svc.data_root / "outputs" / "player_wrapped_v20" / "og.png",
+            svc.repo_root / "outputs" / "player_wrapped_v20" / "og.png",
+            svc.cache_dir / "wrapped_og.png",
+        ):
+            if cand.is_file():
+                return FileResponse(cand, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+        raise HTTPException(status_code=404, detail="og image not found")
+
+    @app.get("/api/wrapped/player")
+    async def player_wrapped_endpoint(
+        request: Request,
+        q: str = Query(..., min_length=1, max_length=128),
+        style: str = Query(DEFAULT_STYLE),
+    ) -> JSONResponse:
+        client_key = client_key_from_request(request)
+        if not limiter.allow(client_key):
+            raise HTTPException(status_code=429, detail="查詢次數過多，請稍後再試")
+        try:
+            payload = await svc.get_player_payload(q, style=style)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="請輸入正確的 Riot ID（例如 名字#tw2）") from exc
+        except (pw.PlayerNotFound, WrappedNotEnoughGames) as exc:
+            raise HTTPException(status_code=404, detail="還沒有這位玩家的年度回顧") from exc
+        return JSONResponse(payload, headers={"Cache-Control": "private, max-age=300"})
+
+    @app.get("/assets/emblem.png")
+    def emblem_asset() -> FileResponse:
+        if not emblem_path.is_file():
+            raise HTTPException(status_code=404, detail="emblem not found")
+        return FileResponse(
+            emblem_path,
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
+
+    @app.get("/assets/docs/{asset_path:path}")
+    def docs_asset(asset_path: str) -> FileResponse:
+        docs_root = (svc.repo_root / "docs").resolve()
+        target = (docs_root / asset_path).resolve()
+        if not any(root in target.parents for root in docs_allowed_roots) or not target.is_file():
+            raise HTTPException(status_code=404, detail="asset not found")
+        return FileResponse(target, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+    @app.get("/api/wrapped/dd/{asset_path:path}")
+    async def ddragon_proxy(asset_path: str) -> Response:
+        try:
+            data = await svc.get_ddragon_asset(asset_path)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="invalid asset path") from exc
+        except urllib.error.HTTPError as exc:
+            raise HTTPException(status_code=404, detail="upstream asset not found") from exc
+        except OSError as exc:
+            raise HTTPException(status_code=502, detail="upstream fetch failed") from exc
+        media = "image/jpeg" if asset_path.endswith(".jpg") else "image/png"
+        return Response(
+            content=data,
+            media_type=media,
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
+
+    return app
