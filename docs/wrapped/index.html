@@ -357,6 +357,9 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wcard .trivia .tgrid{gap:14px;margin-top:14px}
 .wcard .trivia .tgrid .panel{padding:20px 28px}
 .wcard{width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);position:relative;--hi:color-mix(in srgb,var(--c1) 45%,#fff)}
+/* 本命代表戰的英雄圖改用真元素：html-to-image 存圖時不會打包 ::before 的背景圖 */
+.wcard .review.has-rart::before{content:none}
+.wcard .review > .rart{position:absolute;inset:0;z-index:0;background:var(--art) 70% 20%/cover;filter:brightness(1.24) contrast(1.06) saturate(1.08)}
 </style>
 </head>
 <body>
@@ -659,6 +662,12 @@ function absolutize(text) {
         `<div class="card ${card.id}">${card.html}</div>` +
         '<div class="foot"><span class="bt"><span class="ba">aram</span><span class="bm">meta</span><span class="bd">.com/wrapped</span></span></div>' +
       '</div>';
+    wcard.querySelectorAll(".review").forEach(r => {
+      const art = document.createElement("div");
+      art.className = "rart";
+      r.prepend(art);
+      r.classList.add("has-rart");
+    });
     scaleBox.append(wcard);
     slide.append(scaleBox);
     return slide;
