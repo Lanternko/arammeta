@@ -4238,16 +4238,7 @@ def render_html(
     parts.append("<div class='champion-list-intro' data-nosnippet>"
                  "<div class='champion-list-heading'>"
                  "<h1 id='champion-list-title' class='sr-only'>ARAM 大亂鬥英雄勝率排行</h1>"
-                 # Home only: how a champion click opens — inline expand or the champion page.
-                 "<div class='champion-open-toggle' id='champion-open-toggle' role='group' aria-label='點選英雄時'>"
-                 "<button type='button' data-champion-open='expand' aria-pressed='true' aria-label='展開式：向下展開面板'>"
-                 "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"
-                 "<path d='M7 2h10'/><path d='M5 6h14'/><rect x='3' y='10' width='18' height='12' rx='2'/></svg>"
-                 "<span class='open-tip' aria-hidden='true'><b>展開式</b><span>向下展開面板</span></span></button>"
-                 "<button type='button' data-champion-open='page' aria-pressed='false' aria-label='分頁式：打開新分頁看完整內容'>"
-                 "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"
-                 "<path d='M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6'/><path d='m21 3-9 9'/><path d='M15 3h6v6'/></svg>"
-                 "<span class='open-tip' aria-hidden='true'><b>分頁式</b><span>打開新分頁看完整內容</span></span></button></div></div>"
+                 "</div>"
                  "<p id='champion-list-hint' hidden></p></div>")
     # Role chips scroll away; search-rail is a *sibling of the tier list*
     # (not nested in a short chrome row) so position:sticky survives detail
@@ -4428,10 +4419,8 @@ def render_html(
                 f"data-raw-wr='{r['raw_wr']*100:.1f}%' "
                 f"aria-label=\"{aria_label}\" "
                 f"title=\"{title}\">"
-                # HD crop from scripts/build_champion_icons.py; DDragon if missing.
                 f"<span class='champ-portrait'><img loading='lazy' "
-                f"src='assets/champ-icons/{r['champion_id']}.webp' "
-                f"onerror=\"this.onerror=null;this.src='{r['image']}'\" alt=''></span>"
+                f"src='{r['image']}' alt=''></span>"
                 f"<span class='alt-role-badge' data-alt-role='{html.escape(primary_role)}' "
                 "title='' aria-label='' hidden></span>"
                 # The English alias is rendered as screen-reader-only text so

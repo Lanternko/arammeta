@@ -1925,49 +1925,80 @@
         white-space: nowrap;
         border: 0;
     }
-    .champion-list-intro { margin: 0 0 20px; }
+    .champion-list-intro { margin: 0; }
     .champion-list-intro h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
     .champion-list-intro p { margin: 0; font-size: 13px; color: var(--text-muted); }
-    .champion-list-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 6px; }
+    .champion-list-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
     .champion-list-heading h1 { margin: 0; }
-    .champion-open-toggle { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; }
-    .champion-open-toggle[hidden] { display: none; }
-    .champion-open-toggle button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 40px; padding: 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
-    .champion-open-toggle button:hover { color: var(--text); background: var(--surface-2); }
-    .champion-open-toggle button[aria-pressed="true"],
-    .champion-open-toggle button[aria-pressed="true"]:hover { background: var(--nfx-fg, var(--text)); color: var(--nfx-on-fg, var(--bg)); }
-    .champion-open-toggle svg { stroke-width: 2.4; }
-    .champion-open-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .view-home[data-view="champions"] .champion-table-wrap { display: none; }
-    /* Open-mode tooltip: custom, near-instant (native title waits ~1s). Anchored to the group
-       so both tips share one left-aligned spot under the toggle; the arrow points at the hovered button. */
-    .champion-open-toggle { position: relative; }
-    .champion-open-toggle button { position: static; }
-    .champion-open-toggle button:nth-child(1) { --tip-arrow: 24px; }
-    .champion-open-toggle button:nth-child(2) { --tip-arrow: 70px; }
-    .open-tip {
-        position: absolute; top: calc(100% + 10px); left: 0; z-index: 40;
-        display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left;
-        width: max-content;
-        padding: 8px 12px; border-radius: 2px;
-        background: var(--nfx-fg, var(--text)); color: var(--nfx-on-fg, var(--bg));
-        font-size: 13px; font-weight: 600; line-height: 1.2; letter-spacing: .02em; white-space: nowrap;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
-        opacity: 0; visibility: hidden; transform: translateY(-3px); pointer-events: none;
-        transition: opacity .1s ease, transform .1s ease, visibility 0s linear .1s;
+    /* Champions view: stat cards (portrait + name, win rate, pick rate, core build).
+       Home keeps the compact portrait grid; the info block only shows here. */
+    .champ-card-info { display: none; }
+    .view-home[data-view="champions"] .tier-grid {
+        grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+        gap: 8px;
     }
-    .open-tip::before {
-        content: ""; position: absolute; top: -5px; left: calc(var(--tip-arrow) - 5px);
-        border: 5px solid transparent; border-top: 0; border-bottom-color: var(--nfx-fg, var(--text));
+    .view-home[data-view="champions"] .champ {
+        aspect-ratio: auto;
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px 8px 8px;
+        contain-intrinsic-size: auto 84px;
+        background: var(--surface, var(--chip-bg));
+        border-width: 1px;
+        border-left-width: 1px;
     }
-    .champion-open-toggle button:hover .open-tip,
-    .champion-open-toggle button:focus-visible .open-tip {
-        opacity: 1; visibility: visible; transform: none;
-        transition: opacity .1s ease .06s, transform .1s ease .06s, visibility 0s linear .06s;
+    .view-home[data-view="champions"] .champ-portrait {
+        position: relative;
+        inset: auto;
+        width: 64px;
+        height: 64px;
+        border-radius: 6px;
+        box-shadow: 0 0 0 2px var(--tier-color, #555);
     }
-    .open-tip > b { font-size: 14px; font-weight: 700; }
-    .open-tip > span { font-size: 12.5px; font-weight: 500; letter-spacing: .01em; opacity: .78; }
-    @media (hover: none) { .open-tip { display: none; } }
+    .view-home[data-view="champions"] .champ .wr,
+    .view-home[data-view="champions"] .champ .name { display: none; }
+    .view-home[data-view="champions"] .champ-card-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+    .champ-card-name {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .champ-card-stats { display: flex; gap: 14px; }
+    .champ-card-stat { display: flex; flex-direction: column; line-height: 1.15; }
+    .champ-card-stat b {
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums lining-nums;
+        color: var(--text);
+    }
+    .champ-card-stat:not(:first-child) b { font-weight: 500; color: var(--text-muted); }
+    .champ-card-label { font-size: 11px; color: var(--text-muted); }
+    .champ-card-items { display: flex; gap: 4px; }
+    .champ-card-items .champ-card-item,
+    .champ-card-items img { width: 22px; height: 22px; border-radius: 4px; display: block; }
+    .champ-card-items .item-family-icon { position: relative; }
+    @media (max-width: 640px) {
+        .view-home[data-view="champions"] .tier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+        .view-home[data-view="champions"] .champ { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 6px 8px 6px 6px; }
+        .view-home[data-view="champions"] .champ-portrait { width: 44px; height: 44px; }
+        .champ-card-name { font-size: 13px; }
+        .champ-card-stats { gap: 10px; }
+        .champ-card-stat b { font-size: 13px; }
+        .champ-card-label { font-size: 10px; }
+        .champ-card-items .champ-card-item,
+        .champ-card-items img { width: 18px; height: 18px; }
+    }
     .champion-table-wrap { overflow-x: auto; margin-top: 20px; }
     .champion-table-wrap[hidden] { display: none; }
     .champion-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
