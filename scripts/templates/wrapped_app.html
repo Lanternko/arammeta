@@ -40,10 +40,17 @@ form input{flex:1;min-width:0;height:56px;padding:0 20px;border:0;background:tra
   font:500 clamp(17px,2vw,20px)/1 "Noto Sans TC",sans-serif;outline:none}
 form input::placeholder{color:var(--dim)}
 form button{flex:none;height:56px;padding:0 28px;border:0;border-radius:999px;background:var(--brand);color:#140a20;
-  font:900 17px/1 "Noto Sans TC",sans-serif;cursor:pointer;transition:background .15s var(--ease),transform .15s var(--ease)}
+  font:900 17px/1 "Noto Sans TC",sans-serif;cursor:pointer;
+  /* 放開時用會超出一點的曲線彈回（軟彈感），按下時快速壓下 */
+  transition:background .15s var(--ease),transform .42s cubic-bezier(.34,1.56,.64,1)}
 form button:hover:not(:disabled){background:var(--brand-hi)}
-form button:active:not(:disabled){transform:scale(.97)}
-form button:disabled{opacity:.7;cursor:wait}
+form button:active:not(:disabled){transform:scale(.92);transition-duration:.15s,.08s}
+form button.pop{animation:btn-pop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes btn-pop{0%{transform:scale(.92)}55%{transform:scale(1.04)}100%{transform:scale(1)}}
+form button:disabled{cursor:wait}
+form button[aria-busy="true"]{animation:btn-breathe 1.4s ease-in-out infinite}
+form button.pop[aria-busy="true"]{animation:btn-pop .5s cubic-bezier(.34,1.56,.64,1),btn-breathe 1.4s ease-in-out .5s infinite}
+@keyframes btn-breathe{0%,100%{opacity:1}50%{opacity:.72}}
 form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .note{margin-top:auto;padding-top:24px;font-size:13px;color:var(--mute);opacity:.72}
 .msg{min-height:24px;margin-top:18px;font-size:15px;color:var(--mute)}
@@ -106,7 +113,7 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   .bars{right:62px}
   .close{top:6px;right:10px}
 }
-@media (prefers-reduced-motion:reduce){.slide,.toast{transition:none}.stage.loading::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.slide,.toast,form button{transition:none}form button{animation:none!important}.stage.loading::after{animation:none}}
 
 /* ---------- 卡片樣式（與離線渲染同源） ---------- */
 {{CARD_CSS}}
@@ -223,7 +230,8 @@ function absolutize(text) {
     msg.textContent = "";
     busy = true;
     goBtn.disabled = true;
-    goBtn.textContent = "查詢中…";
+    goBtn.setAttribute("aria-busy", "true");
+    goBtn.textContent = "生成回顧中…";
     try {
       const resp = await fetch(`${API}/api/wrapped/player?q=${encodeURIComponent(query)}`);
       if (!resp.ok) {
@@ -239,12 +247,19 @@ function absolutize(text) {
     } finally {
       busy = false;
       goBtn.disabled = false;
+      goBtn.removeAttribute("aria-busy");
       goBtn.textContent = "查看";
     }
   }
   q.addEventListener("input", () => { msg.textContent = ""; });
   q.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 229) return; });
-  $("f").addEventListener("submit", e => { e.preventDefault(); lookup(q.value); });
+  $("f").addEventListener("submit", e => {
+    e.preventDefault();
+    // 手機點太快時 :active 幾乎看不到，補一次彈跳（按 Enter 送出也有）
+    goBtn.classList.remove("pop"); void goBtn.offsetWidth; goBtn.classList.add("pop");
+    lookup(q.value);
+  });
+  goBtn.addEventListener("animationend", e => { if (e.animationName === "btn-pop") goBtn.classList.remove("pop"); });
 
   /* ---------- 故事播放與 DOM 轉 PNG ---------- */
   const story = $("story"), stage = $("stage"), deck = $("deck"), bars = $("bars"), toastEl = $("toast"), exportHost = $("export-host");
