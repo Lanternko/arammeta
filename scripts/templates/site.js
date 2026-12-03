@@ -136,28 +136,9 @@
     // Desktop recommender WebView page: one champion's detail, nothing else.
     const IS_EMBED = document.documentElement.getAttribute('data-embed') === 'champion';
     const DATA = __PAYLOAD__;
-    // Champion icons: clean HD crops cut from the original splash
-    // (scripts/build_champion_icons.py) replace DDragon's 120px square, whose
-    // baked dark frame shows as chipped edges once rounded.  `image` is the
-    // square, `imageCircle` the matching pre-cut circle; `imageDdragon` keeps
-    // the CDN URL, and a champion with no local icon yet falls back to it.
-    const CHAMP_ICON_FALLBACK = new Map();
-    for (const [cid, info] of Object.entries(DATA.champs || {})) {
-        if (!info || !info.image || info.imageDdragon) continue;
-        const square = `assets/champ-icons/${cid}.webp`;
-        const round = `assets/champ-icons/${cid}-circle.webp`;
-        CHAMP_ICON_FALLBACK.set(square, info.image);
-        CHAMP_ICON_FALLBACK.set(round, info.image);
-        info.imageDdragon = info.image;
-        info.image = square;
-        info.imageCircle = round;
-    }
-    document.addEventListener('error', (ev) => {
-        const img = ev.target;
-        if (!img || img.tagName !== 'IMG') return;
-        const fallback = CHAMP_ICON_FALLBACK.get(img.getAttribute('src'));
-        if (fallback) img.src = fallback;
-    }, true);
+    // Champion icons: the DDragon square (info.image). The HD splash re-crops in
+    // docs/assets/champ-icons (scripts/build_champion_icons.py) were retired
+    // 2026-12-04: they read washed out next to the original icon art.
     const CHAMP_DETAIL_FIELDS = [
         'poolAugments',
         'bot', 'sets', 'items', 'singleItems', 'boots', 'spells',
@@ -11594,12 +11575,48 @@
     let championTableDirection = 'desc';
     // The list (table) layout was retired; champions always render as the portrait grid.
     const championLayout = 'grid';
-    // Home click behaviour: 'expand' opens the detail inline, 'page' opens the champion page.
-    const CHAMPION_OPEN_KEY = 'aram-champion-open';
-    let championOpenMode = 'expand';
-    try {
-        if (localStorage.getItem(CHAMPION_OPEN_KEY) === 'page') championOpenMode = 'page';
-    } catch {}
+    // Home always expands the detail inline; its "full analysis" link opens a new tab.
+    // Retired open-mode toggle left this key behind; drop it.
+    try { localStorage.removeItem('aram-champion-open'); } catch {}
+
+    // Champions view: the same tier grid as home, but each card grows into a
+    // stat card (name, win rate, pick rate, core build). Home keeps the compact
+    // portraits. Built lazily the first time the view shows, rebuilt per language.
+    let championCardsLang = null;
+    function renderChampionCards() {
+        const list = document.getElementById('view-home');
+        if (!list || list.getAttribute('data-view') !== 'champions') return;
+        if (championCardsLang === currentLang) return;
+        championCardsLang = currentLang;
+        const totalMatches = Number(String(TOTAL_GAMES || '').replace(/[^\d]/g, '')) || 0;
+        const cores = __BUILD.championCores || {};
+        const wrLabel = escHtml(pickLang('勝率', 'Win rate'));
+        const pickLabel = escHtml(pickLang('出場率', 'Pick rate'));
+        list.querySelectorAll('.tier-grid > .champ').forEach(card => {
+            const cid = card.getAttribute('data-cid');
+            const info = DATA.champs[cid];
+            if (!info) return;
+            const wr = Number(info.wr);
+            const pick = totalMatches ? Number(info.g || 0) / totalMatches : NaN;
+            const items = (cores[cid] || []).slice(0, 2).map(id => {
+                const item = { id };
+                return itemIconHtml(item, 'champ-card-item', itemDisplayName(item));
+            }).join('');
+            let box = card.querySelector('.champ-card-info');
+            if (!box) {
+                box = document.createElement('span');
+                box.className = 'champ-card-info';
+                box.setAttribute('aria-hidden', 'true');
+                card.appendChild(box);
+            }
+            box.innerHTML = `<span class="champ-card-name">${escHtml(champName(info, cid))}</span>`
+                + `<span class="champ-card-stats">`
+                + `<span class="champ-card-stat"><span class="champ-card-label">${wrLabel}</span><b>${Number.isFinite(wr) ? pct(wr) : '—'}</b></span>`
+                + `<span class="champ-card-stat"><span class="champ-card-label">${pickLabel}</span><b>${Number.isFinite(pick) ? pct(pick) : '—'}</b></span>`
+                + `</span>`
+                + (items ? `<span class="champ-card-items">${items}</span>` : '');
+        });
+    }
 
     function renderChampionTable() {
         const list = document.getElementById('view-home');
@@ -11672,24 +11689,7 @@
         if (!list) return;
         const home = list.getAttribute('data-view') === 'home';
         list.setAttribute('data-champion-layout', championLayout);
-        const expandMode = home && championOpenMode === 'expand';
-        const openToggle = document.getElementById('champion-open-toggle');
-        if (openToggle) {
-            openToggle.hidden = !home;
-            openToggle.setAttribute('aria-label', pickLang('點選英雄時', 'When a champion is selected'));
-            openToggle.querySelectorAll('[data-champion-open]').forEach(button => {
-                const mode = button.getAttribute('data-champion-open');
-                button.setAttribute('aria-pressed', String(mode === championOpenMode));
-                const [name, hint] = mode === 'expand'
-                    ? [pickLang('展開式', 'Expand'), pickLang('向下展開面板', 'Open the panel below')]
-                    : [pickLang('分頁式', 'Page'), pickLang('打開新分頁看完整內容', 'Open a new tab with full details')];
-                const full = `${name}${pickLang('：', ': ')}${hint}`;
-                button.setAttribute('aria-label', full);
-                button.removeAttribute('title');  // custom .open-tip replaces the slow native tooltip
-                const tip = button.querySelector('.open-tip');
-                if (tip) tip.replaceChildren(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('span'), { textContent: hint }));
-            });
-        }
+        const expandMode = home;
         const title = pickLang(home ? '英雄快速查詢' : '英雄列表', home ? 'Quick champion lookup' : 'Champions');
         list.setAttribute('role', home ? 'region' : 'tabpanel');
         list.setAttribute('aria-label', title);
@@ -11714,6 +11714,7 @@
                 card.removeAttribute('aria-controls');
             }
         });
+        renderChampionCards();
         renderChampionTable();
     }
 
@@ -12196,14 +12197,6 @@
 
     document.addEventListener('click', (ev) => {
         const modeMenu = document.getElementById('mode-menu');
-        const openButton = ev.target.closest('[data-champion-open]');
-        if (openButton && openButton.tagName === 'BUTTON') {
-            championOpenMode = openButton.getAttribute('data-champion-open') === 'page' ? 'page' : 'expand';
-            try { localStorage.setItem(CHAMPION_OPEN_KEY, championOpenMode); } catch {}
-            if (championOpenMode === 'page') closeHomeDetail();
-            syncChampionListChrome();
-            return;
-        }
         const championSort = ev.target.closest('[data-champion-sort]');
         if (championSort) {
             const key = championSort.getAttribute('data-champion-sort');
@@ -12502,8 +12495,7 @@
         if (ev.button > 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();
         const onHome = !!champ.closest('.view-home[data-view="home"]');
-        if (onHome && championOpenMode === 'expand') openHomeDetail(champ);
-        else if (onHome) window.open(pathForRoute('champ', champSlug), '_blank', 'noopener');
+        if (onHome) openHomeDetail(champ);
         else openChampPage(champSlug);
     });
 

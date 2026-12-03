@@ -205,3 +205,23 @@ def test_wrapped_api_skips_db_scan_when_parquet_index_loaded(tmp_path, monkeypat
     client = TestClient(app)
     assert client.get("/api/wrapped/player", params={"q": "Hideonbush"}).status_code == 200
     assert client.get("/api/wrapped/player", params={"q": "NoSuchPlayer#tw2"}).status_code == 404
+
+
+def test_champion_icon_crop_strips_ddragon_rim_and_upscales():
+    import io
+
+    from PIL import Image
+
+    from aram_nn.site import wrapped_api as wa
+
+    # 120px DDragon-style square: dark 6px rim around a bright centre.
+    im = Image.new("RGB", (120, 120), (10, 10, 10))
+    im.paste((200, 150, 60), (7, 7, 113, 113))
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    out = Image.open(io.BytesIO(wa._crop_champion_icon(buf.getvalue())))
+    assert out.size == (wa.DD_ICON_SIZE, wa.DD_ICON_SIZE)
+    for xy in [(0, 0), (wa.DD_ICON_SIZE - 1, 0), (0, wa.DD_ICON_SIZE // 2)]:
+        assert sum(out.getpixel(xy)) > 300, xy  # rim gone: edges are the art, not the frame
+    assert wa._DD_ALLOWED_RE.match("16.23.1/img/champion-icon/Yasuo.png")
+    assert wa._DD_ICON_RE.match("16.23.1/img/champion-icon/Yasuo.png").groups() == ("16.23.1", "Yasuo")

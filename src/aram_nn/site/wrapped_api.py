@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import glob
+import io
 import json
 import os
 import re
@@ -38,11 +39,31 @@ DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR = 60
 RESULT_CACHE_TTL_SEC = 24 * 3600
 # Bump when payload semantics change so cached cards are not served stale.
 # v2: profile badge follows the classes-card verdict (pick_role_verdict).
-RESULT_CACHE_VERSION = 3
+# v4: champion icons switch from loading-screen tiles to the DDragon square.
+RESULT_CACHE_VERSION = 4
 NEGATIVE_CACHE_TTL_SEC = 600.0
 _DD_ALLOWED_RE = re.compile(
-    r"^(?:img/champion/(?:tiles|splash)/[A-Za-z0-9_]+\.jpg|[0-9.]+/img/(?:champion|item)/[A-Za-z0-9_]+\.png)$"
+    r"^(?:img/champion/(?:tiles|splash)/[A-Za-z0-9_]+\.jpg|[0-9.]+/img/(?:champion|champion-icon|item)/[A-Za-z0-9_]+\.png)$"
 )
+# `{ddv}/img/champion-icon/{alias}.png` is not a DDragon path: it is the DDragon
+# champion square with its baked dark rim cropped off (the site hides the same
+# rim by zooming icons to 114%) and upscaled for the 210px profile avatar.
+_DD_ICON_RE = re.compile(r"^([0-9.]+)/img/champion-icon/([A-Za-z0-9_]+)\.png$")
+DD_ICON_INSET = 0.0614  # 1 - 1/1.14 split over both sides: matches the site's zoom
+DD_ICON_SIZE = 240
+
+
+def _crop_champion_icon(data: bytes) -> bytes:
+    from PIL import Image
+
+    with Image.open(io.BytesIO(data)) as im:
+        im = im.convert("RGB")
+        w, h = im.size
+        dx, dy = round(w * DD_ICON_INSET), round(h * DD_ICON_INSET)
+        im = im.crop((dx, dy, w - dx, h - dy)).resize((DD_ICON_SIZE, DD_ICON_SIZE), Image.LANCZOS)
+        out = io.BytesIO()
+        im.save(out, format="PNG", optimize=True)
+        return out.getvalue()
 
 
 def default_repo_root() -> Path:
@@ -303,6 +324,10 @@ class WrappedService:
         ddv = self.names.get("ddv") or ""
 
         def tile_url(alias: str) -> str:
+            # The site's champion icon (DDragon square), same art as the tier list.
+            # Loading-screen tiles only when the DDragon version is unknown.
+            if ddv:
+                return f"/api/wrapped/dd/{ddv}/img/champion-icon/{alias}.png"
             return f"/api/wrapped/dd/img/champion/tiles/{alias}_0.jpg"
 
         def splash_url(alias: str) -> str:
@@ -404,9 +429,13 @@ class WrappedService:
         def _fetch() -> bytes:
             if dest.is_file():
                 return dest.read_bytes()
-            url = f"https://ddragon.leagueoflegends.com/cdn/{rel_path}"
+            icon = _DD_ICON_RE.match(rel_path)
+            upstream = f"{icon.group(1)}/img/champion/{icon.group(2)}.png" if icon else rel_path
+            url = f"https://ddragon.leagueoflegends.com/cdn/{upstream}"
             req = urllib.request.Request(url, headers={"User-Agent": "arammeta-wrapped"})
             data = urllib.request.urlopen(req, timeout=20).read()
+            if icon:
+                data = _crop_champion_icon(data)
             dest.parent.mkdir(parents=True, exist_ok=True)
             tmp = dest.with_suffix(dest.suffix + ".tmp")
             tmp.write_bytes(data)

@@ -92,7 +92,7 @@ def destiny_rows(data: dict, cn: dict, *, locale: str, champion_slugs: set[str] 
         names = [champ.get("name_zh") or "", champ.get("name_en") or "", cn_champs.get(str(cid)) or ""]
         name = {"en": names[1], "zh-Hans": names[2] or names[0]}.get(locale, names[0])
         rows.append({
-            "cid": str(cid), "name": name or names[1], "keys": " ".join(n for n in names if n).lower(),
+            "cid": str(cid), "image": str(champ.get("image") or ""), "name": name or names[1], "keys": " ".join(n for n in names if n).lower(),
             "slug": slug if champion_slugs is None or slug in champion_slugs else "",
             "best": best, "alt": item(destiny["alt"]) if (destiny.get("alt") or {}).get("id") else None,
             "prev": bool(destiny.get("prev")),
@@ -133,7 +133,7 @@ def render_destiny_page(
 
     def row_html(r: dict) -> str:
         champ = (
-            f"<img loading='lazy' width='40' height='40' src='/assets/champ-icons/{r['cid']}.webp' alt=''>"
+            f"<img loading='lazy' width='40' height='40' src='{esc(r['image'], quote=True)}' alt=''>"
             f"<span class='dw-champ-name'>{esc(r['name'])}</span>"
         )
         champ = (
