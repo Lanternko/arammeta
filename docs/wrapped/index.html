@@ -34,7 +34,7 @@ main{position:relative;z-index:1;min-height:calc(100dvh - 72px);display:flex;fle
 h1{margin-top:8px;font-weight:900;font-size:clamp(36px,6.4vw,84px);line-height:1.08;letter-spacing:.01em}
 form{position:relative;margin-top:40px;width:min(640px,100%);display:flex;align-items:center;gap:8px;padding:8px;
   border-radius:999px;background:rgba(18,16,26,.78);border:1px solid var(--line);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .3s var(--ease),box-shadow .3s var(--ease),background-color .3s var(--ease)}
 form:focus-within{border-color:rgba(192,132,252,.7);box-shadow:0 0 0 4px rgba(192,132,252,.16)}
 form input{flex:1 1 0;min-width:0;transition:flex-grow .45s var(--ease),padding .45s var(--ease),opacity .25s var(--ease);height:56px;padding:0 20px;border:0;background:transparent;color:var(--ink);
   font:500 clamp(17px,2vw,20px)/1 "Noto Sans TC",sans-serif;outline:none}
@@ -46,7 +46,7 @@ form button{flex:0 0 auto;height:56px;padding:0 28px;border:0;border-radius:999p
 form button:hover:not(:disabled){background:var(--brand-hi)}
 form button:active:not(:disabled){transform:scale(.92);transition-duration:.3s,.3s,.45s,.08s}
 /* 查詢中：搜尋欄收起，按鈕撐滿整條、褪成透明，只留置中的丁香淺色字 */
-form.busy{border-color:rgba(216,180,254,.35);box-shadow:none}
+form.busy{border-color:transparent;background-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 form.busy input{flex-grow:0;padding:0;opacity:0;pointer-events:none}
 form.busy button{flex-grow:1;background:transparent;color:var(--brand-hi);cursor:wait}
 form.busy button span{animation:btn-breathe 1.4s ease-in-out .45s infinite}
