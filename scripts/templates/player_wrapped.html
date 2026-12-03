@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter:wght@500;700;800;900&family=Outfit:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+/* 毛玻璃：模糊色塊鋪底 + 一張通行證式大卡。
+   色塊顏色：va = 原畫取色；hex = 固定海克斯藍金；cls = 依本命職業；ber = 固定藍莓系（紫＋藍）。
+   shift = 每頁色塊換位置、換顏色順序。 */
+:root{--bg:#0b0b10;--ink:#f6f3ec;--mute:rgba(246,243,236,.72);--dim:rgba(246,243,236,.56);--brand:#c084fc;
+  --line:rgba(255,255,255,.16);--bad:#e0605a}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+/* --hi reads the per-card --c1 set inline on body, so it must be declared on body, not :root */
+body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);position:relative;--hi:color-mix(in srgb,var(--c1) 45%,#fff)}
+.num{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
+
+/* ---------- 背景 ---------- */
+.field{position:absolute;inset:0;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(120px)}
+.b1{width:1100px;height:900px;left:-380px;top:-360px;background:var(--c1);opacity:.85}
+.b2{width:1000px;height:900px;right:-420px;top:520px;background:var(--c2);opacity:.55}
+.b3{width:1200px;height:900px;left:-200px;bottom:-520px;background:var(--c3);opacity:.80}
+.artbg{position:absolute;inset:-120px;background:var(--art) 60% 25%/cover;filter:blur(46px) saturate(1.15);display:none}
+.veil{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 48%,rgba(11,11,16,.78) 0%,rgba(11,11,16,.35) 70%,rgba(11,11,16,.15) 100%)}
+.grain{position:absolute;inset:0;opacity:.16;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>")}
+
+/* shift：每頁色塊換位置、換顏色順序 */
+.shift.hero .b1{left:auto;right:-420px;top:-300px;background:var(--c2)}
+.shift.hero .b2{right:auto;left:-460px;top:700px;background:var(--c3)}
+.shift.hero .b3{left:240px;bottom:-560px;background:var(--c1)}
+.shift.classes .b1{top:auto;bottom:-380px;left:-300px;background:var(--c3)}
+.shift.classes .b2{top:-320px;right:-360px;background:var(--c1)}
+.shift.classes .b3{bottom:auto;top:600px;left:-640px;background:var(--c2)}
+.shift.aug .b1{left:auto;right:-520px;top:520px;background:var(--c1)}
+.shift.aug .b2{right:auto;left:-380px;top:-380px;background:var(--c3)}
+.shift.aug .b3{left:-500px;bottom:-480px;background:var(--c2)}
+.shift.trivia .b1{top:auto;bottom:-460px;left:-80px;background:var(--c2)}
+.shift.trivia .b2{top:-340px;right:auto;left:-480px;background:var(--c1)}
+.shift.trivia .b3{bottom:auto;top:380px;left:auto;right:-640px;background:var(--c3)}
+/* hex：不跟原畫取色，固定海克斯藍金 */
+body.hex{--hi:#e2c98c;--brand:#e2c98c}
+.hex .b1{opacity:.75}.hex .b3{opacity:.7}
+body.cls{--brand:var(--hi)}
+/* ber：固定藍莓系 */
+body.ber{--brand:var(--hi)}
+
+/* ---------- 共用 ---------- */
+.wrap{position:relative;height:100%;padding:76px 72px 60px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.brandrow{display:flex;align-items:center;gap:16px;font-size:30px;font-weight:700;letter-spacing:.06em;color:var(--mute)}
+.brandrow .emb{width:64px;height:64px;flex:none;object-fit:contain}
+/* mono：官方圖示去色，只留明暗 */
+body.mono .brandrow .emb{filter:grayscale(1) brightness(1.25)}
+.brandrow b{font-family:Inter,sans-serif;font-weight:800;color:var(--ink)}
+.kick{margin-top:0;font-size:40px;font-weight:700;opacity:.9}
+.foot{margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.scope{font-size:24px;color:var(--dim)}
+.bt{font-family:Outfit,sans-serif;font-size:46px;letter-spacing:-.035em;line-height:1}
+.ba{font-weight:500;color:var(--mute)}.bm{font-weight:700;color:var(--brand)}.bd{font-weight:500;color:var(--dim)}
+.cta{font-size:24px;font-weight:500;color:var(--mute);letter-spacing:.03em}
+.card{display:none;flex-direction:column;align-items:center;width:100%;flex:1;justify-content:center;padding-bottom:34px}  /* 上下留白對稱：內容中心落在 y≈960，Threads 3:4 裁切後完整 */
+body.profile .profile,body.hero .hero,body.classes .classes,body.aug .aug,body.trivia .trivia{display:flex}
+.only-b{display:none!important}
+.panel{background:rgba(255,255,255,.075);border:1px solid var(--line);border-radius:28px}
+.k{font-size:28px;color:var(--mute)}
+.ttl{font-size:88px;font-weight:900;line-height:1.1}
+.sec{margin-top:40px;width:100%;text-align:left;font-size:30px;font-weight:700;color:var(--mute)}
+
+/* ---------- 總覽 A：通行證 ---------- */
+.pc{margin-top:44px;width:100%;flex:none;border-radius:44px;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c1) 55%,#15151c) 0%,color-mix(in srgb,var(--c2) 35%,#121218) 55%,color-mix(in srgb,var(--c3) 50%,#15151c) 100%);
+  border:1px solid rgba(255,255,255,.22);box-shadow:0 40px 120px rgba(0,0,0,.45);display:flex}
+.pc .main{flex:1;padding:58px 64px 50px;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.head{display:flex;align-items:center;gap:34px}
+.ava{width:210px;height:210px;flex:none;border-radius:50%;overflow:hidden;border:6px solid rgba(255,255,255,.85);box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.ava img{width:100%;height:100%;display:block;transform:scale(1.13)}
+.pname{font-size:calc(var(--nsize,96px) * .62);white-space:nowrap;font-weight:900;line-height:1.05}
+.tag{margin-top:6px;font-family:Inter,sans-serif;font-size:30px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:16px}
+/* 職業徽章：頭像下緣的切角牌（白底黑字）。
+   三層斜邊同斜率（寬:高＝1:2），兩端細線與斜邊平行、對齊邊角。 */
+.avawrap{position:relative;flex:none}
+.rbadge{--ink-b:#17132a;--paper:#f6f3ec;--cv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40'%3E%3Cpath d='M7 8 1 20l6 12' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);white-space:nowrap;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.rbadge>span{display:block;padding:3px;background:var(--paper);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)}
+.rbadge>span>span{display:block;padding:1px;background:var(--ink-b);clip-path:polygon(10.5px 0,calc(100% - 10.5px) 0,100% 50%,calc(100% - 10.5px) 100%,10.5px 100%,0 50%)}
+.rbadge>span>span>span{position:relative;display:flex;align-items:center;gap:9px;height:40px;padding:0 26px;background:var(--paper);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+.rbadge b{font-family:"Noto Sans TC",sans-serif;font-size:20px;font-weight:800;letter-spacing:.14em;margin-right:-.14em;color:var(--ink-b)}
+.rbadge i{width:21px;height:21px;flex:none;background:var(--ink-b);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.rbadge>span>span>span::before,.rbadge>span>span>span::after{content:'';position:absolute;top:0;width:10px;height:40px;background:var(--ink-b);-webkit-mask:var(--cv) 0 0/100% 100% no-repeat;mask:var(--cv) 0 0/100% 100% no-repeat}
+.rbadge>span>span>span::before{left:7px}.rbadge>span>span>span::after{right:7px;transform:scaleX(-1)}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.chip.badge{border-color:var(--hi);color:var(--hi)}
+.persona{margin-top:14px;font-size:64px;font-weight:900;line-height:1.05;color:var(--hi)}
+.chip{display:inline-block;font-size:28px;font-weight:700;padding:8px 24px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.25)}
+.pc .rule{margin-top:44px;width:100%;height:2px;background:rgba(255,255,255,.5)}
+.totals{margin-top:24px;width:100%;display:flex;align-items:flex-end;justify-content:space-between}
+.totals .v{font-size:150px;font-weight:900;line-height:1}
+.totals .v small{font-size:46px;font-weight:800}
+.totals .wr{text-align:right}
+.totals .wr .v{font-size:96px}
+.totals .wr .v small{font-size:40px}
+.more{margin-top:6px;font-size:30px;opacity:.85}
+.more b{font-family:Inter,sans-serif}
+.stats{margin-top:32px;width:calc(100% - 64px);display:grid;grid-template-columns:1fr 1fr;gap:30px 26px}
+.best{display:flex;gap:16px;align-items:center;margin-top:8px}
+.best img{width:78px;height:78px;border-radius:16px;flex:none;object-fit:cover;border:2px solid rgba(255,255,255,.5)}
+.best .v{font-size:48px;font-weight:900;line-height:1.05;white-space:nowrap}
+.best .v small{font-size:24px;font-weight:700}
+.best .c{font-size:24px;white-space:nowrap;color:var(--mute);margin-top:2px}
+.stats .t{font-size:52px;font-weight:900;line-height:1.1;white-space:nowrap}
+.range{margin-top:30px;font-size:24px;color:var(--dim)}
+
+
+/* ---------- 總覽：英雄、裝備、隊友 ---------- */
+.p1s{margin-top:34px;width:100%;display:flex;flex-direction:column;gap:34px}
+.p1 .fr{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.p1 .drow{display:grid;grid-template-columns:34px 56px 1fr auto auto 140px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.14)}
+.p1 .k + .drow{margin-top:6px;border-top:0}
+.p1 .dr{font-size:26px;font-weight:900;color:var(--hi)}
+.p1 .dn{font-size:32px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p1 .dn small{margin-left:6px;font-family:Inter,sans-serif;font-size:24px;font-weight:600;color:var(--mute)}
+.p1 .dg,.p1 .dw{text-align:right;font-size:36px;font-weight:900}
+.p1 .dg small,.p1 .dw small{font-size:24px;font-weight:700;color:var(--mute)}
+.p1 .df{display:block;width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,.22)}
+.solo{margin-top:8px;font-size:44px;font-weight:900}
+.p1 .rel{font-size:24px;font-weight:700;padding:4px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:var(--mute);white-space:nowrap}
+.p1 .rel.up{border-color:var(--hi);color:var(--hi)}
+
+/* ---------- 本命英雄 ---------- */
+.hero .fact{margin-top:12px;font-size:36px;opacity:.95}
+.hero .fact b{font-family:Inter,sans-serif;font-weight:900;color:var(--hi)}
+.review{margin-top:40px;width:100%;padding:40px 44px 38px;border-radius:30px;position:relative;overflow:hidden;text-align:left;isolation:isolate;
+  background:#0b0b10;text-shadow:0 2px 12px rgba(0,0,0,.65);
+  border:1px solid rgba(255,255,255,.2);box-shadow:0 30px 90px rgba(0,0,0,.45)}
+.review::before{content:"";position:absolute;inset:0;z-index:0;background:var(--art) 70% 20%/cover;filter:brightness(1.24) contrast(1.06) saturate(1.08)}
+.review::after{content:"";position:absolute;inset:0;z-index:1;
+  background:linear-gradient(90deg,rgba(8,8,12,.80) 0%,rgba(8,8,12,.48) 46%,rgba(8,8,12,.12) 80%,rgba(8,8,12,.04) 100%),linear-gradient(180deg,rgba(8,8,12,.16) 0%,rgba(8,8,12,0) 35%,rgba(8,8,12,.52) 100%)}
+.review > *{position:relative;z-index:2}
+.rtop{display:flex;justify-content:space-between;align-items:center}
+.rlab{font-size:30px;font-weight:900;color:var(--hi)}
+.score{font-size:26px;font-weight:700;padding:8px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45)}
+.score b{font-size:34px;font-weight:900}
+.score .of{font-family:Inter,sans-serif;color:var(--mute)}
+.score .tp{margin-left:10px;color:var(--hi);font-weight:900}
+.rmeta{margin-top:10px;display:flex;gap:26px;font-family:Inter,"Noto Sans TC",sans-serif;font-size:30px;font-weight:700;color:var(--mute)}
+.rmeta .res{color:var(--ink);font-weight:900}
+.rmeta .res.loss{color:#ff9a94}
+.rbig{margin-top:70px}
+.rbig .v{font-size:150px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.rbig .k{margin-top:6px;font-size:32px;color:var(--mute)}
+.rstats{margin-top:44px;display:grid;justify-content:space-between;gap:24px}
+.rstats .v{font-size:50px;font-weight:900;line-height:1.05;white-space:nowrap}
+.rstats .k{margin-top:4px;font-size:24px}
+.rkit{margin-top:34px;display:flex;gap:12px}
+.rkit + .rkit{margin-top:14px}
+.rkit img{width:84px;height:84px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:#0b0e13}
+.rcmp{margin-top:30px;padding-top:24px;border-top:1px solid rgba(255,255,255,.18);font-size:32px;font-weight:700}
+.rcmp b{font-family:Inter,"Noto Sans TC",sans-serif;font-weight:900;color:var(--hi)}
+.hgrid{margin-top:18px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:18px;text-align:left}
+.hgrid .panel{padding:24px 28px}
+.duos{margin-top:16px;width:100%;padding:10px 36px;text-align:left}
+.dhead,.drow{display:grid;grid-template-columns:44px 1fr 150px 130px;gap:20px;align-items:center}
+.dhead{padding:12px 0 2px;font-size:22px;color:var(--dim)}
+.dhead span:nth-child(3),.dhead span:nth-child(4){text-align:right}
+.drow{padding:24px 0;border-top:1px solid rgba(255,255,255,.14)}
+.dhead + .drow{border-top:0}
+.dr{font-size:30px;font-weight:900;color:var(--hi)}
+.dn{font-size:38px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dn small{margin-left:8px;font-family:Inter,sans-serif;font-size:24px;font-weight:600;color:var(--mute)}
+.dg,.dw{text-align:right;font-size:44px;font-weight:900}
+.dg small,.dw small{font-size:22px;font-weight:700;color:var(--mute)}
+
+/* ---------- 總覽：拿手數據與裝備 ---------- */
+.edge{margin-top:14px;font-size:28px;color:var(--mute)}
+.edge b{font-family:Inter,sans-serif;font-weight:900;color:var(--hi)}
+.fi{display:flex;align-items:center;gap:14px}
+.fi img{width:68px;height:68px;border-radius:14px;flex:none;border:2px solid rgba(255,255,255,.45)}
+.fi .n{font-size:28px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi > div{min-width:0}
+.fi .c{font-size:24px;color:var(--mute)}
+
+/* ---------- 海克斯 ---------- */
+.atop{margin-top:40px;width:100%;padding:34px;display:flex;gap:38px;align-items:center;text-align:left}
+.atop .icon{width:250px;height:250px;flex:none;border-radius:34px;overflow:hidden;background:#0b0e13;
+  border:3px solid var(--hi);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.atop .icon img{width:100%;height:100%;display:block}
+.atop .r1{font-family:Inter,sans-serif;font-weight:900;font-size:40px;color:var(--hi)}
+.atop .nm{margin-top:2px;font-size:76px;font-weight:900;line-height:1.08}
+.atop .st{margin-top:12px;font-size:30px;color:var(--mute)}
+.atop .st b{font-family:Inter,sans-serif;font-size:40px;color:var(--ink)}
+.agrid{margin-top:18px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.agrid .cell{padding:24px;display:flex;align-items:center;gap:22px;text-align:left}
+.agrid .cell img{width:104px;height:104px;border-radius:18px;flex:none;background:#0b0e13}
+.agrid .cell .rank{font-size:26px;color:var(--hi)}
+.agrid .cell .n{font-size:34px;font-weight:800;line-height:1.2}
+.agrid .cell .s{margin-top:4px;font-size:24px;color:var(--mute)}
+.combos{margin-top:18px;width:100%;display:grid;grid-template-columns:1fr;gap:18px}
+.combo{padding:28px 32px;display:flex;align-items:center;gap:28px;text-align:left;border-radius:28px}
+.combo.good{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28)}
+.combo.bad{background:linear-gradient(110deg,rgba(224,96,90,.34),rgba(255,255,255,.05));border:1px solid rgba(224,96,90,.45)}
+.combo .pair{display:flex;align-items:center;gap:10px;flex:none}
+.combo .pair img{width:108px;height:108px;border-radius:20px;object-fit:cover;border:2px solid rgba(255,255,255,.5);background:#0b0e13}
+.combo.bad .pair img{filter:grayscale(.55)}
+.combo .pair span{font-family:Inter,sans-serif;font-size:40px;font-weight:900}
+.combo .lab{font-size:26px;font-weight:900;color:var(--hi)}
+.combo.bad .lab{color:#ff9a94}
+.combo .t{margin-top:4px;font-size:34px;font-weight:700;line-height:1.3}
+.combo .t b{font-weight:900}
+.combo .s{margin-top:4px;font-size:26px;font-weight:700;color:var(--mute)}
+
+/* ---------- 冷知識 ---------- */
+.big{margin-top:40px;width:100%;padding:40px 44px;text-align:left}
+.big .v{font-size:170px;font-weight:900;line-height:1}
+.big .v small{font-size:52px;font-weight:800}
+.big .s{margin-top:8px;font-size:34px;color:var(--mute)}
+.big .s b{color:var(--ink)}
+.sides{margin-top:18px;width:100%;padding:30px 36px;text-align:left}
+.sides .row{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}
+.sides .row .v{font-size:64px;font-weight:900}
+.sides .row .v small{font-size:28px;font-weight:700;color:var(--mute)}
+.sides .bar{margin-top:14px;height:22px;border-radius:11px;overflow:hidden;display:flex;background:rgba(255,255,255,.1)}
+.sides .bar i{display:block;height:100%}
+.sides .blue{color:#7fb2ff}.sides .red{color:#ff8a80}
+.sides .note{margin-top:12px;font-size:26px;color:var(--mute)}
+.sides .note b{font-family:Inter,sans-serif;color:var(--ink)}
+
+/* ---------- 職業 ---------- */
+.classes .fact{margin-top:16px;font-size:36px;opacity:.95}
+.classes .fact b{font-family:Inter,sans-serif;font-weight:900;color:var(--hi)}
+.ctab{margin-top:48px;width:100%;padding:14px 34px;text-align:left}
+.crow{display:grid;grid-template-columns:200px 1fr 130px 266px;align-items:center;gap:22px;padding:30px 0;border-top:1px solid rgba(255,255,255,.14)}
+.chead + .crow{border-top:0}
+.cn{display:flex;align-items:center;gap:16px;font-size:38px;font-weight:900;white-space:nowrap}
+.ci{width:46px;height:46px;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.cg .v{font-size:40px;font-weight:900;line-height:1}
+.cg .v small{font-size:24px;font-weight:700;color:var(--mute)}
+.cg .bar{margin-top:10px;height:12px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
+.cg .bar i{display:block;height:100%;background:rgba(255,255,255,.75)}
+.cw{font-size:52px;font-weight:900;text-align:right}
+.cw small{font-size:24px;font-weight:700}
+.cc{display:flex;gap:10px;justify-content:flex-end}
+.copen{margin:0 -20px;padding:0 20px 26px;border:2px solid var(--hi);border-radius:22px;background:rgba(255,255,255,.08)}
+.copen .crow{border-top:0}
+.copen .ci{color:var(--hi)}
+.copen .cg .bar i{background:var(--hi)}
+.copen + .crow{border-top:0}
+.cdet{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 24px;padding-top:22px;border-top:1px solid rgba(255,255,255,.18)}
+.cdet .cicons{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px}
+.cdet .cicons img{width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,.3)}
+.cc img{width:82px;height:82px;border-radius:14px;object-fit:cover;border:1px solid rgba(255,255,255,.35)}
+.chead{display:grid;grid-template-columns:200px 1fr 130px 266px;gap:22px;padding:10px 0 4px;font-size:24px;color:var(--dim)}
+.chead span:nth-child(3),.chead span:nth-child(4){text-align:right}
+.tgrid{margin-top:18px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tgrid .panel{padding:28px 30px;text-align:left}
+.tgrid .v{margin-top:6px;font-size:68px;font-weight:900;line-height:1.05}
+.tgrid .v small{font-size:28px;font-weight:700}
+.tgrid .s{margin-top:4px;font-size:24px;color:var(--mute)}
+/* 冷知識頁收緊：主要內容要落在 Threads 動態的 3:4 可見區（y 240–1680） */
+.trivia .kick{margin-top:0}.trivia .big{margin-top:20px;padding:30px 40px}.trivia .big .v{font-size:140px}
+.trivia .sides{padding:24px 36px}.trivia .tgrid{gap:14px;margin-top:14px}.trivia .tgrid .panel{padding:20px 28px}
+</style></head><body class="{{CARD}} {{VARIANT}}" style="--art:url('{{ART}}');--c1:{{C1}};--c2:{{C2}};--c3:{{C3}}">
+<div class="field"><div class="artbg"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="veil"></div><div class="grain"></div></div>
+<div class="wrap">
+  <div class="brandrow"><img class="emb" src="{{EMBLEM}}"><span><b>2026</b> 海克斯大亂鬥 · 年度回顧</span></div>
+
+  <div class="card profile">
+    <div class="pc only-a">
+      <div class="main">
+        <div class="head">
+          <div class="avawrap"><div class="ava"><img src="{{AVATAR}}"></div>{{ROLE_BADGE}}</div>
+          <div><div class="pname" style="--nsize:{{NAME_SIZE}}px">{{NAME}}</div><div class="tag">#{{TAG}}</div>{{CLASS_CHIP}}{{EDGE_LINE}}</div>
+        </div>
+        <div class="rule"></div>
+        <div class="totals">
+          <div><div class="k">總場次</div><div class="v num">{{GAMES}}<small> 場</small></div></div>
+          <div class="wr"><div class="k">勝率</div><div class="v num">{{WR}}<small>%</small></div></div>
+        </div>
+        {{MORE}}
+        <div class="p1s">{{P1_PLAIN}}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card hero">
+    <div class="kick">我的本命英雄</div>
+    <div class="ttl">{{C1_NAME}}</div>
+    <div class="fact">玩了 <b>{{C1_GAMES}}</b> 場 · 勝率 <b>{{C1_WR}}%</b></div>
+    {{REVIEW}}
+    <div class="hgrid">{{HIGHLIGHTS}}</div>
+  </div>
+
+  <div class="card classes">
+    <div class="ttl">{{CLASSES_TITLE}}</div>
+    <div class="fact">{{CLASSES_FACT}}</div>
+    <div class="panel ctab">
+      <div class="chead"><span>職業</span><span>場次</span><span>勝率</span><span>最常玩</span></div>
+      {{CLASSES}}
+    </div>
+  </div>
+
+  <div class="card aug">
+    <div class="kick">我最常選的海克斯</div>
+    <div class="panel atop"><div class="icon"><img src="{{AUG_ICON}}"></div>
+      <div><div class="r1">#1</div><div class="nm">{{AUG}}</div><div class="st">選了 <b>{{AUG_GAMES}}</b> 次 · 勝率 <b>{{AUG_WR}}%</b></div></div></div>
+    <div class="agrid">{{AUG_REST}}</div>
+    <div class="combos">{{COMBOS}}</div>
+  </div>
+
+  <div class="card trivia">
+    <div class="kick">冷知識</div>
+    <div class="panel big"><div class="k">你在大亂鬥花了</div><div class="v num">{{HOURS}}<small> 小時</small></div><div class="s">{{HOURS_NOTE}}</div></div>
+    {{SIDES}}
+    <div class="tgrid">{{TRIVIA}}</div>
+  </div>
+
+  <div class="foot">{{SCOPE}}<span class="bt"><span class="ba">aram</span><span class="bm">meta</span><span class="bd">.com/wrapped</span></span></div>
+</div>
+</body></html>

@@ -1,0 +1,199 @@
+import asyncio
+import json
+import sqlite3
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from aram_nn.lcu import player_wrapped as pw
+from aram_nn.site.wrapped_api import WrappedService, create_wrapped_app
+from aram_nn.site.wrapped_cards import extract_card_css
+
+
+def _seed_workspace(tmp_path: Path) -> tuple[Path, Path, Path]:
+    repo_root = tmp_path / "repo"
+    (repo_root / "docs" / "api").mkdir(parents=True)
+    (repo_root / "docs" / "assets" / "icons").mkdir(parents=True)
+    (repo_root / "docs" / "assets" / "icons" / "aug7.png").write_bytes(b"PNG7")
+    tier_list = {
+        "ddv": "16.1.1",
+        "champs": {
+            "10": {"alias": "Yasuo", "name": "犽宿", "tags": ["Fighter"], "g": 1000, "rawWr": 0.50},
+            "20": {"alias": "Lux", "name": "拉克絲", "tags": ["Mage"], "g": 1000, "rawWr": 0.52},
+        },
+        "augs": {
+            "7": {"name": "質變：稜鏡", "name_zh": "質變：稜鏡", "icon": "assets/icons/aug7.png"},
+        },
+    }
+    (repo_root / "docs" / "api" / "tier-list.json").write_text(json.dumps(tier_list), encoding="utf-8")
+
+    # Symlink or copy templates from actual worktree so extract_card_css & wrapped_app.html are real.
+    real_templates = Path(__file__).resolve().parents[1] / "scripts" / "templates"
+    tpl_dir = repo_root / "scripts" / "templates"
+    tpl_dir.mkdir(parents=True)
+    for fname in ("player_wrapped.html", "wrapped_app.html", "site.css", "wrapped_emblem.png"):
+        src = real_templates / fname
+        if fname.endswith(".png"):
+            (tpl_dir / fname).write_bytes(src.read_bytes())
+        else:
+            (tpl_dir / fname).write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+
+    db_path = tmp_path / "games.db"
+    con = sqlite3.connect(db_path)
+    con.execute(
+        "CREATE TABLE games (game_id TEXT PRIMARY KEY, blue_wins INTEGER, duration_sec INTEGER,"
+        " participants_private_json TEXT)"
+    )
+    con.execute(
+        "CREATE TABLE game_participants (puuid TEXT, created_ms INTEGER, game_id TEXT, queue_id INTEGER,"
+        " PRIMARY KEY (puuid, created_ms, game_id)) WITHOUT ROWID"
+    )
+    t = pw.DEFAULT_SINCE_MS + 10_000
+    for i in range(4):
+        parts = [
+            {
+                "puuid": "bush-puuid",
+                "riotId": "Hide on bush#tw2",
+                "teamId": 100,
+                "championId": 10,
+                "augments": [7],
+                "items": [3089],
+                "stats": {
+                    "kills": 10 + i,
+                    "deaths": 3,
+                    "assists": 12,
+                    "total_damage_dealt_to_champions": 25000,
+                    "total_damage_taken": 12000,
+                    "damage_self_mitigated": 5000,
+                    "total_heal": 1500,
+                    "total_minions_killed": 40,
+                    "neutral_minions_killed": 0,
+                    "time_ccing_others": 15,
+                    "largest_multi_kill": 3,
+                    "first_blood_kill": i == 0,
+                },
+            },
+            {"puuid": "mate-puuid", "riotId": "Mate#tw2", "teamId": 100, "championId": 20},
+            {"puuid": "foe-puuid", "riotId": "Foe#tw2", "teamId": 200, "championId": 20},
+        ]
+        con.execute("INSERT INTO games VALUES (?,?,?,?)", (f"g{i}", 1, 900, json.dumps(parts)))
+        for p in parts:
+            con.execute("INSERT INTO game_participants VALUES (?,?,?,?)", (p["puuid"], t + i, f"g{i}", 2400))
+    con.commit()
+    con.close()
+
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    (cache_dir / "player_wrapped_games_hist.json").write_text(
+        json.dumps({"since_ms": pw.DEFAULT_SINCE_MS, "hist": {"1": 50, "10": 50}}), encoding="utf-8"
+    )
+    (cache_dir / "player_wrapped_role_dist.json").write_text(
+        json.dumps({"dist": {"Fighter": [0.2, 0.5]}, "metrics": {"Fighter": {"win_rate": 0.5}}, "rating": None, "champ": {}, "badges": {}}),
+        encoding="utf-8",
+    )
+    (cache_dir / "player_wrapped_blue_wr.json").write_text(
+        json.dumps({"blue_win_rate": 0.52}), encoding="utf-8"
+    )
+    return repo_root, db_path, cache_dir
+
+
+def test_extract_card_css_scopes_rules_under_wcard():
+    tpl = Path(__file__).resolve().parents[1] / "scripts" / "templates" / "player_wrapped.html"
+    css = extract_card_css(tpl)
+    assert ".wcard{" in css
+    assert ".wcard.profile .profile" in css
+    assert "\nbody{" not in css and not css.startswith("body{")
+
+
+def test_wrapped_api_resolves_inputs_caches_and_serves_assets(tmp_path):
+    repo_root, db_path, cache_dir = _seed_workspace(tmp_path)
+    svc = WrappedService(repo_root=repo_root, data_root=tmp_path, db_path=db_path, cache_dir=cache_dir)
+    app = create_wrapped_app(svc, rate_limit_per_hour=50)
+    client = TestClient(app)
+
+    # Landing HTML serves with injected CSS and OG tags
+    home = client.get("/")
+    assert home.status_code == 200
+    assert 'property="og:url" content="https://arammeta.com/wrapped"' in home.text
+    assert ".wcard.profile .profile" in home.text
+
+    # Query with missing space, uppercase, full-width #, and omitted #tw2
+    for q in ("Hideonbush", "HIDE ON BUSH＃TW2", "\u2066Hide on bush\u2069#"):
+        res = client.get("/api/wrapped/player", params={"q": q})
+        assert res.status_code == 200, (q, res.text)
+        data = res.json()
+        assert data["riot_id"] == "Hide on bush#tw2"
+        assert data["hero"] == "犽宿"
+        assert len(data["cards"]) == 5
+        assert data["art_url"] == "/api/wrapped/dd/img/champion/splash/Yasuo_0.jpg"
+
+    # Disk cache file created and reused
+    cached_file = cache_dir / "wrapped_results" / "bush-puuid_lilac.json"
+    assert cached_file.is_file()
+
+    # Unknown player -> 404 and negative-cached
+    miss = client.get("/api/wrapped/player", params={"q": "NoSuchPlayer#tw2"})
+    assert miss.status_code == 404
+    assert "NoSuchPlayer#tw2".casefold() in svc._neg_cache
+
+    # Same-origin asset serving & traversal rejection
+    emb = client.get("/assets/emblem.png")
+    assert emb.status_code == 200
+    assert "immutable" in emb.headers.get("cache-control", "")
+
+    aug = client.get("/assets/docs/assets/icons/aug7.png")
+    assert aug.status_code == 200
+    assert aug.content == b"PNG7"
+
+    bad_doc = client.get("/assets/docs/api/tier-list.json")
+    assert bad_doc.status_code == 404
+
+    bad_dd = client.get("/api/wrapped/dd/../../secret.txt")
+    assert bad_dd.status_code in (400, 404)
+
+
+def test_wrapped_api_singleflight_and_rate_limit(tmp_path, monkeypatch):
+    repo_root, db_path, cache_dir = _seed_workspace(tmp_path)
+    svc = WrappedService(repo_root=repo_root, data_root=tmp_path, db_path=db_path, cache_dir=cache_dir)
+    svc.load_references()
+
+    calls = 0
+    orig = svc._compute_and_cache_sync
+
+    def counted(resolved, style):
+        nonlocal calls
+        calls += 1
+        return orig(resolved, style)
+
+    monkeypatch.setattr(svc, "_compute_and_cache_sync", counted)
+
+    async def burst():
+        return await asyncio.gather(*[svc.get_player_payload("Hide on bush#tw2") for _ in range(8)])
+
+    results = asyncio.run(burst())
+    assert calls == 1
+    assert all(r["riot_id"] == "Hide on bush#tw2" for r in results)
+
+    # Rate limit enforcement
+    app = create_wrapped_app(svc, rate_limit_per_hour=2)
+    client = TestClient(app)
+    assert client.get("/api/wrapped/player", params={"q": "Hideonbush"}).status_code == 200
+    assert client.get("/api/wrapped/player", params={"q": "Hideonbush"}).status_code == 200
+    assert client.get("/api/wrapped/player", params={"q": "Hideonbush"}).status_code == 429
+
+
+def test_wrapped_api_skips_db_scan_when_parquet_index_loaded(tmp_path, monkeypatch):
+    repo_root, db_path, cache_dir = _seed_workspace(tmp_path)
+    svc = WrappedService(repo_root=repo_root, data_root=tmp_path, db_path=db_path, cache_dir=cache_dir)
+    svc.load_references()
+    svc._id_index["hideonbush#tw2"] = ("bush-puuid", "Hide on bush#tw2")
+    svc._has_parquet_index = True
+
+    def forbid_scan(*_args, **_kwargs):
+        raise AssertionError("DB scan must not run when parquet index is loaded")
+
+    monkeypatch.setattr(pw, "resolve_riot_id", forbid_scan)
+    app = create_wrapped_app(svc, rate_limit_per_hour=50)
+    client = TestClient(app)
+    assert client.get("/api/wrapped/player", params={"q": "Hideonbush"}).status_code == 200
+    assert client.get("/api/wrapped/player", params={"q": "NoSuchPlayer#tw2"}).status_code == 404

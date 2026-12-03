@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 海克斯大亂鬥 · 年度回顧</title>
+<meta name="description" content="輸入召喚師名稱，查看你的 2026 海克斯大亂鬥本命英雄、隱藏職業、最強海克斯與年度冷知識。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="2026 海克斯大亂鬥年度回顧 | arammeta">
+<meta property="og:description" content="輸入召喚師名稱，查看你的 2026 海克斯大亂鬥本命英雄、隱藏職業、最強海克斯與年度冷知識。">
+<meta property="og:url" content="https://arammeta.com/wrapped">
+<meta property="og:image" content="https://arammeta.com/wrapped/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="2026 海克斯大亂鬥年度回顧">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://arammeta.com/wrapped/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter:wght@500;600;700;800;900&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js"></script>
+<style>
+:root{--bg:#0b0b10;--ink:#f6f3ec;--mute:rgba(246,243,236,.68);--dim:rgba(246,243,236,.42);
+  --brand:#c084fc;--brand-hi:#d8b4fe;--line:rgba(255,255,255,.16);--ease:cubic-bezier(.2,.7,.2,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{min-height:100%;background:var(--bg);color:var(--ink)}
+body{font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+canvas#waves{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:22px clamp(20px,4vw,48px)}
+.wm{font-family:Outfit,sans-serif;font-size:22px;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
+.wm .a{font-weight:500;color:var(--mute)}.wm .m{font-weight:700;color:var(--brand)}
+main{position:relative;z-index:1;min-height:calc(100dvh - 72px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:clamp(110px,26vh,280px) !important;
+  text-align:center;padding:0 20px 28px}
+.year{font-family:Inter,sans-serif;font-weight:900;font-size:clamp(72px,13vw,168px);line-height:.95;letter-spacing:-.04em;color:var(--brand-hi)}
+h1{margin-top:8px;font-weight:900;font-size:clamp(36px,6.4vw,84px);line-height:1.08;letter-spacing:.01em}
+form{position:relative;margin-top:40px;width:min(640px,100%);display:flex;align-items:center;gap:8px;padding:8px;
+  border-radius:999px;background:rgba(18,16,26,.78);border:1px solid var(--line);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+form:focus-within{border-color:rgba(192,132,252,.7);box-shadow:0 0 0 4px rgba(192,132,252,.16)}
+form input{flex:1;min-width:0;height:56px;padding:0 20px;border:0;background:transparent;color:var(--ink);
+  font:500 clamp(17px,2vw,20px)/1 "Noto Sans TC",sans-serif;outline:none}
+form input::placeholder{color:var(--dim)}
+form button{flex:none;height:56px;padding:0 28px;border:0;border-radius:999px;background:var(--brand);color:#140a20;
+  font:900 17px/1 "Noto Sans TC",sans-serif;cursor:pointer;transition:background .15s var(--ease),transform .15s var(--ease)}
+form button:hover:not(:disabled){background:var(--brand-hi)}
+form button:active:not(:disabled){transform:scale(.97)}
+form button:disabled{opacity:.7;cursor:wait}
+form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.note{margin-top:auto;padding-top:24px;font-size:13px;color:var(--mute);opacity:.72}
+.msg{min-height:24px;margin-top:18px;font-size:15px;color:var(--mute)}
+
+/* 故事播放：一張張 9:16 DOM 卡片 */
+.story{position:fixed;inset:0;z-index:10;background:rgba(6,5,10,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.story.open{display:flex}
+.stage{position:relative;height:min(calc(100dvh - 104px),calc((100vw - 32px)*16/9));aspect-ratio:9/16;border-radius:18px;overflow:hidden;
+  background:#111;box-shadow:0 30px 80px rgba(0,0,0,.6);flex:none}
+.stage:focus{outline:none}
+.stage.loading::after{content:"";position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;
+  border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--brand-hi);animation:spin .8s linear infinite;z-index:4;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.deck{position:absolute;inset:0;overflow:hidden}
+.slide{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .35s var(--ease);overflow:hidden}
+.slide.on{opacity:1;pointer-events:auto}
+.wcard-scale{width:1080px;height:1920px;transform-origin:top left}
+.bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:5px;z-index:3}
+.bars i{flex:1;padding:6px 0;cursor:pointer;display:block}
+.bars i .track{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.bars i b{display:block;height:100%;width:0;background:#fff}
+.bars i.done b{width:100%}
+.hit{position:absolute;top:0;bottom:0;z-index:2;border:0;background:transparent;cursor:pointer}
+.hit.prev{left:0;width:35%}.hit.next{right:0;width:65%}
+.hit:focus-visible{outline:2px solid var(--brand);outline-offset:-4px}
+.close{position:absolute;top:16px;right:16px;z-index:4;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;
+  background:rgba(0,0,0,.45);color:#fff;font:400 26px/40px Inter,sans-serif}
+.close:focus-visible{outline:2px solid var(--brand)}
+.actions{position:relative;width:min(100%,460px);padding:0 16px;display:flex;align-items:center;justify-content:center;gap:10px;z-index:4}
+.actions button{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 22px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.32);background:transparent;color:var(--ink);font:700 17px/1 "Noto Sans TC",sans-serif;cursor:pointer;
+  transition:background .15s var(--ease),border-color .15s var(--ease),transform .15s var(--ease);white-space:nowrap}
+.actions button:hover:not(:disabled){background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.46)}
+.actions button:active:not(:disabled){transform:scale(.97)}
+.actions button:disabled{opacity:.65;cursor:wait}
+.actions button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.actions button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.actions button.icon{width:54px;padding:0}
+.actions button.wide{flex:1}
+.share-menu{position:absolute;right:16px;bottom:calc(100% + 10px);min-width:210px;padding:6px;border-radius:18px;
+  background:rgba(18,16,26,.96);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.6);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;flex-direction:column;gap:2px;z-index:6}
+.share-menu.open{display:flex}
+.share-menu button{width:100%;height:44px;padding:0 14px;border:0;border-radius:12px;justify-content:flex-start;
+  background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
+.share-menu button:hover,.share-menu button:focus-visible{background:rgba(192,132,252,.16)}
+.share-menu button[hidden]{display:none}
+.toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-8px);z-index:13;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;
+  background:rgba(11,11,16,.9);border:1px solid rgba(255,255,255,.22);color:var(--ink);font:600 14px/1.3 "Noto Sans TC",sans-serif;
+  pointer-events:none;opacity:0;transition:opacity .25s var(--ease),transform .25s var(--ease)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+#export-host{position:fixed;left:-99999px;top:0;width:1080px;height:1920px;overflow:hidden;pointer-events:none;z-index:-1}
+@media (max-width:560px){
+  h1{font-size:8.2vw}
+  form{margin-top:32px;padding:6px;gap:6px}
+  form input{height:48px;padding:0 6px 0 16px;font-size:17px}
+  form button{height:48px;padding:0 18px;font-size:15px}
+  .story{padding:8px 0 12px;gap:10px}
+  .stage{height:min(calc(100dvh - 84px),calc(100vw*16/9));max-width:100vw;border-radius:0}
+  .bars{right:62px}
+  .close{top:6px;right:10px}
+}
+@media (prefers-reduced-motion:reduce){.slide,.toast{transition:none}.stage.loading::after{animation:none}}
+
+/* ---------- 卡片樣式（與離線渲染同源） ---------- */
+{{CARD_CSS}}
+.wcard{width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);position:relative;--hi:color-mix(in srgb,var(--c1) 45%,#fff)}
+</style>
+</head>
+<body>
+<canvas id="waves" aria-hidden="true"></canvas>
+<header class="top">
+  <a class="wm" href="./"><span class="a">aram</span><span class="m">meta</span></a>
+</header>
+<main>
+  <div class="year">2026</div>
+  <h1>海克斯大亂鬥年度回顧</h1>
+  <form id="f" role="search" autocomplete="off">
+    <label for="q" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">召喚師名稱</label>
+    <input id="q" name="q" placeholder="名字#TAG" spellcheck="false">
+    <button type="submit" id="go">查看</button>
+  </form>
+  <p class="msg" id="msg" role="status"></p>
+  <p class="note">僅限台港澳伺服器 · 收錄 2026/6 起對局</p>
+</main>
+
+<div class="story" id="story" role="dialog" aria-modal="true" aria-label="年度回顧">
+  <div class="stage" id="stage" tabindex="-1">
+    <div class="deck" id="deck"></div>
+    <div class="bars" id="bars"></div>
+    <button class="hit prev" id="prev" aria-label="上一張"></button>
+    <button class="hit next" id="next" aria-label="下一張"></button>
+  </div>
+  <div class="actions" id="actions">
+    <button type="button" class="icon" id="save-btn" aria-label="下載這張圖" title="下載這張圖"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg></button>
+    <button type="button" class="wide" id="copy-btn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5.5 20 11l-6 5.5V13c-5 0-8 1.5-10 5 .5-5.5 3.5-9 10-9.5z"/></svg>分享</button>
+    <div class="share-menu" id="share-menu" role="menu" aria-label="分享選項">
+      <button type="button" role="menuitem" id="share-copy-img">複製圖片</button>
+      <button type="button" role="menuitem" id="share-copy-link">複製連結</button>
+      <button type="button" role="menuitem" id="share-save-all" hidden>儲存所有圖片</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="close" id="close" aria-label="關閉">×</button>
+</div>
+<div id="export-host" aria-hidden="true"></div>
+
+<script>
+// Empty when the backend serves this page itself; the static arammeta.com/wrapped
+// build fills in the public API origin and rewrites the payload's root-relative URLs.
+const API = "{{WRAPPED_API}}";
+function absolutize(text) {
+  if (!API) return text;
+  return text
+    .replaceAll('"/api/wrapped/', '"' + API + '/api/wrapped/')
+    .replaceAll('"/assets/emblem.png"', '"/wrapped/emblem.png"')
+    .replaceAll('"/assets/docs/', '"/');
+}
+(() => {
+  const cleanInput = s => String(s || "").replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u00ad]/g, "").normalize("NFKC").trim();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = id => document.getElementById(id);
+  const q = $("q"), msg = $("msg"), goBtn = $("go");
+
+  /* ---------- 背景：發光波紋 ---------- */
+  const cv = $("waves"), cx = cv.getContext("2d");
+  let W = 0, H = 0, dpr = 1;
+  function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; }
+  size(); addEventListener("resize", size);
+  const STOPS = [[30,20,80],[59,50,170],[91,63,209],[124,58,237],[192,38,122],[224,69,123],[192,132,252],[233,213,255]];
+  const lerp = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  function col(k) { const x = k * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)); return lerp(STOPS[i], STOPS[i + 1], x - i); }
+  const N = 18;
+  function draw(t) {
+    cx.clearRect(0, 0, W, H);
+    const ox = W / 2, oy = -40 * dpr, R = Math.min(W * 0.62, H * 0.62);
+    for (let i = 0; i < N; i++) {
+      const k = i / (N - 1);
+      const r = R * (1 - k * 0.9);
+      const c = col(k), amp = 0.05 + 0.04 * (1 - k);
+      cx.beginPath();
+      for (let s = 0; s <= 120; s++) {
+        const a = Math.PI * s / 120;
+        const wob = 1 + amp * Math.sin(a * 7 + t / 700 * (1 + k * .6) + i * .9) * Math.sin(a);
+        cx.lineTo(ox + Math.cos(a) * r * 1.25 * wob, oy + Math.sin(a) * r * 0.72 * wob);
+      }
+      cx.closePath();
+      cx.fillStyle = `rgb(${c})`;
+      cx.shadowColor = `rgba(${c},.8)`;
+      cx.shadowBlur = 28 * dpr;
+      cx.fill();
+      cx.shadowBlur = 0;
+      cx.strokeStyle = "rgba(11,11,16,.3)";
+      cx.lineWidth = 2 * dpr;
+      cx.stroke();
+    }
+    const g = cx.createLinearGradient(0, H * 0.18, 0, H * 0.62);
+    g.addColorStop(0, "rgba(11,11,16,0)"); g.addColorStop(1, "rgba(11,11,16,1)");
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    if (!reduce) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  /* ---------- 查詢 ---------- */
+  let busy = false;
+  async function lookup(rawInput) {
+    if (busy) return;
+    const raw = cleanInput(rawInput);
+    if (!raw) { msg.textContent = ""; return; }
+    let query = raw;
+    if (!raw.includes("#") || raw.endsWith("#")) {
+      const base = raw.replace(/#+$/, "").trim();
+      if (!base) { msg.textContent = "請輸入正確的 Riot ID（例如 名字#tw2）"; return; }
+      query = base + "#tw2";
+    }
+    q.value = query;
+    msg.textContent = "";
+    busy = true;
+    goBtn.disabled = true;
+    goBtn.textContent = "查詢中…";
+    try {
+      const resp = await fetch(`${API}/api/wrapped/player?q=${encodeURIComponent(query)}`);
+      if (!resp.ok) {
+        let detail = "查詢失敗，請稍後再試";
+        try { const j = await resp.json(); if (j && j.detail) detail = j.detail; } catch {}
+        msg.textContent = detail;
+        return;
+      }
+      const payload = JSON.parse(absolutize(await resp.text()));
+      open(payload);
+    } catch {
+      msg.textContent = "連線失敗，請稍後再試";
+    } finally {
+      busy = false;
+      goBtn.disabled = false;
+      goBtn.textContent = "查看";
+    }
+  }
+  q.addEventListener("input", () => { msg.textContent = ""; });
+  q.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 229) return; });
+  $("f").addEventListener("submit", e => { e.preventDefault(); lookup(q.value); });
+
+  /* ---------- 故事播放與 DOM 轉 PNG ---------- */
+  const story = $("story"), stage = $("stage"), deck = $("deck"), bars = $("bars"), toastEl = $("toast"), exportHost = $("export-host");
+  const shareMenu = $("share-menu"), shareCopyImg = $("share-copy-img"), shareCopyLink = $("share-copy-link"), shareSaveAll = $("share-save-all"), copyBtn = $("copy-btn");
+  const SITE = "https://arammeta.com/wrapped";
+  const DUR = 7000;
+  let cur = null, idx = 0, slides = [], pngCache = [], timer = 0, t0 = 0, elapsed = 0, toastTimer = 0;
+  const holds = new Set();
+  const hold = (why, on) => { on ? holds.add(why) : holds.delete(why); t0 = performance.now(); };
+  const touch = matchMedia("(pointer: coarse)").matches;
+
+  function rescale() {
+    const s = stage.clientWidth / 1080;
+    if (!s) return;
+    deck.querySelectorAll(".wcard-scale").forEach(el => { el.style.transform = `scale(${s})`; });
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(rescale).observe(stage);
+  }
+  addEventListener("resize", rescale);
+
+  function toast(text, ms = 2600) {
+    toastEl.textContent = text; toastEl.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms);
+  }
+  function cardFilename(p, i) {
+    const cid = (p.cards[i] && p.cards[i].id) || "card";
+    const safe = (p.name || "wrapped").replace(/[\\/:*?"<>|]+/g, "_");
+    return `${safe}_${i + 1}_${cid}.png`;
+  }
+  function shareText(p) {
+    const line = p.hero ? `我的大亂鬥本命英雄是${p.hero}，你的呢？` : "我的大亂鬥年度回顧出爐了，你的呢？";
+    return `${line}\n${SITE}`;
+  }
+  async function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); return true; } catch {}
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-9999px;opacity:0";
+    document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch {}
+    ta.remove(); return ok;
+  }
+  function waitImages(root) {
+    const imgs = [...root.querySelectorAll("img")];
+    return Promise.all(imgs.map(im => (im.complete && im.naturalWidth > 0) ? Promise.resolve() : new Promise(res => {
+      const done = () => res();
+      im.addEventListener("load", done, { once: true });
+      im.addEventListener("error", done, { once: true });
+    })));
+  }
+  let fontEmbedCss = "";
+  // iOS 上所有瀏覽器都是 WebKit；桌面 Safari 的 UA 沒有 Chrome/Chromium/Edg
+  const isWebKit = /AppleWebKit/.test(navigator.userAgent) && (/iP(hone|ad|od)/.test(navigator.userAgent) || !/Chrome|Chromium|Edg|OPR/.test(navigator.userAgent));
+  async function renderCardFile(i) {
+    if (pngCache[i]) return pngCache[i];
+    if (!window.htmlToImage || !window.htmlToImage.toBlob) throw new Error("html-to-image unavailable");
+    await document.fonts.ready;
+    const srcNode = slides[i].querySelector(".wcard");
+    const clone = srcNode.cloneNode(true);
+    exportHost.replaceChildren(clone);
+    try {
+      await waitImages(clone);
+      // 字型只嵌入一次，後面每張卡重用（不然每張都重抓 Google Fonts）
+      if (!fontEmbedCss) fontEmbedCss = await window.htmlToImage.getFontEmbedCSS(clone);
+      const opts = { width: 1080, height: 1920, pixelRatio: 1, cacheBust: false, fontEmbedCSS: fontEmbedCss };
+      // iPhone／Safari（WebKit）第一次輸出時 <img> 常是空白：先暖機輸出一次丟掉，第二次才用
+      if (isWebKit) await window.htmlToImage.toBlob(clone, opts);
+      const blob = await window.htmlToImage.toBlob(clone, opts);
+      if (!blob) throw new Error("empty png blob");
+      const file = new File([blob], cardFilename(cur, i), { type: "image/png" });
+      pngCache[i] = file;
+      return file;
+    } finally {
+      exportHost.replaceChildren();
+    }
+  }
+  function downloadFile(file) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url; a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  async function tryShareFiles(files) {
+    if (!touch || !files || !navigator.canShare || !navigator.canShare({ files })) return null;
+    try { await navigator.share({ files }); return "shared"; }
+    catch (err) { return (err && err.name === "AbortError") ? "cancelled" : null; }
+  }
+  function toggleMenu(on) {
+    const next = typeof on === "boolean" ? on : !shareMenu.classList.contains("open");
+    shareMenu.classList.toggle("open", next);
+    copyBtn.setAttribute("aria-expanded", String(next));
+    hold("menu", next);
+  }
+  function buildCardNode(payload, card) {
+    const slide = document.createElement("div");
+    slide.className = "slide";
+    const scaleBox = document.createElement("div");
+    scaleBox.className = "wcard-scale";
+    const wcard = document.createElement("div");
+    wcard.className = `wcard ${card.id} ${payload.variant}`;
+    const c = payload.palette;
+    wcard.style.setProperty("--art", `url('${payload.art_url}')`);
+    wcard.style.setProperty("--c1", c[0]);
+    wcard.style.setProperty("--c2", c[1]);
+    wcard.style.setProperty("--c3", c[2]);
+    wcard.innerHTML =
+      '<div class="field"><div class="artbg"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="veil"></div><div class="grain"></div></div>' +
+      '<div class="wrap">' +
+        `<div class="brandrow"><img class="emb" src="${payload.emblem_url}" crossorigin="anonymous"><span><b>2026</b> 海克斯大亂鬥 · 年度回顧</span></div>` +
+        `<div class="card ${card.id}">${card.html}</div>` +
+        '<div class="foot"><span class="bt"><span class="ba">aram</span><span class="bm">meta</span><span class="bd">.com/wrapped</span></span></div>' +
+      '</div>';
+    scaleBox.append(wcard);
+    slide.append(scaleBox);
+    return slide;
+  }
+  function open(payload) {
+    msg.textContent = "";
+    q.value = payload.riot_id;
+    cur = payload; idx = 0; holds.clear(); pngCache = new Array(payload.cards.length).fill(null); toggleMenu(false);
+    if (payload.art_url) { const bg = new Image(); bg.crossOrigin = "anonymous"; bg.src = payload.art_url; }
+    deck.innerHTML = "";
+    bars.innerHTML = "";
+    slides = payload.cards.map((card, i) => {
+      const s = buildCardNode(payload, card);
+      deck.append(s);
+      const bar = document.createElement("i");
+      bar.innerHTML = '<span class="track"><b></b></span>';
+      bar.addEventListener("click", e => { e.stopPropagation(); show(i); });
+      bars.append(bar);
+      return s;
+    });
+    story.classList.add("open"); document.body.style.overflow = "hidden";
+    rescale();
+    try { history.replaceState(null, "", "?p=" + encodeURIComponent(payload.riot_id)); } catch {}
+    stage.focus(); show(0);
+  }
+  function close() {
+    toggleMenu(false);
+    stage.classList.remove("loading");
+    story.classList.remove("open"); holds.clear();
+    document.body.style.overflow = ""; cancelAnimationFrame(timer);
+    try { history.replaceState(null, "", location.pathname); } catch {}
+    q.focus();
+  }
+  async function show(i) {
+    toggleMenu(false);
+    const activePayload = cur;
+    idx = Math.max(0, Math.min(i, slides.length - 1)); elapsed = 0; t0 = performance.now();
+    slides.forEach((s, j) => s.classList.toggle("on", j === idx));
+    shareSaveAll.hidden = idx !== slides.length - 1;
+    [...bars.children].forEach((b, j) => {
+      b.classList.toggle("done", j < idx);
+      b.querySelector("b").style.width = j < idx ? "100%" : "0";
+    });
+    const curSlide = slides[idx];
+    const imgs = [...curSlide.querySelectorAll("img")];
+    const readyNow = imgs.every(im => im.complete && im.naturalWidth > 0);
+    if (!readyNow) {
+      hold("load", true); stage.classList.add("loading");
+      Promise.all([document.fonts.ready.catch(() => {}), waitImages(curSlide)]).then(() => {
+        if (cur === activePayload && slides[idx] === curSlide) {
+          hold("load", false); stage.classList.remove("loading");
+        }
+      });
+    } else {
+      hold("load", false); stage.classList.remove("loading");
+    }
+    cancelAnimationFrame(timer);
+    if (!reduce) timer = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    if (!holds.size) elapsed += now - t0;
+    t0 = now;
+    bars.children[idx].querySelector("b").style.width = Math.min(100, elapsed / DUR * 100) + "%";
+    if (elapsed >= DUR) {
+      if (idx + 1 < slides.length) return show(idx + 1);
+      return;
+    }
+    timer = requestAnimationFrame(tick);
+  }
+  $("next").addEventListener("click", () => show(idx + 1));
+  $("prev").addEventListener("click", () => show(idx - 1));
+  $("close").addEventListener("click", close);
+  copyBtn.addEventListener("click", e => { e.stopPropagation(); toggleMenu(); });
+  shareCopyImg.addEventListener("click", async () => {
+    toggleMenu(false);
+    if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === "undefined") {
+      toast("此瀏覽器不支援複製圖片，請點下載"); return;
+    }
+    hold("busy", true); toast("正在產生圖片…", 5000);
+    try {
+      const file = await renderCardFile(idx);
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]);
+      toast("已複製圖片");
+    } catch {
+      toast("此瀏覽器不支援複製圖片，請點下載");
+    } finally { hold("busy", false); }
+  });
+  shareCopyLink.addEventListener("click", async () => {
+    toggleMenu(false);
+    toast(await copyText(shareText(cur)) ? "已複製連結" : "複製失敗，請長按網址列複製");
+  });
+  shareSaveAll.addEventListener("click", async () => {
+    toggleMenu(false);
+    hold("busy", true); toast(`正在產生 ${slides.length} 張圖片…`, 8000);
+    try {
+      const files = [];
+      for (let i = 0; i < slides.length; i++) files.push(await renderCardFile(i));
+      const shared = await tryShareFiles(files);
+      if (shared) return;
+      for (let i = 0; i < files.length; i++) {
+        downloadFile(files[i]);
+        if (i + 1 < files.length) await new Promise(r => setTimeout(r, 250));
+      }
+      toast(`已存 ${slides.length} 張到下載資料夾`);
+    } catch {
+      toast("產生圖片失敗，請稍後再試");
+    } finally { hold("busy", false); }
+  });
+  $("save-btn").addEventListener("click", async () => {
+    toggleMenu(false);
+    hold("busy", true); toast("正在產生圖片…", 5000);
+    try {
+      const file = await renderCardFile(idx);
+      const shared = await tryShareFiles([file]);
+      if (shared) return;
+      downloadFile(file);
+      toast("已存這張到下載資料夾");
+    } catch {
+      toast("產生圖片失敗，請稍後再試");
+    } finally { hold("busy", false); }
+  });
+  document.addEventListener("click", e => {
+    if (shareMenu.classList.contains("open") && !e.target.closest("#actions")) toggleMenu(false);
+  });
+  stage.addEventListener("pointerdown", () => hold("press", true));
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) stage.addEventListener(ev, () => hold("press", false));
+  addEventListener("keydown", e => {
+    if (!story.classList.contains("open")) return;
+    if (e.key === "Escape") {
+      if (shareMenu.classList.contains("open")) { toggleMenu(false); copyBtn.focus(); return; }
+      close(); return;
+    }
+    if (e.key === "ArrowRight" || (e.key === " " && !e.target.closest("button"))) { show(idx + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") show(idx - 1);
+  });
+
+  const pre = new URLSearchParams(location.search).get("p");
+  if (pre) lookup(pre);
+})();
+</script>
+</body>
+</html>
