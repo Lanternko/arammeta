@@ -72,6 +72,15 @@ def _pct(x: float) -> str:
     return f"{x * 100:.0f}"
 
 
+def _rank_pct(x: float) -> str:
+    """"Share of players you beat": rounded down so it never reads 100%,
+    with up to two decimals above 99% (99.995% -> 99.99, 99.52% -> 99.52)."""
+    x = min(x, 0.9999)
+    basis = 10_000 if x >= 0.99 else 100
+    v = math.floor(x * basis + 1e-9) / basis * 100
+    return f"{v:.2f}".rstrip("0").rstrip(".") if x >= 0.99 else f"{v:.0f}"
+
+
 def _hour_label(h: int) -> str:
     part = "凌晨" if h < 6 else "早上" if h < 12 else "下午" if h < 18 else "晚上"
     return f"{part} {h % 12 or 12} 點"
@@ -442,7 +451,7 @@ def build_wrapped_payload(
         )
     )
     p1_plain = "".join(f'<div class="p1"><div class="k">{k}</div>{v}</div>' for k, v in blocks)
-    more = f'<div class="more">比 <b>{_pct(percentile)}%</b> 的人還多</div>' if percentile is not None else ""
+    more = f'<div class="more">比 <b>{_rank_pct(percentile)}%</b> 的人還多</div>' if percentile is not None else ""
 
     tv = stats.trivia or {}
     hours = stats.seconds_played / 3600

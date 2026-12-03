@@ -255,3 +255,13 @@ def test_review_card_omits_biscuit_and_poro_snax_consumables():
     assert "/item/3111.png" in out
     for skipped in ("2052", "2010", "222052", "222010", "220001"):
         assert f"/item/{skipped}.png" not in out
+
+
+def test_rank_pct_never_reads_100() -> None:
+    from aram_nn.site.wrapped_cards import _rank_pct
+
+    assert _rank_pct(0.99995) == "99.99"
+    assert _rank_pct(0.99522) == "99.52"
+    assert _rank_pct(1.0) == "99.99"
+    assert _rank_pct(0.99) == "99"
+    assert _rank_pct(0.95582) == "95"
