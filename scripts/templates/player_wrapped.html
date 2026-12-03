@@ -76,16 +76,14 @@ body.profile .profile,body.hero .hero,body.classes .classes,body.aug .aug,body.t
 .pname{font-size:calc(var(--nsize,96px) * .62);white-space:nowrap;font-weight:900;line-height:1.05}
 .tag{margin-top:6px;font-family:Inter,sans-serif;font-size:30px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:16px}
 /* 職業徽章：頭像下緣的切角牌（白底黑字）。
-   三層斜邊同斜率（寬:高＝1:2），兩端細線與斜邊平行、對齊邊角。 */
+   三層斜邊同斜率（寬:高＝1:2）。 */
 .avawrap{position:relative;flex:none}
-.rbadge{--ink-b:#17132a;--paper:#f6f3ec;--cv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40'%3E%3Cpath d='M7 8 1 20l6 12' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);white-space:nowrap;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.rbadge{--ink-b:#17132a;--paper:#f6f3ec;position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);white-space:nowrap;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
 .rbadge>span{display:block;padding:3px;background:var(--paper);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)}
 .rbadge>span>span{display:block;padding:1px;background:var(--ink-b);clip-path:polygon(10.5px 0,calc(100% - 10.5px) 0,100% 50%,calc(100% - 10.5px) 100%,10.5px 100%,0 50%)}
-.rbadge>span>span>span{position:relative;display:flex;align-items:center;gap:9px;height:40px;padding:0 26px;background:var(--paper);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
-.rbadge b{font-family:"Noto Sans TC",sans-serif;font-size:20px;font-weight:800;letter-spacing:.14em;margin-right:-.14em;color:var(--ink-b)}
-.rbadge i{width:21px;height:21px;flex:none;background:var(--ink-b);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
-.rbadge>span>span>span::before,.rbadge>span>span>span::after{content:'';position:absolute;top:0;width:10px;height:40px;background:var(--ink-b);-webkit-mask:var(--cv) 0 0/100% 100% no-repeat;mask:var(--cv) 0 0/100% 100% no-repeat}
-.rbadge>span>span>span::before{left:7px}.rbadge>span>span>span::after{right:7px;transform:scaleX(-1)}
+.rbadge>span>span>span{position:relative;display:flex;align-items:center;gap:10px;height:40px;padding:0 22px;background:var(--paper);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+.rbadge b{font-family:"Noto Sans TC",sans-serif;font-size:23px;font-weight:900;letter-spacing:.08em;margin-right:-.08em;color:var(--ink-b)}
+.rbadge i{width:24px;height:24px;flex:none;background:var(--ink-b);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
 .chip.badge{border-color:var(--hi);color:var(--hi)}
 .persona{margin-top:14px;font-size:64px;font-weight:900;line-height:1.05;color:var(--hi)}
@@ -194,13 +192,14 @@ body.profile .profile,body.hero .hero,body.classes .classes,body.aug .aug,body.t
 .agrid .cell .s{margin-top:4px;font-size:24px;color:var(--mute)}
 .combos{margin-top:18px;width:100%;display:grid;grid-template-columns:1fr;gap:18px}
 .combo{padding:28px 32px;display:flex;align-items:center;gap:28px;text-align:left;border-radius:28px}
-.combo.good{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28)}
+.combo.good{background:linear-gradient(110deg,rgba(84,140,240,.36),rgba(255,255,255,.05));border:1px solid rgba(110,160,250,.5)}
 .combo.bad{background:linear-gradient(110deg,rgba(224,96,90,.34),rgba(255,255,255,.05));border:1px solid rgba(224,96,90,.45)}
 .combo .pair{display:flex;align-items:center;gap:10px;flex:none}
 .combo .pair img{width:108px;height:108px;border-radius:20px;object-fit:cover;border:2px solid rgba(255,255,255,.5);background:#0b0e13}
 .combo.bad .pair img{filter:grayscale(.55)}
 .combo .pair span{font-family:Inter,sans-serif;font-size:40px;font-weight:900}
 .combo .lab{font-size:26px;font-weight:900;color:var(--hi)}
+.combo.good .lab{color:#a9c8ff}
 .combo.bad .lab{color:#ff9a94}
 .combo .t{margin-top:4px;font-size:34px;font-weight:700;line-height:1.3}
 .combo .t b{font-weight:900}

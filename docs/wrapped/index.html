@@ -74,8 +74,12 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .bars i b{display:block;height:100%;width:0;background:#fff}
 .bars i.done b{width:100%}
 .hit{position:absolute;top:0;bottom:0;z-index:2;border:0;background:transparent;cursor:pointer}
-.hit.prev{left:0;width:35%}.hit.next{right:0;width:65%}
-.hit:focus-visible{outline:2px solid var(--brand);outline-offset:-4px}
+.hit.prev{left:0;width:30%}.hit.next{right:0;width:30%}.hit.mid{left:30%;width:40%}
+/* 點中間暫停：中央淡入一個暫停記號 */
+.pausemark{position:absolute;left:50%;top:50%;z-index:3;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:rgba(11,11,16,.55);display:flex;align-items:center;justify-content:center;gap:9px;opacity:0;transform:scale(.85);transition:opacity .2s var(--ease),transform .2s var(--ease);pointer-events:none}
+.pausemark i{width:7px;height:26px;border-radius:2px;background:var(--ink)}
+.stage.paused .pausemark{opacity:1;transform:scale(1)}
+.hit:focus,.hit:focus-visible{outline:none}
 .close{position:absolute;top:16px;right:16px;z-index:4;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;
   background:rgba(0,0,0,.45);color:#fff;font:400 26px/40px Inter,sans-serif}
 .close:focus-visible{outline:2px solid var(--brand)}
@@ -178,15 +182,12 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wcard .pname{font-size:calc(var(--nsize,96px) * .62);white-space:nowrap;font-weight:900;line-height:1.05}
 .wcard .tag{margin-top:6px;font-family:Inter,sans-serif;font-size:30px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:16px}
 .wcard .avawrap{position:relative;flex:none}
-.wcard .rbadge{--ink-b:#17132a;--paper:#f6f3ec;--cv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40'%3E%3Cpath d='M7 8 1 20l6 12' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);white-space:nowrap;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.wcard .rbadge{--ink-b:#17132a;--paper:#f6f3ec;position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);white-space:nowrap;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
 .wcard .rbadge>span{display:block;padding:3px;background:var(--paper);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)}
 .wcard .rbadge>span>span{display:block;padding:1px;background:var(--ink-b);clip-path:polygon(10.5px 0,calc(100% - 10.5px) 0,100% 50%,calc(100% - 10.5px) 100%,10.5px 100%,0 50%)}
-.wcard .rbadge>span>span>span{position:relative;display:flex;align-items:center;gap:9px;height:40px;padding:0 26px;background:var(--paper);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
-.wcard .rbadge b{font-family:"Noto Sans TC",sans-serif;font-size:20px;font-weight:800;letter-spacing:.14em;margin-right:-.14em;color:var(--ink-b)}
-.wcard .rbadge i{width:21px;height:21px;flex:none;background:var(--ink-b);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
-.wcard .rbadge>span>span>span::before,.wcard .rbadge>span>span>span::after{content:'';position:absolute;top:0;width:10px;height:40px;background:var(--ink-b);-webkit-mask:var(--cv) 0 0/100% 100% no-repeat;mask:var(--cv) 0 0/100% 100% no-repeat}
-.wcard .rbadge>span>span>span::before{left:7px}
-.wcard .rbadge>span>span>span::after{right:7px;transform:scaleX(-1)}
+.wcard .rbadge>span>span>span{position:relative;display:flex;align-items:center;gap:10px;height:40px;padding:0 22px;background:var(--paper);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+.wcard .rbadge b{font-family:"Noto Sans TC",sans-serif;font-size:23px;font-weight:900;letter-spacing:.08em;margin-right:-.08em;color:var(--ink-b)}
+.wcard .rbadge i{width:24px;height:24px;flex:none;background:var(--ink-b);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .wcard .chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
 .wcard .chip.badge{border-color:var(--hi);color:var(--hi)}
 .wcard .persona{margin-top:14px;font-size:64px;font-weight:900;line-height:1.05;color:var(--hi)}
@@ -286,13 +287,14 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wcard .agrid .cell .s{margin-top:4px;font-size:24px;color:var(--mute)}
 .wcard .combos{margin-top:18px;width:100%;display:grid;grid-template-columns:1fr;gap:18px}
 .wcard .combo{padding:28px 32px;display:flex;align-items:center;gap:28px;text-align:left;border-radius:28px}
-.wcard .combo.good{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28)}
+.wcard .combo.good{background:linear-gradient(110deg,rgba(84,140,240,.36),rgba(255,255,255,.05));border:1px solid rgba(110,160,250,.5)}
 .wcard .combo.bad{background:linear-gradient(110deg,rgba(224,96,90,.34),rgba(255,255,255,.05));border:1px solid rgba(224,96,90,.45)}
 .wcard .combo .pair{display:flex;align-items:center;gap:10px;flex:none}
 .wcard .combo .pair img{width:108px;height:108px;border-radius:20px;object-fit:cover;border:2px solid rgba(255,255,255,.5);background:#0b0e13}
 .wcard .combo.bad .pair img{filter:grayscale(.55)}
 .wcard .combo .pair span{font-family:Inter,sans-serif;font-size:40px;font-weight:900}
 .wcard .combo .lab{font-size:26px;font-weight:900;color:var(--hi)}
+.wcard .combo.good .lab{color:#a9c8ff}
 .wcard .combo.bad .lab{color:#ff9a94}
 .wcard .combo .t{margin-top:4px;font-size:34px;font-weight:700;line-height:1.3}
 .wcard .combo .t b{font-weight:900}
@@ -372,8 +374,10 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   <div class="stage" id="stage" tabindex="-1">
     <div class="deck" id="deck"></div>
     <div class="bars" id="bars"></div>
-    <button class="hit prev" id="prev" aria-label="上一張"></button>
-    <button class="hit next" id="next" aria-label="下一張"></button>
+    <button class="hit prev" tabindex="-1" id="prev" aria-label="上一張"></button>
+    <button class="hit mid" tabindex="-1" id="mid" aria-label="暫停／繼續"></button>
+    <button class="hit next" tabindex="-1" id="next" aria-label="下一張"></button>
+    <div class="pausemark" aria-hidden="true"><i></i><i></i></div>
   </div>
   <div class="actions" id="actions">
     <button type="button" class="icon" id="save-btn" aria-label="下載這張圖" title="下載這張圖"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg></button>
@@ -499,6 +503,8 @@ function absolutize(text) {
   let cur = null, idx = 0, slides = [], pngCache = [], timer = 0, t0 = 0, elapsed = 0, toastTimer = 0;
   const holds = new Set();
   const hold = (why, on) => { on ? holds.add(why) : holds.delete(why); t0 = performance.now(); };
+  // 點中間切換暫停（像限動）；換頁、開關時解除
+  const setPaused = on => { hold("tap", on); stage.classList.toggle("paused", on); };
   const touch = matchMedia("(pointer: coarse)").matches;
 
   function rescale() {
@@ -641,6 +647,7 @@ function absolutize(text) {
   async function show(i) {
     toggleMenu(false);
     const activePayload = cur;
+    setPaused(false);
     idx = Math.max(0, Math.min(i, slides.length - 1)); elapsed = 0; t0 = performance.now();
     slides.forEach((s, j) => s.classList.toggle("on", j === idx));
     shareSaveAll.hidden = idx !== slides.length - 1;
@@ -674,8 +681,13 @@ function absolutize(text) {
     }
     timer = requestAnimationFrame(tick);
   }
-  $("next").addEventListener("click", () => show(idx + 1));
-  $("prev").addEventListener("click", () => show(idx - 1));
+  // 長按是「按住暫停」，放開時不該順便換頁
+  let pressAt = 0;
+  // 鍵盤或沒有按下紀錄的點擊不算長按；每次判定後歸零
+  const longPress = () => { const lp = pressAt > 0 && performance.now() - pressAt > 350; pressAt = 0; return lp; };
+  $("next").addEventListener("click", () => { if (!longPress()) show(idx + 1); });
+  $("prev").addEventListener("click", () => { if (!longPress()) show(idx - 1); });
+  $("mid").addEventListener("click", () => { if (!longPress()) setPaused(!holds.has("tap")); });
   $("close").addEventListener("click", close);
   copyBtn.addEventListener("click", e => { e.stopPropagation(); toggleMenu(); });
   shareCopyImg.addEventListener("click", async () => {
@@ -729,7 +741,7 @@ function absolutize(text) {
   document.addEventListener("click", e => {
     if (shareMenu.classList.contains("open") && !e.target.closest("#actions")) toggleMenu(false);
   });
-  stage.addEventListener("pointerdown", () => hold("press", true));
+  stage.addEventListener("pointerdown", () => { pressAt = performance.now(); hold("press", true); });
   for (const ev of ["pointerup", "pointercancel", "pointerleave"]) stage.addEventListener(ev, () => hold("press", false));
   addEventListener("keydown", e => {
     if (!story.classList.contains("open")) return;
