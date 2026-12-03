@@ -11220,7 +11220,6 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip:is([data-rarity=""],[data-ch
 :root[data-theme=light] .nav-tab.nav-wrapped{--lilac:#6a4fd0;--lilac-bg:rgba(122,95,214,.11)}
 html:not(.nfx-off) .nav-tab.nav-wrapped{color:var(--lilac)!important;background:var(--lilac-bg)!important;border-color:transparent!important}
 html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;background:color-mix(in srgb,var(--lilac) 24%,transparent)!important}
-.nav-tab.nav-wrapped[hidden]{display:none!important}
 
 /* First-visit language suggestion bar: fixed bottom-right so it adds zero CLS. */
 .lang-suggest-banner {
