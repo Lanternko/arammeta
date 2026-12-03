@@ -225,3 +225,33 @@ def test_champion_icon_crop_strips_ddragon_rim_and_upscales():
         assert sum(out.getpixel(xy)) > 300, xy  # rim gone: edges are the art, not the frame
     assert wa._DD_ALLOWED_RE.match("16.23.1/img/champion-icon/Yasuo.png")
     assert wa._DD_ICON_RE.match("16.23.1/img/champion-icon/Yasuo.png").groups() == ("16.23.1", "Yasuo")
+
+
+def test_review_card_omits_biscuit_and_poro_snax_consumables():
+    from aram_nn.site.wrapped_cards import _review_card
+
+    g = {
+        "champion_id": "875",
+        "win": True,
+        "seconds": 976,
+        "created_ms": 1791900000000,
+        "kills": 19,
+        "deaths": 9,
+        "assists": 27,
+        "damage": 48361,
+        "rating": 9.1,
+        "items": [3084, 3111, 2052, 2010, 222052, 222010, 220001],
+        "augments": [],
+    }
+    out = _review_card(
+        g,
+        {"name": "賽特", "tags": ["Fighter"]},
+        {"augs": {}},
+        {},
+        item_url=lambda iid: f"/item/{iid}.png",
+        aug_url=lambda icon: f"/aug/{icon}",
+    )
+    assert "/item/3084.png" in out
+    assert "/item/3111.png" in out
+    for skipped in ("2052", "2010", "222052", "222010", "220001"):
+        assert f"/item/{skipped}.png" not in out

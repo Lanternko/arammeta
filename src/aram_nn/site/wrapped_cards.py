@@ -51,7 +51,17 @@ MULTI_WORDS = {2: "雙殺", 3: "三殺", 4: "四殺", 5: "五殺"}
 REVIEW_METRICS = ("kills", "dmg", "assists", "cc", "tank", "heal")
 REVIEW_ROLE_ONLY = {"tank": {"Tank", "Fighter", "Support"}, "heal": {"Support"}}
 METAL_KEYS = {"3170": "Q", "3171": "W", "3172": "E", "3173": "R"}
+REVIEW_SKIP_ITEMS = {"2052", "2010"}  # Poro-Snax (普羅點心) & rune Biscuit
 _CJK = re.compile(r"[\u3400-\u9fff]")
+
+
+def is_review_item(item_id: Any) -> bool:
+    """Return True if *item_id* is a build item shown in the review-card kit."""
+    sid = str(item_id)
+    if sid.startswith("2200"):
+        return False
+    base = sid[-4:] if len(sid) > 4 else sid
+    return base not in REVIEW_SKIP_ITEMS
 
 
 class WrappedNotEnoughGames(LookupError):
@@ -203,7 +213,7 @@ def _review_card(
         + "".join(f'<div><div class="v num">{v}</div><div class="k">{k}</div></div>' for k, v in cells)
         + "</div>"
     )
-    items = [item_url(str(i)) for i in g.get("items") or [] if not str(i).startswith("2200")]
+    items = [item_url(str(i)) for i in g.get("items") or [] if is_review_item(i)]
     augs = [real_augment(names, a) for a in g.get("augments") or []]
     kit = "".join(f'<img src="{html.escape(u, quote=True)}" crossorigin="anonymous">' for u in items if u)
     kit_a = "".join(

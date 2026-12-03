@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from aram_nn.lcu import player_wrapped as pw  # noqa: E402
-from aram_nn.site.wrapped_cards import badge_label  # noqa: E402
+from aram_nn.site.wrapped_cards import badge_label, is_review_item  # noqa: E402
 from champion_roles import ROLE_LABELS  # noqa: E402
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
@@ -267,8 +267,8 @@ def review_card(g: dict | None, meta: dict, names: dict, champ_ref: dict, img: p
     cells = cells[:4]
     stats_html = (f'<div class="rstats" style="grid-template-columns:repeat({len(cells)},auto)">'
                   + "".join(f'<div><div class="v num">{v}</div><div class="k">{k}</div></div>' for k, v in cells) + '</div>')
-    # 2200xx are Mayhem's own consumables (e.g. the 福袋 Poro-snax bag), not build items.
-    items = [item_icon(str(i), ddv, img) for i in g.get("items") or [] if not str(i).startswith("2200")]
+    # 2200xx (Mayhem consumables) and Poro-Snax / rune biscuits are not build items.
+    items = [item_icon(str(i), ddv, img) for i in g.get("items") or [] if is_review_item(i)]
     augs = [real_augment(names, a) for a in g.get("augments") or []]
     kit = "".join(f'<img src="{p.as_uri()}">' for p in items if p)
     kit_a = "".join(f'<img class="a" src="{(ROOT / "docs" / m["icon"]).as_uri()}">' for m in augs if m and m.get("icon"))
