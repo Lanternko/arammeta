@@ -311,7 +311,7 @@ def test_build_wrapped_search_writes_og_and_share_controls(tmp_path, monkeypatch
         'property="og:description"',
         'property="og:url" content="https://arammeta.com/wrapped"',
         'name="twitter:card" content="summary_large_image"',
-        'property="og:image" content="https://arammeta.com/wrapped/og.png"',
+        'property="og:image" content="https://arammeta.com/wrapped/og.png?v=',
         'id="copy-btn"',
         'id="save-btn"',
         'id="share-menu"',
