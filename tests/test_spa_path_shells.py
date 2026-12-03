@@ -628,6 +628,24 @@ class SpaPathShellTests(unittest.TestCase):
         self.assertNotIn('"{css_href}\'>"', source)
         self.assertIn("var h=location.origin+", source)
 
+    def test_first_visit_lang_suggest_banner_is_opt_in_and_zero_cls(self) -> None:
+        js = (SCRIPTS / "templates" / "site.js").read_text(encoding="utf-8")
+        css = (SCRIPTS / "templates" / "site.css").read_text(encoding="utf-8")
+        self.assertIn("const LANG_BANNER_DISMISSED_KEY = 'aram-mayhem-lang-banner-dismissed';", js)
+        self.assertIn("function detectSuggestedLang()", js)
+        self.assertIn("function maybeShowLangSuggestBanner()", js)
+        self.assertIn("let hadSavedLang = false;", js)
+        self.assertIn("hadSavedLang = Boolean(localStorage.getItem(LANG_KEY));", js)
+        # Never auto-redirect based on navigator.language: only suggest via banner.
+        self.assertLess(js.index("let hadSavedLang = false;"), js.index("applyLanguage(currentLang, 'none')"))
+        self.assertIn("View arammeta in English?", js)
+        self.assertIn("切换到简体中文版？", js)
+        self.assertIn(".lang-suggest-banner", css)
+        self.assertIn("position: fixed;", css)
+        self.assertIn("prefers-reduced-motion: reduce", css)
+        from tierlist_render import _retire_player_history_css
+        self.assertIn(".lang-suggest-banner", _retire_player_history_css(css))
+
 
 if __name__ == "__main__":
     unittest.main()
