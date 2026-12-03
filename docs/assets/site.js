@@ -5690,7 +5690,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             }).join('');
             const labels = tabs.map(tab => {
                 const inputId = `${name}-${tab.key}`;
-                return `<label class="detail-tab-label${tab.groupStart ? ' is-group-start' : ''}" id="${inputId}-label" role="tab" for="${inputId}">${escHtml(tab.label)}</label>`;
+                return `<label class="detail-tab-label" id="${inputId}-label" role="tab" for="${inputId}">${escHtml(tab.label)}</label>`;
             }).join('');
             const panels = tabs.map(tab => {
                 const inputId = `${name}-${tab.key}`;
@@ -5769,7 +5769,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             { key: 'compare', label: mainTabLabels.compare, content: compareTabContent },
             { key: 'items', label: mainTabLabels.items, content: itemTabContent },
             { key: 'augments', label: mainTabLabels.augments, content: augmentTabContent },
-            { key: 'pools', label: mainTabLabels.pools, groupStart: true, content: `<div class="champ-pools" data-champ-pools="${escHtml(cid)}"></div>` },
+            { key: 'pools', label: mainTabLabels.pools, content: `<div class="champ-pools" data-champ-pools="${escHtml(cid)}"></div>` },
             { key: 'compfit', label: mainTabLabels.compfit, content: compFitTabContent },
         ].filter(tab => !opts.inline || ['overview', 'compare', 'items', 'augments', 'pools'].includes(tab.key))
             .filter(tab => !opts.embed || EMBED_TABS.includes(tab.key)), 'detail-main-tabs');
