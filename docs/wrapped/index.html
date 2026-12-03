@@ -56,7 +56,7 @@ form.busy button{flex-grow:1;background:transparent;color:var(--brand-hi);cursor
 form.busy button span{animation:btn-breathe 1.4s ease-in-out .45s infinite}
 @keyframes btn-breathe{0%,100%{opacity:1}50%{opacity:.55}}
 form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.note{margin-top:auto;padding-top:24px;font-size:13px;color:var(--mute);opacity:.72;animation:land-rise .55s cubic-bezier(.16,1,.3,1) .26s both}
+.note{margin-top:auto;padding-top:24px;font-size:13px;line-height:1.55;color:var(--mute);opacity:.72;animation:land-rise .55s cubic-bezier(.16,1,.3,1) .26s both}
 .msg{min-height:24px;margin-top:18px;font-size:15px;color:var(--mute)}
 
 /* 故事播放：一張張 9:16 DOM 卡片 */
@@ -116,6 +116,8 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   form{margin-top:32px;padding:6px;gap:6px}
   form input{height:48px;padding:0 6px 0 16px;font-size:17px}
   form button{height:48px;padding:0 18px;font-size:15px}
+  .note{font-size:clamp(11px,3.2vw,13px);display:flex;flex-direction:column;align-items:center;gap:2px}
+  .note .sep{display:none}
   .story{padding:8px 0 12px;gap:10px}
   .stage{height:min(calc(100dvh - 84px),calc(100vw*16/9));max-width:100vw;border-radius:0}
   .bars{right:62px}
@@ -372,7 +374,7 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
     <button type="submit" id="go"><span>查看</span></button>
   </form>
   <p class="msg" id="msg" role="status"></p>
-  <p class="note">僅限台港澳伺服器 · 涵蓋 2026/6 起約 60–80% 對局（非官方完整紀錄）</p>
+  <p class="note"><span>僅限台港澳伺服器</span><span class="sep" aria-hidden="true"> · </span><span>涵蓋 2026/6 起約 60–80% 對局（非官方完整紀錄）</span></p>
 </main>
 
 <div class="story" id="story" role="dialog" aria-modal="true" aria-label="年度回顧">
