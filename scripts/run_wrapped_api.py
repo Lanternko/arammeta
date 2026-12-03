@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import uvicorn  # noqa: E402
 
+from aram_nn.lcu.riot_id_index import RiotIdIndex  # noqa: E402
 from aram_nn.site.wrapped_api import WrappedService, create_wrapped_app  # noqa: E402
 
 
@@ -22,6 +23,10 @@ def main() -> int:
     args = ap.parse_args()
 
     svc = WrappedService(repo_root=ROOT, db_path=args.db)
+    # Every Riot ID ever seen in games.db (old names included); built in the background.
+    # Kept beside games.db (the data drive): it grows to roughly a GB.
+    svc.riot_id_index = RiotIdIndex(svc.db_path.parent / "wrapped_riot_ids.sqlite", svc.db_path)
+    svc.riot_id_index.start()
     svc.load_references()
     app = create_wrapped_app(svc)
     uvicorn.run(app, host=args.host, port=args.port)
