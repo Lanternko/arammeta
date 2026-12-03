@@ -22,6 +22,7 @@ from tierlist_render import (  # noqa: E402
     champion_page_slug,
     champion_detail_base_url,
     payload_content_version,
+    render_adsense_display_unit,
     render_adsense_verification_tag,
     slim_site_payload,
     split_champion_detail_payloads,
@@ -88,6 +89,19 @@ class SpaPathShellTests(unittest.TestCase):
         self.assertIn("ca-pub-8593280194977470", tag)
         self.assertIn("adsbygoogle.js", tag)
         self.assertIn("crossorigin='anonymous'", tag)
+
+    def test_adsense_display_unit_is_production_only_horizontal(self) -> None:
+        self.assertEqual(render_adsense_display_unit(site_url=""), "")
+        self.assertEqual(
+            render_adsense_display_unit(site_url="https://preview.example"),
+            "",
+        )
+        unit = render_adsense_display_unit(site_url="https://arammeta.com/")
+        self.assertIn("ca-pub-8593280194977470", unit)
+        self.assertIn("data-ad-slot='7274412715'", unit)
+        self.assertIn("data-ad-format='horizontal'", unit)
+        self.assertIn("(adsbygoogle = window.adsbygoogle || []).push({});", unit)
+        self.assertIn("site-ad-slot", unit)
 
     def test_site_base_href(self) -> None:
         self.assertEqual(_site_base_href("https://arammeta.com/"), "https://arammeta.com/")

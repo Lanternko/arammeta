@@ -53,6 +53,16 @@ class ChampionEmbedHtmlTests(unittest.TestCase):
         self.assertNotIn("cloudflareinsights", self.html)
         self.assertNotIn("canonical", self.html)
 
+    def test_drops_body_ad_unit_from_embed(self) -> None:
+        shell_with_body_ad = FULL_SHELL.replace(
+            "</main>",
+            "<aside class='site-ad-slot'><ins class='adsbygoogle' data-ad-slot='7274412715'></ins>"
+            "<script>(adsbygoogle = window.adsbygoogle || []).push({});</script></aside></main>",
+        )
+        embed_html = render._champion_embed_html(shell_with_body_ad)
+        self.assertNotIn("7274412715", embed_html)
+        self.assertNotIn("adsbygoogle", embed_html)
+
 
 class WebviewHostUrlTests(unittest.TestCase):
     def test_embed_url_carries_champion_and_tab(self) -> None:

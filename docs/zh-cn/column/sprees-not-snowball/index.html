@@ -141,6 +141,33 @@ li + li { margin-top: 8px; }
   .lede { font-size: 17px; }
 }
 
+.site-ad-slot {
+  margin-top: 44px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+.site-ad-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.site-ad-slot ins {
+  display: block;
+  min-height: 90px;
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .site-ad-slot { margin-top: 32px; padding: 10px 12px 12px; }
+  .site-ad-slot ins { min-height: 60px; }
+}
+
 .art-body h2 { margin: 40px 0 14px; }
 .art-body p { margin: 14px 0; }
 .art-body code { font-size: 0.92em; padding: 1px 5px; border: 1px solid var(--border); border-radius: 5px; }
@@ -215,4 +242,4 @@ li + li { margin-top: 8px; }
 <p><b>奥恩</b>是全场最大爬坡：他的神器升级等于白送队友上千金的装备属性，快局 41% 惨输、拖过 22 分变 57.1%，而且他同时是全场第 4 慢收官（+48s）—— 标准的“拖到后期才赢”。经典模式的大型资料集（8M 场、钻石以上）也把鄂尔标成平手局爬坡最猛的英雄之一，两个完全不同的资料集对到同一只。<b>萨勒芬妮</b>则是最大前期怪：16 分内结束的局她赢将近三分之二（63.4%），拖过 22 分就掉回五五波。而<b>萨科、图奇</b>在这张榜再次出现 —— 连杀农得多、赢得慢、越后期越强，三个讯号指向同一个结论：他们的连杀是“拖出来的”，不是“滚出来的”。</p>
 <h2>一个诚实的但书</h2>
 <p>收官速度的效果量<b>不大</b>：全英雄的胜局中位只在全体中位 ±1 分钟内晃 —— 时长是 10 个人共同决定的，单一英雄的影响天生会被稀释。它也是<b>描述性</b>统计：长局不一定是他“拖”出来的，可能只是势均力敌的局才拖得长。另外，前后期倾向会随版本窗口变：卡萨丁上个窗口读起来近乎平坦，这个窗口是 −3.3pp 的轻微前期倾向 —— 整条轴跨版本很稳（r≈0.86–0.93），但中期尖峰型的个别英雄要小心读。</p>
-<p>资料：arammeta 收集的对局 · queue 2400（Mayhem）· 版本 16.11–16.13 · 951,931 场（收集器边跑边写，两次扫描差 38 场）· 每英雄胜、败局各 ≥500 场 · 收官速度＝胜局中位时长 − 全体胜局中位 17.6 分 · 连杀轴 vs 收官速度 Spearman ρ=−0.03 · 前后期＝WR(≥22 分) − WR(≤16 分)。</p></article><section><h2>其他文章</h2><ul><li><a href='/zh-cn/column/skill-scaling/'>操作系数：谁吃操作，谁专屠低分</a></li><li><a href='/zh-cn/column/scaling-snowball/'>后期 × 滚雪球：英雄定位图</a></li><li><a href='/zh-cn/column/draw-your-sword/'>拔剑吧：谁用最强，怎么出装</a></li><li><a href='/zh-cn/column/how-to-read/'>如何阅读这份 Tier List</a></li></ul><p><a href='/zh-cn/column/'>所有文章</a></p></section><section><h2>接著看数据</h2><ul class='art-links'><li><a href='/zh-cn/'>英雄榜</a></li><li><a href='/zh-cn/augments/'>海克斯胜率</a></li><li><a href='/zh-cn/draft/'>选角分析</a></li><li><a href='/zh-cn/changes/'>版本变动</a></li></ul></section></main><footer class='page-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/zh-cn/'>首页</a><a href='/zh-cn/column/' aria-current='page'>专栏</a><a href='/about/'>关于</a><a href='/zh-cn/feedback/'>回馈与联络</a></nav><p>arammeta 并未获 Riot Games 认可，也不代表 Riot Games 或任何正式参与管理 Riot Games 相关资产者的观点。Riot Games 与其相关资产为 Riot Games, Inc. 的商标或注册商标。</p></div></footer></body></html>
+<p>资料：arammeta 收集的对局 · queue 2400（Mayhem）· 版本 16.11–16.13 · 951,931 场（收集器边跑边写，两次扫描差 38 场）· 每英雄胜、败局各 ≥500 场 · 收官速度＝胜局中位时长 − 全体胜局中位 17.6 分 · 连杀轴 vs 收官速度 Spearman ρ=−0.03 · 前后期＝WR(≥22 分) − WR(≤16 分)。</p></article><section><h2>其他文章</h2><ul><li><a href='/zh-cn/column/skill-scaling/'>操作系数：谁吃操作，谁专屠低分</a></li><li><a href='/zh-cn/column/scaling-snowball/'>后期 × 滚雪球：英雄定位图</a></li><li><a href='/zh-cn/column/draw-your-sword/'>拔剑吧：谁用最强，怎么出装</a></li><li><a href='/zh-cn/column/how-to-read/'>如何阅读这份 Tier List</a></li></ul><p><a href='/zh-cn/column/'>所有文章</a></p></section><section><h2>接著看数据</h2><ul class='art-links'><li><a href='/zh-cn/'>英雄榜</a></li><li><a href='/zh-cn/augments/'>海克斯胜率</a></li><li><a href='/zh-cn/draft/'>选角分析</a></li><li><a href='/zh-cn/changes/'>版本变动</a></li></ul></section><aside class='site-ad-slot' aria-label='Advertisement' data-nosnippet><span class='site-ad-label'>广告</span><ins class='adsbygoogle' style='display:block' data-ad-client='ca-pub-8593280194977470' data-ad-slot='7274412715' data-ad-format='horizontal' data-full-width-responsive='true'></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></aside></main><footer class='page-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/zh-cn/'>首页</a><a href='/zh-cn/column/' aria-current='page'>专栏</a><a href='/about/'>关于</a><a href='/zh-cn/feedback/'>回馈与联络</a></nav><p>arammeta 并未获 Riot Games 认可，也不代表 Riot Games 或任何正式参与管理 Riot Games 相关资产者的观点。Riot Games 与其相关资产为 Riot Games, Inc. 的商标或注册商标。</p></div></footer></body></html>

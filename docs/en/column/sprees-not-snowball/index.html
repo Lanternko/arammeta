@@ -141,6 +141,33 @@ li + li { margin-top: 8px; }
   .lede { font-size: 17px; }
 }
 
+.site-ad-slot {
+  margin-top: 44px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+.site-ad-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.site-ad-slot ins {
+  display: block;
+  min-height: 90px;
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .site-ad-slot { margin-top: 32px; padding: 10px 12px 12px; }
+  .site-ad-slot ins { min-height: 60px; }
+}
+
 .art-body h2 { margin: 40px 0 14px; }
 .art-body p { margin: 14px 0; }
 .art-body code { font-size: 0.92em; padding: 1px 5px; border: 1px solid var(--border); border-radius: 5px; }
@@ -215,4 +242,4 @@ li + li { margin-top: 8px; }
 <p><b>Ornn</b> is the biggest climber in the game: his Masterwork upgrades hand teammates a thousand gold of free item stats, so he loses short games hard (41%) and wins long ones (57.1%) — and he is also the 4th-slowest closer (+48s). A classic "wins by dragging it out" profile. The big Summoner's Rift dataset (8M games, Diamond+) also flags Ornn as one of the strongest even-state climbers — two completely different datasets landing on the same champion. <b>Seraphine</b> is the biggest early-game monster: she wins nearly two thirds (63.4%) of games that end by 16 minutes, then falls back to a coin flip past 22. And <b>Shaco and Twitch</b> reappear here — big sprees, slow wins, stronger the later it gets. Three signals, one conclusion: their sprees are farmed in long games, not rolled into fast ones.</p>
 <h2>One honest caveat</h2>
 <p>The win-tempo effect is <b>small</b>: every champion's median win sits within about ±1 minute of the global median — game length is decided by ten players, so any one champion's influence is diluted by construction. It is also <b>descriptive</b>: a long game is not necessarily one he dragged out; even matchups simply run longer. And the early/late tilt shifts with the patch window: Kassadin read as nearly flat in the previous window and −3.3pp mildly early in this one — the axis is very stable across patches overall (r≈0.86–0.93), but read individual mid-game-spike champions with care.</p>
-<p>Data: matches collected by arammeta · queue 2400 (Mayhem) · patches 16.11–16.13 · 951,931 games (collector writes while we scan; the two passes differ by 38 games) · ≥500 wins and ≥500 losses per champion · win tempo = median win duration − global median win 17.6 min · spree axis vs win tempo Spearman rho = −0.03 · early/late = WR(≥22 min) − WR(≤16 min).</p></article><section><h2>More articles</h2><ul><li><a href='/en/column/skill-scaling/'>Skill-scaling: who rewards skill, who farms low elo</a></li><li><a href='/en/column/scaling-snowball/'>Late game × snowball: a champion map</a></li><li><a href='/en/column/draw-your-sword/'>Draw Your Sword: who abuses it, and how to build</a></li><li><a href='/en/column/how-to-read/'>How to read this tier list</a></li></ul><p><a href='/en/column/'>All articles</a></p></section><section><h2>Check the live data</h2><ul class='art-links'><li><a href='/en/'>Champion tier list</a></li><li><a href='/en/augments/'>Augment win rates</a></li><li><a href='/en/draft/'>Draft analysis</a></li><li><a href='/en/changes/'>Patch changes</a></li></ul></section></main><footer class='page-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/en/'>Home</a><a href='/en/column/' aria-current='page'>Articles</a><a href='/about/'>About</a><a href='/en/feedback/'>Feedback</a></nav><p>arammeta isn&#x27;t endorsed by Riot Games and doesn&#x27;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></div></footer></body></html>
+<p>Data: matches collected by arammeta · queue 2400 (Mayhem) · patches 16.11–16.13 · 951,931 games (collector writes while we scan; the two passes differ by 38 games) · ≥500 wins and ≥500 losses per champion · win tempo = median win duration − global median win 17.6 min · spree axis vs win tempo Spearman rho = −0.03 · early/late = WR(≥22 min) − WR(≤16 min).</p></article><section><h2>More articles</h2><ul><li><a href='/en/column/skill-scaling/'>Skill-scaling: who rewards skill, who farms low elo</a></li><li><a href='/en/column/scaling-snowball/'>Late game × snowball: a champion map</a></li><li><a href='/en/column/draw-your-sword/'>Draw Your Sword: who abuses it, and how to build</a></li><li><a href='/en/column/how-to-read/'>How to read this tier list</a></li></ul><p><a href='/en/column/'>All articles</a></p></section><section><h2>Check the live data</h2><ul class='art-links'><li><a href='/en/'>Champion tier list</a></li><li><a href='/en/augments/'>Augment win rates</a></li><li><a href='/en/draft/'>Draft analysis</a></li><li><a href='/en/changes/'>Patch changes</a></li></ul></section><aside class='site-ad-slot' aria-label='Advertisement' data-nosnippet><span class='site-ad-label'>Advertisement</span><ins class='adsbygoogle' style='display:block' data-ad-client='ca-pub-8593280194977470' data-ad-slot='7274412715' data-ad-format='horizontal' data-full-width-responsive='true'></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></aside></main><footer class='page-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/en/'>Home</a><a href='/en/column/' aria-current='page'>Articles</a><a href='/about/'>About</a><a href='/en/feedback/'>Feedback</a></nav><p>arammeta isn&#x27;t endorsed by Riot Games and doesn&#x27;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></div></footer></body></html>

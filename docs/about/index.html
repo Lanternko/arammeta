@@ -140,6 +140,33 @@ li + li { margin-top: 8px; }
   h1 { font-size: 31px; }
   .lede { font-size: 17px; }
 }
+
+.site-ad-slot {
+  margin-top: 44px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+.site-ad-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.site-ad-slot ins {
+  display: block;
+  min-height: 90px;
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .site-ad-slot { margin-top: 32px; padding: 10px 12px 12px; }
+  .site-ad-slot ins { min-height: 60px; }
+}
 </style></head><body class=''><header class='topbar'><div class='topbar-inner'><a class='brand' href='/' aria-label='arammeta 首頁'>aram<span>meta</span></a><nav class='topnav' aria-label='站務導覽'><a href='/'>首頁</a><a href='/column/'>專欄</a><a href='/about/' aria-current='page'>關於</a><a href='/privacy/'>隱私權</a><a href='/feedback/'>回饋與聯絡</a></nav></div></header><main><p class='eyebrow'>About</p><h1>關於 arammeta</h1><p class='lede'>ARAM Mayhem 的獨立資料工具、統計方法與開源資訊。</p><p class='updated'>最後更新：2026-12-04</p>
 <section id="desktop-download"><h2>Windows 桌面推薦工具</h2>
 <p><a href="https://github.com/Lanternko/ARAM-Mayhem-Database/releases/latest/download/ARAMRecommender.exe">下載最新 ARAMRecommender.exe</a> · <a href="https://github.com/Lanternko/ARAM-Mayhem-Database/releases/latest/download/ARAMRecommender-windows.zip">下載 ZIP</a> · <a href="https://github.com/Lanternko/ARAM-Mayhem-Database/releases/latest">版本與 SHA-256</a></p>
@@ -161,4 +188,4 @@ li + li { margin-top: 8px; }
 <p>收集器、資料整理流程、統計方法與網站程式碼都公開於 GitHub；你可以檢查方法、貢獻去識別化對局資料，或回報資料與介面問題。</p>
 <p><a class="action" href="https://github.com/Lanternko/ARAM-Mayhem-Database" target="_blank" rel="noopener">查看 GitHub 專案與收集說明</a></p></section>
 <div class="notice"><p>這是一個獨立社群專案，不是 Riot Games 官方網站，也未獲 Riot Games 贊助。</p></div>
-</main><footer class='page-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/'>首頁</a><a href='/column/'>專欄</a><a href='/about/' aria-current='page'>關於</a><a href='/privacy/'>隱私權</a><a href='/feedback/'>回饋與聯絡</a></nav><p>arammeta 並未獲 Riot Games 認可，也不代表 Riot Games 或任何正式參與管理 Riot Games 相關資產者的觀點。Riot Games 與其相關資產為 Riot Games, Inc. 的商標或註冊商標。</p></div></footer></body></html>
+<aside class='site-ad-slot' aria-label='Advertisement' data-nosnippet><span class='site-ad-label'>廣告</span><ins class='adsbygoogle' style='display:block' data-ad-client='ca-pub-8593280194977470' data-ad-slot='7274412715' data-ad-format='horizontal' data-full-width-responsive='true'></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></aside></main><footer class='page-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/'>首頁</a><a href='/column/'>專欄</a><a href='/about/' aria-current='page'>關於</a><a href='/privacy/'>隱私權</a><a href='/feedback/'>回饋與聯絡</a></nav><p>arammeta 並未獲 Riot Games 認可，也不代表 Riot Games 或任何正式參與管理 Riot Games 相關資產者的觀點。Riot Games 與其相關資產為 Riot Games, Inc. 的商標或註冊商標。</p></div></footer></body></html>
