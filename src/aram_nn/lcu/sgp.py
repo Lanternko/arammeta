@@ -39,12 +39,6 @@ import httpx
 DEFAULT_SGP_HOST = "https://apse1-red.pp.sgp.pvp.net"
 DEFAULT_PLATFORM_PREFIX = "TW2"
 
-# v5 reports these, LCU's legacy games/{id} never did.  Dropped so a game's
-# stored payload does not depend on which source captured it: during a mixed
-# LCU/SGP fleet, rows without them would read as 0 under ``.get(key, 0)`` and
-# bias any per-champion average toward SGP-captured games.  Revisit once every
-# producer reads from SGP.
-_LCU_ABSENT_STATS = frozenset({"totalHealsOnTeammates", "totalDamageShieldedOnTeammates"})
 
 # Refresh the access token this long before its JWT ``exp``.
 _TOKEN_REFRESH_MARGIN_SEC = 300.0
@@ -245,7 +239,7 @@ def sgp_game_to_lcu_detail(game: dict) -> dict:
         stats = {
             key: value
             for key, value in p.items()
-            if not isinstance(value, (dict, list)) and key not in _LCU_ABSENT_STATS
+            if not isinstance(value, (dict, list))
         }
         stats.update(_perk_fields(p.get("perks")))
         participants.append(
@@ -256,6 +250,9 @@ def sgp_game_to_lcu_detail(game: dict) -> dict:
                 "spell1Id": p.get("spell1Id"),
                 "spell2Id": p.get("spell2Id"),
                 "stats": stats,
+                # v5-only.  The poller keeps the whitelisted keys; LCU-captured
+                # rows simply lack them (absent = not captured, never zero).
+                "challenges": p.get("challenges") if isinstance(p.get("challenges"), dict) else {},
                 "timeline": {"lane": p.get("lane"), "role": p.get("role")},
             }
         )
