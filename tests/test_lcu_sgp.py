@@ -67,7 +67,9 @@ def _v5_participant(index: int, *, map_lane: str = "NONE") -> dict:
                 },
             ],
         },
-        "challenges": {"effectiveHealAndShielding": 1234.5, "kda": 3.0},
+        "enemyMissingPings": 3,
+        "basicPings": 0,
+        "challenges": {"effectiveHealAndShielding": 1234.5, "kda": 3.0, "saveAllyFromDeath": 2, "snowballsHit": 0},
         "missions": {"x": 1},
     }
 
@@ -113,6 +115,11 @@ def test_converted_game_parses_like_lcu_detail() -> None:
     assert first["stats"]["total_damage_shielded_on_teammates"] == 700
     assert first["stats"]["effective_heal_and_shielding"] == 1234
     assert "kda" not in first["stats"]
+    # SGP-only extras are sparse: stored when non-zero, omitted when zero.
+    assert first["stats"]["save_ally_from_death"] == 2
+    assert first["stats"]["enemy_missing_pings"] == 3
+    assert "snowballs_hit" not in first["stats"]
+    assert "basic_pings" not in first["stats"]
     private = record["participants_private"][0]
     assert private["puuid"] == "puuid-0"
     assert private["riotId"] == "name0#TW2"
