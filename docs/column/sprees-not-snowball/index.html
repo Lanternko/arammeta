@@ -141,6 +141,33 @@ li + li { margin-top: 8px; }
   .lede { font-size: 17px; }
 }
 
+.site-ad-slot {
+  margin-top: 44px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+.site-ad-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.site-ad-slot ins {
+  display: block;
+  min-height: 90px;
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .site-ad-slot { margin-top: 32px; padding: 10px 12px 12px; }
+  .site-ad-slot ins { min-height: 60px; }
+}
+
 .art-body h2 { margin: 40px 0 14px; }
 .art-body p { margin: 14px 0; }
 .art-body code { font-size: 0.92em; padding: 1px 5px; border: 1px solid var(--border); border-radius: 5px; }
@@ -215,4 +242,4 @@ li + li { margin-top: 8px; }
 <p><b>鄂爾</b>是全場最大爬坡：他的神器升級等於白送隊友上千金的裝備屬性，快局 41% 慘輸、拖過 22 分變 57.1%，而且他同時是全場第 4 慢收官（+48s）—— 標準的「拖到後期才贏」。經典模式的大型資料集（8M 場、鑽石以上）也把鄂爾標成平手局爬坡最猛的英雄之一，兩個完全不同的資料集對到同一隻。<b>瑟菈紛</b>則是最大前期怪：16 分內結束的局她贏將近三分之二（63.4%），拖過 22 分就掉回五五波。而<b>薩科、圖奇</b>在這張榜再次出現 —— 連殺農得多、贏得慢、越後期越強，三個訊號指向同一個結論：他們的連殺是「拖出來的」，不是「滾出來的」。</p>
 <h2>一個誠實的但書</h2>
 <p>收官速度的效果量<b>不大</b>：全英雄的勝局中位只在全體中位 ±1 分鐘內晃 —— 時長是 10 個人共同決定的，單一英雄的影響天生會被稀釋。它也是<b>描述性</b>統計：長局不一定是他「拖」出來的，可能只是勢均力敵的局才拖得長。另外，前後期傾向會隨版本窗口變：卡薩丁上個窗口讀起來近乎平坦，這個窗口是 −3.3pp 的輕微前期傾向 —— 整條軸跨版本很穩（r≈0.86–0.93），但中期尖峰型的個別英雄要小心讀。</p>
-<p>資料：arammeta 收集的對局 · queue 2400（Mayhem）· 版本 16.11–16.13 · 951,931 場（收集器邊跑邊寫，兩次掃描差 38 場）· 每英雄勝、敗局各 ≥500 場 · 收官速度＝勝局中位時長 − 全體勝局中位 17.6 分 · 連殺軸 vs 收官速度 Spearman ρ=−0.03 · 前後期＝WR(≥22 分) − WR(≤16 分)。</p></article><section><h2>其他文章</h2><ul><li><a href='/column/skill-scaling/'>操作係數：誰吃操作，誰專屠低分</a></li><li><a href='/column/scaling-snowball/'>後期 × 滾雪球：英雄定位圖</a></li><li><a href='/column/draw-your-sword/'>拔劍吧：誰用最強，怎麼出裝</a></li><li><a href='/column/how-to-read/'>如何閱讀這份 Tier List</a></li></ul><p><a href='/column/'>所有文章</a></p></section><section><h2>接著看數據</h2><ul class='art-links'><li><a href='/'>英雄榜</a></li><li><a href='/augments/'>增幅勝率</a></li><li><a href='/draft/'>選角分析</a></li><li><a href='/changes/'>版本變動</a></li></ul></section></main><footer class='page-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/'>首頁</a><a href='/column/' aria-current='page'>專欄</a><a href='/about/'>關於</a><a href='/feedback/'>回饋與聯絡</a></nav><p>arammeta 並未獲 Riot Games 認可，也不代表 Riot Games 或任何正式參與管理 Riot Games 相關資產者的觀點。Riot Games 與其相關資產為 Riot Games, Inc. 的商標或註冊商標。</p></div></footer></body></html>
+<p>資料：arammeta 收集的對局 · queue 2400（Mayhem）· 版本 16.11–16.13 · 951,931 場（收集器邊跑邊寫，兩次掃描差 38 場）· 每英雄勝、敗局各 ≥500 場 · 收官速度＝勝局中位時長 − 全體勝局中位 17.6 分 · 連殺軸 vs 收官速度 Spearman ρ=−0.03 · 前後期＝WR(≥22 分) − WR(≤16 分)。</p></article><section><h2>其他文章</h2><ul><li><a href='/column/skill-scaling/'>操作係數：誰吃操作，誰專屠低分</a></li><li><a href='/column/scaling-snowball/'>後期 × 滾雪球：英雄定位圖</a></li><li><a href='/column/draw-your-sword/'>拔劍吧：誰用最強，怎麼出裝</a></li><li><a href='/column/how-to-read/'>如何閱讀這份 Tier List</a></li></ul><p><a href='/column/'>所有文章</a></p></section><section><h2>接著看數據</h2><ul class='art-links'><li><a href='/'>英雄榜</a></li><li><a href='/augments/'>增幅勝率</a></li><li><a href='/draft/'>選角分析</a></li><li><a href='/changes/'>版本變動</a></li></ul></section><aside class='site-ad-slot' aria-label='Advertisement' data-nosnippet><span class='site-ad-label'>廣告</span><ins class='adsbygoogle' style='display:block' data-ad-client='ca-pub-8593280194977470' data-ad-slot='7274412715' data-ad-format='horizontal' data-full-width-responsive='true'></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></aside></main><footer class='page-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/'>首頁</a><a href='/column/' aria-current='page'>專欄</a><a href='/about/'>關於</a><a href='/feedback/'>回饋與聯絡</a></nav><p>arammeta 並未獲 Riot Games 認可，也不代表 Riot Games 或任何正式參與管理 Riot Games 相關資產者的觀點。Riot Games 與其相關資產為 Riot Games, Inc. 的商標或註冊商標。</p></div></footer></body></html>

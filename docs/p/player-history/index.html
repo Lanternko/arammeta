@@ -3913,6 +3913,38 @@
         color: inherit;
     }
     .route-intro details p { margin: 10px 0 0; text-align: left; }
+    .site-ad-slot {
+        width: 100%;
+        max-width: 980px;
+        margin: 28px auto 0;
+        padding: 12px 16px 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        box-sizing: border-box;
+    }
+    .site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+    .site-ad-label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 11px;
+        line-height: 1.2;
+        letter-spacing: 0.04em;
+        color: var(--text-muted, #8d96a0);
+        text-align: center;
+    }
+    .site-ad-slot ins {
+        display: block;
+        min-height: 90px;
+        overflow: hidden;
+    }
+    @media (max-width: 640px) {
+        .site-ad-slot {
+            margin-top: 20px;
+            padding: 10px 12px 12px;
+        }
+        .site-ad-slot ins { min-height: 60px; }
+    }
     .footer .cutoffs {
         font-variant-numeric: tabular-nums;
         letter-spacing: 0.02em;
