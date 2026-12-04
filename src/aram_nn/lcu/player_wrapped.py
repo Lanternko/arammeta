@@ -1160,15 +1160,17 @@ def pick_fallback_badge(stats: "WrappedStats", champs: dict[str, dict], *, prior
                 "text": "獨來獨往，靠自己打完這一年"}
 
     known = [c for c in (stats.champions or []) if c["champion_id"] in champs]
-    pool = [c for c in known if c["games"] >= 3] or known
+    pool = known[:3]
     if not pool:
         return None
+    max_g = max(c["games"] for c in pool) or 1
 
-    def _shrunk_wr(c: dict) -> tuple[float, int]:
+    def _score(c: dict) -> tuple[float, int]:
         pop = (champs[c["champion_id"]].get("rawWr") or 0.5)
-        return ((c["wins"] + prior * pop) / (c["games"] + prior), c["games"])
+        shrunk_wr = (c["wins"] + prior * pop) / (c["games"] + prior)
+        return (shrunk_wr + 0.08 * (c["games"] / max_g), c["games"])
 
-    best = max(pool, key=_shrunk_wr)
+    best = max(pool, key=_score)
     cname = champs[best["champion_id"]]["name"]
     return {"title": f"{cname}大師", "metric": "best_champ", "percentile": 0.0, "tier": 4,
             "text": f"你的{cname}是今年最拿手的招牌英雄"}

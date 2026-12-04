@@ -447,12 +447,8 @@ def build_wrapped_payload(
         f'<div class="dw num"><small>勝率 </small>{_pct(d["win_rate"])}<small>%</small></div></div>'
         for i, d in enumerate(stats.duos[:3], 1)
     )
-    blocks.append(
-        (
-            "最常一起玩的隊友",
-            duo_rows or '<div class="solo">你是獨行玩家</div><div class="c">誰懂單排的快樂？</div>',
-        )
-    )
+    if duo_rows:
+        blocks.append(("最常一起玩的隊友", duo_rows))
     p1_plain = "".join(f'<div class="p1"><div class="k">{k}</div>{v}</div>' for k, v in blocks)
     more = f'<div class="more">比 <b>{_rank_pct(percentile)}%</b> 的人還多</div>' if percentile is not None else ""
 
