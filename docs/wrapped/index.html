@@ -676,9 +676,8 @@ function absolutize(text) {
     const safe = (p.name || "wrapped").replace(/[\\/:*?"<>|]+/g, "_");
     return `${safe}_${i + 1}_${cid}.png`;
   }
-  function shareText(p) {
-    const line = p.hero ? `我的大亂鬥本命英雄是${p.hero}，你的呢？` : "我的大亂鬥年度回顧出爐了，你的呢？";
-    return `${line}\n${SITE}`;
+  function shareText() {
+    return SITE;
   }
   async function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
