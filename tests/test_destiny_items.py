@@ -125,24 +125,43 @@ class DestinyItemSelectionTests(unittest.TestCase):
         )
         self.assertNotIn(1, self._recs(players))
 
-    def test_qualifying_items_rank_by_synergy_lcb_not_by_gate(self) -> None:
-        # Item 1 has the larger gate (+13pp) but wins just as much without 3081
-        # (+5pp), so its synergy is only +8pp; item 2's gate is +7pp yet it is
-        # -10pp without 3081, so its synergy is +17pp and it must rank first.
+    def test_qualifying_items_rank_by_gate_lcb_not_negative_base_synergy(self) -> None:
+        # Item 1 has the larger gate (+13pp) and wins well without 3081 (+5pp);
+        # item 2's gate is only +7pp yet it is -10pp without 3081 (the Serpent's
+        # Fang / Xerath IE shape).  Ranking by gate LCB must pick item 1 rather
+        # than rewarding item 2 for having a terrible non-3081 baseline.
         players = (
             _both(1, (1,), 300, 186, 300, 150)
             + _both(1, (2,), 300, 174, 300, 120)
             + _both(1, (3,), 300, 120, 300, 150)
         )
         rec = self._recs(players)[1]
-        self.assertEqual(rec["item_id"], 2)
-        self.assertAlmostEqual(rec["lift"], 0.07, places=6)
-        self.assertAlmostEqual(rec["synergy"], 0.17, places=6)
+        self.assertEqual(rec["item_id"], 1)
+        self.assertAlmostEqual(rec["lift"], 0.13, places=6)
+        self.assertAlmostEqual(rec["synergy"], 0.08, places=6)
         self.assertNotIn(3, {rec["item_id"], rec.get("alt", {}).get("item_id")})
         if "alt" in rec:
-            self.assertEqual(rec["alt"]["item_id"], 1)
-            self.assertGreater(rec["alt"]["lift"], rec["lift"])
-            self.assertLessEqual(rec["alt"]["synergy_lcb"], rec["synergy_lcb"])
+            self.assertEqual(rec["alt"]["item_id"], 2)
+            self.assertLessEqual(rec["alt"]["lcb"], rec["lcb"])
+            self.assertGreaterEqual(rec["alt"]["lift"], rec["lcb"])
+
+    def test_min_pick_share_filters_niche_high_lift_items(self) -> None:
+        # Champion 1: item 1 has 150 / 3150 (~4.76%) 3081 pick share — clears
+        # the 150-game floor but misses the 5% relative pick floor, so item 2
+        # (core build) wins instead of the niche high-lift fluke.
+        # Champion 2: item 1 has 150 / 3000 (exactly 5.0%) — clears the floor.
+        players = (
+            _both(1, (1,), 150, 135, 60, 20)
+            + _both(1, (2,), 1500, 900, 600, 300)
+            + _both(1, (3,), 1500, 600, 600, 300)
+            + _both(2, (1,), 150, 135, 60, 20)
+            + _both(2, (2,), 1425, 855, 600, 300)
+            + _both(2, (3,), 1425, 570, 600, 300)
+        )
+        _write_games(self.db_path, players)
+        recs = tier_list.compute_champ_destiny_items(self.db_path, 2400, "16.21", {1, 2, 3})
+        self.assertEqual(recs[1]["item_id"], 2)
+        self.assertEqual(recs[2]["item_id"], 1)
 
     def test_min_side_games_and_positive_gate_lcb_are_required(self) -> None:
         # Champion 1: item 1 is one game short on the "without 3081" side (59).
@@ -216,13 +235,13 @@ class DestinyItemSelectionTests(unittest.TestCase):
         self.assertNotIn("alt", rec)
 
     def test_alt_boundary_is_inclusive(self) -> None:
-        # Pin the per-item statistics so the runner-up's synergy lands exactly on
-        # (or one ulp under) the winner's synergy lower bound.  Items are told
-        # apart by how many 3081 games they have (10 / 20).
+        # Pin the per-item statistics so the runner-up's lift lands exactly on
+        # (or one ulp under) the winner's gate lower bound (lcb).  Items are
+        # told apart by how many 3081 games they have (10 / 20).
         players = []
         for item, n in ((1, 10), (2, 20)):
             players += _both(1, (item,), n, n // 2, 10, 5)
-        # winner: synergy .25, half .125 -> synergy_lcb exactly .125
+        # winner: gate .5, half .125 -> lcb exactly .375
         for second_gate, expect_alt in ((0.375, True), (0.375 - 2 ** -20, False)):
             stats = {
                 10: {2: (0.5, 0.125), 0: (0.25, 0.0)},
@@ -237,11 +256,11 @@ class DestinyItemSelectionTests(unittest.TestCase):
                 with mock.patch.object(engine, "_mh_stratified_diff", fake):
                     rec = self._recs(players, min_side_games=1)[1]
                 self.assertEqual(rec["item_id"], 1)
-                self.assertEqual(rec["synergy_lcb"], 0.125)
+                self.assertEqual(rec["lcb"], 0.375)
                 self.assertEqual("alt" in rec, expect_alt)
                 if expect_alt:
                     self.assertEqual(rec["alt"]["item_id"], 2)
-                    self.assertEqual(rec["alt"]["synergy"], 0.125)
+                    self.assertEqual(rec["alt"]["lift"], 0.375)
 
     def test_stratifying_by_item_count_removes_simpson_reversal(self) -> None:
         # Among 3081 holders item 1 is held mostly by full-build players (k=2,

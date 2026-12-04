@@ -638,7 +638,8 @@ def main(
         f"[tierlist] {len(destiny_items)} champions have a 命定武器 item recommendation "
         f"({len(destiny_legendary_ids)} legendary items considered, "
         f"n >= {DESTINY_MIN_DESTINY_GAMES} with / {DESTINY_MIN_SIDE_GAMES} without 3081, "
-        f"item-count-stratified WR gain with 3081 LCB > 0, ranked by synergy LCB; "
+        f"pick >= {DESTINY_MIN_PICK_SHARE:.0%} of 3081 games, "
+        f"item-count-stratified WR gain with 3081 LCB > 0, ranked by gate LCB; "
         f"{destiny_alt_n} with a second item; "
         f"{destiny_prev_n} carried over from {destiny_prev_prefix or 'n/a'})"
     )
