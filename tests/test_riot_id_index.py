@@ -67,3 +67,35 @@ def test_service_uses_index_even_with_stale_parquet(tmp_path: Path) -> None:
     assert svc._resolve_sync("Late#tw2").puuid == "p1"
     with pytest.raises(pw.PlayerNotFound):
         svc._resolve_sync("Missing#tw2")
+
+
+def test_offline_shards_match_inline_backfill(tmp_path: Path) -> None:
+    db = tmp_path / "games.db"
+    _games_db(db, [
+        [{"puuid": "p1", "riotId": "Old#1"}],
+        [{"puuid": "p2", "riotId": "Two#2"}],
+        [{"puuid": "p1", "riotId": "Mid#1"}],
+        [{"puuid": "p3", "riotId": "Three#3"}],
+        [{"puuid": "p1", "riotId": "New#1"}],
+    ])
+    idx = RiotIdIndex(tmp_path / "ids.sqlite", db, chunk_rows=1)
+    games = pw.connect_readonly(db)
+    try:
+        idx.step(games)  # rowid 5 only: lo stops at 4
+    finally:
+        games.close()
+    assert not idx.backfill_done()
+    shards = [tmp_path / "s0.sqlite", tmp_path / "s1.sqlite"]
+    RiotIdIndex.build_shard(db, shards[0], 2, 4, chunk_rows=1)
+    RiotIdIndex.build_shard(db, shards[1], 0, 2, chunk_rows=1)
+    idx.merge_shards(shards, 4)
+    assert idx.backfill_done()
+    for name in ("Old#1", "Mid#1", "New#1"):
+        assert idx.lookup(name).riot_id == "New#1"
+    assert idx.lookup("Two#2").puuid == "p2" and idx.lookup("Three#3").puuid == "p3"
+    # the service thread's stale cursor never pulls lo back up
+    con = idx._connect()
+    idx._set_meta(con, "lo", 3)
+    con.commit()
+    con.close()
+    assert idx.backfill_done()
