@@ -117,6 +117,15 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   background:rgba(11,11,16,.9);border:1px solid rgba(255,255,255,.22);color:var(--ink);font:600 14px/1.3 "Noto Sans TC",sans-serif;
   pointer-events:none;opacity:0;transition:opacity .25s var(--ease),transform .25s var(--ease)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.save-sheet{position:fixed;inset:0;z-index:15;background:rgba(6,5,10,.95);display:flex;align-items:center;justify-content:center;padding:16px}
+.save-sheet[hidden]{display:none}
+.save-sheet-box{width:min(420px,100%);max-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:12px}
+#sheetTip{margin:0;color:var(--ink);font-size:14px;line-height:1.55;text-align:center}
+#sheetImg{max-height:calc(100dvh - 156px);max-width:100%;width:auto;aspect-ratio:9/16;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.save-sheet-row{width:100%;display:flex;gap:10px}
+.save-sheet-row button{flex:1;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:transparent;color:var(--ink);font:700 15px/1 "Noto Sans TC",sans-serif;cursor:pointer}
+.save-sheet-row button.primary{border:0;background:var(--brand);color:#140a20;font-weight:900}
+.save-sheet-row button[hidden]{display:none}
 #export-host{position:fixed;left:-99999px;top:0;width:1080px;height:1920px;overflow:hidden;pointer-events:none;z-index:-1}
 @media (max-width:560px){
   h1{font-size:8.2vw}
@@ -415,6 +424,16 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <button class="close" id="close" aria-label="關閉">×</button>
 </div>
+<div class="save-sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="儲存圖片">
+  <div class="save-sheet-box">
+    <p id="sheetTip"></p>
+    <img id="sheetImg" alt="年度回顧卡片">
+    <div class="save-sheet-row">
+      <button type="button" class="primary" id="sheetShare">分享或存到照片</button>
+      <button type="button" id="sheetClose">關閉</button>
+    </div>
+  </div>
+</div>
 <div id="export-host" aria-hidden="true"></div>
 
 <script>
@@ -705,6 +724,43 @@ function absolutize(text) {
       exportHost.replaceChildren();
     }
   }
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const MOBILE = touch && navigator.maxTouchPoints > 0;
+  const INAPP = /Line\/|FBAN|FBAV|FB_IAB|Instagram|Barcelona|Discord|MicroMessenger|KAKAOTALK|; wv\)/i.test(navigator.userAgent);
+  const CAN_SHARE = !!navigator.canShare && (() => { try { return navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] }); } catch { return false; } })();
+  const SHARE_FIRST = IOS && CAN_SHARE && !INAPP;
+  const sheetEl = $("sheet"), sheetImg = $("sheetImg"), sheetTip = $("sheetTip"), sheetShare = $("sheetShare"), sheetClose = $("sheetClose");
+  let sheetFile = null;
+
+  function fileToDataUrl(file) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+  async function openSheet(file, tip) {
+    sheetFile = file;
+    sheetImg.src = await fileToDataUrl(file);
+    sheetTip.textContent = tip + (INAPP ? "（在 Threads、LINE、IG 裡開的網頁常常存不了，也可以從右上角選「用瀏覽器開啟」。）" : "");
+    sheetShare.hidden = !CAN_SHARE;
+    sheetEl.hidden = false;
+    hold("sheet", true);
+  }
+  function closeSheet() {
+    sheetEl.hidden = true;
+    sheetImg.removeAttribute("src");
+    sheetFile = null;
+    hold("sheet", false);
+  }
+  sheetClose.addEventListener("click", closeSheet);
+  sheetEl.addEventListener("click", e => { if (e.target === sheetEl) closeSheet(); });
+  sheetShare.addEventListener("click", async () => {
+    if (!sheetFile) return;
+    try { await navigator.share({ files: [sheetFile] }); } catch {}
+  });
+
   function downloadFile(file) {
     const url = URL.createObjectURL(file);
     const a = document.createElement("a");
@@ -829,16 +885,25 @@ function absolutize(text) {
   copyBtn.addEventListener("click", e => { e.stopPropagation(); toggleMenu(); });
   shareCopyImg.addEventListener("click", async () => {
     toggleMenu(false);
-    if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === "undefined") {
-      toast("此瀏覽器不支援複製圖片，請點下載"); return;
-    }
     hold("busy", true); toast("正在產生圖片…", 5000);
+    let ok = false;
     try {
-      const file = await renderCardFile(idx);
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]);
-      toast("已複製圖片");
+      if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== "undefined") {
+        // 把 Promise 直接交給 ClipboardItem，Safari 才不會因 await 失去手勢授權
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": renderCardFile(idx) })]);
+        ok = true;
+        toast("已複製圖片");
+      }
+    } catch {}
+    try {
+      if (MOBILE && !(ok && IOS)) {
+        const file = await renderCardFile(idx);
+        await openSheet(file, ok ? "已複製。貼不上的話，長按圖片，選「複製圖片」。" : "長按圖片，選「複製圖片」。");
+      } else if (!ok) {
+        toast("此瀏覽器不支援複製圖片，請點下載");
+      }
     } catch {
-      toast("此瀏覽器不支援複製圖片，請點下載");
+      toast("產生圖片失敗，請稍後再試");
     } finally { hold("busy", false); }
   });
   shareCopyLink.addEventListener("click", async () => {
@@ -867,10 +932,20 @@ function absolutize(text) {
     hold("busy", true); toast("正在產生圖片…", 5000);
     try {
       const file = await renderCardFile(idx);
-      const shared = await tryShareFiles([file]);
-      if (shared) return;
-      downloadFile(file);
-      toast("已存這張到下載資料夾");
+      if (SHARE_FIRST) {
+        toast("選「儲存影像」就會存進照片");
+        const shared = await tryShareFiles([file]);
+        if (shared) return;
+        await openSheet(file, "長按圖片，選「加入照片」或「儲存影像」，或點下方「分享或存到照片」。");
+        return;
+      }
+      if (!MOBILE) {
+        downloadFile(file);
+        toast("已存這張到下載資料夾");
+        return;
+      }
+      if (!INAPP) downloadFile(file);
+      await openSheet(file, INAPP ? "長按圖片，選「加入照片」或「儲存圖片」。" : "沒有存進相簿的話，長按圖片，選「下載圖片」或「加入照片」。");
     } catch {
       toast("產生圖片失敗，請稍後再試");
     } finally { hold("busy", false); }
@@ -881,6 +956,10 @@ function absolutize(text) {
   stage.addEventListener("pointerdown", () => { pressAt = performance.now(); hold("press", true); });
   for (const ev of ["pointerup", "pointercancel", "pointerleave"]) stage.addEventListener(ev, () => hold("press", false));
   addEventListener("keydown", e => {
+    if (!sheetEl.hidden) {
+      if (e.key === "Escape") closeSheet();
+      return;
+    }
     if (!story.classList.contains("open")) return;
     if (e.key === "Escape") {
       if (shareMenu.classList.contains("open")) { toggleMenu(false); copyBtn.focus(); return; }
