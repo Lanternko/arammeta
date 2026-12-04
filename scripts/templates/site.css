@@ -1968,6 +1968,7 @@
         border-width: 1px;
         border-left-width: 1px;
     }
+    .view-home[data-view="champions"] .champ.hidden { display: none; }
     .view-home[data-view="champions"] .champ-portrait {
         position: relative;
         inset: auto;
@@ -11121,7 +11122,7 @@ html:not(.nfx-off) .header-actions .icon-btn{border:0!important;background:trans
 html:not(.nfx-off) .nav-tab{color:var(--nfx-fg)!important;background:transparent!important}
 html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab){
   color:var(--nfx-fg)!important;background:transparent!important;border:1px solid var(--nfx-line)!important}
-html:not(.nfx-off) :is(.nav-tab,.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab):hover{border-color:var(--nfx-fg)!important;color:var(--nfx-strong)!important}
+html:not(.nfx-off) :is(.nav-tab,.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab):not([aria-selected=true]):not(.is-active):not(.active):hover{border-color:var(--nfx-fg)!important;color:var(--nfx-strong)!important}
 /* active: desktop nav = soft pill, everything else = solid reverse */
 html:not(.nfx-off) .nav-tab[aria-selected=true]{background:var(--nfx-tab-active)!important;color:var(--nfx-strong)!important}
 html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab):is(.is-active,.active){
@@ -11199,7 +11200,8 @@ html:not(.nfx-off) .aug-mode-tabs .aug-mode-tab.is-active{background:var(--nfx-f
  .nav-tabs{gap:8px!important;padding:6px 16px 10px!important;overflow-x:auto;scrollbar-width:none}
  .nav-tab{font-size:15px!important;padding:9px 16px!important}
  html:not(.nfx-off) .nav-tab{border:1px solid var(--nfx-line)!important}
- html:not(.nfx-off) .nav-tab[aria-selected=true]{background:var(--nfx-fg)!important;color:var(--nfx-on-fg)!important;border-color:var(--nfx-fg)!important}
+ html:not(.nfx-off) .nav-tab[aria-selected=true],
+ html:not(.nfx-off) .nav-tab[aria-selected=true]:hover{background:var(--nfx-fg)!important;color:var(--nfx-on-fg)!important;border-color:var(--nfx-fg)!important}
 }
 
 /* ── filter chips go square (esports), rarity row = 4-way slash slab ── */
