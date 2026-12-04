@@ -130,12 +130,19 @@ class RiotIdIndex:
     # ---- lookup ------------------------------------------------------------
     def lookup(self, riot_id: str) -> pw.Resolved | None:
         norm = pw._norm_riot_id(riot_id)
-        con = self._connect()
         try:
+            uri = self.index_path.resolve().as_uri() + "?mode=ro"
+            con = sqlite3.connect(uri, uri=True, timeout=5)
+        except sqlite3.OperationalError:
+            return None
+        try:
+            con.execute("PRAGMA query_only = ON")
             row = con.execute(
                 "SELECT i.puuid, l.riot_id FROM ids i JOIN latest l ON l.puuid = i.puuid WHERE i.norm = ?",
                 (norm,),
             ).fetchone()
+        except sqlite3.OperationalError:
+            return None
         finally:
             con.close()
         return pw.Resolved(row[0], row[1], "riot-id-index") if row else None

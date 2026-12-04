@@ -36,6 +36,9 @@ from .wrapped_cards import (
 )
 
 DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR = 60
+DEFAULT_MAX_CONCURRENT_COMPUTES = 6
+DEFAULT_MAX_QUEUE_SIZE = 60
+DEFAULT_QUEUE_TIMEOUT_SEC = 25.0
 RESULT_CACHE_TTL_SEC = 24 * 3600
 # Bump when payload semantics change so cached cards are not served stale.
 # v2: profile badge follows the classes-card verdict (pick_role_verdict).
@@ -88,14 +91,32 @@ def default_data_root(repo_root: Path) -> Path:
     return repo_root
 
 
-def wrapped_rate_limit_per_hour() -> int:
-    raw = os.environ.get("ARAM_WRAPPED_RATE_LIMIT_PER_HOUR", "").strip()
+def _env_int(name: str, default: int, *, minimum: int = 0) -> int:
+    raw = os.environ.get(name, "").strip()
     if not raw:
-        return DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR
+        return default
     try:
-        return max(0, int(raw))
+        return max(minimum, int(raw))
     except ValueError:
-        return DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR
+        return default
+
+
+def _env_float(name: str, default: float, *, minimum: float = 0.1) -> float:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return max(minimum, float(raw))
+    except ValueError:
+        return default
+
+
+def wrapped_rate_limit_per_hour() -> int:
+    return _env_int("ARAM_WRAPPED_RATE_LIMIT_PER_HOUR", DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR, minimum=0)
+
+
+class WrappedBusyError(RuntimeError):
+    """Raised when the compute queue is full or waiting times out."""
 
 
 def _normalize_query(raw: str) -> str:
@@ -133,6 +154,9 @@ class WrappedService:
         negative_ttl_sec: float = NEGATIVE_CACHE_TTL_SEC,
         allow_db_scan: bool = False,
         riot_id_index: RiotIdIndex | None = None,
+        max_concurrent_computes: int | None = None,
+        max_queue_size: int | None = None,
+        queue_timeout_sec: float | None = None,
     ) -> None:
         self.repo_root = (repo_root or default_repo_root()).resolve()
         self.data_root = (data_root or default_data_root(self.repo_root)).resolve()
@@ -143,6 +167,21 @@ class WrappedService:
         self.negative_ttl_sec = negative_ttl_sec
         self.allow_db_scan = allow_db_scan
         self.riot_id_index = riot_id_index
+        self.max_concurrent_computes = (
+            max(1, max_concurrent_computes)
+            if max_concurrent_computes is not None
+            else _env_int("ARAM_WRAPPED_MAX_CONCURRENT", DEFAULT_MAX_CONCURRENT_COMPUTES, minimum=1)
+        )
+        self.max_queue_size = (
+            max(0, max_queue_size)
+            if max_queue_size is not None
+            else _env_int("ARAM_WRAPPED_MAX_QUEUE", DEFAULT_MAX_QUEUE_SIZE, minimum=0)
+        )
+        self.queue_timeout_sec = (
+            max(0.05, float(queue_timeout_sec))
+            if queue_timeout_sec is not None
+            else _env_float("ARAM_WRAPPED_QUEUE_TIMEOUT_SEC", DEFAULT_QUEUE_TIMEOUT_SEC, minimum=0.1)
+        )
 
         self._lock = threading.Lock()
         self._id_index: dict[str, tuple[str, str]] = {}
@@ -151,6 +190,9 @@ class WrappedService:
         self._mem_results: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
         self._flight_lock = asyncio.Lock()
         self._in_flight: dict[tuple[str, str], asyncio.Future[dict[str, Any]]] = {}
+        self._compute_sem: asyncio.Semaphore | None = None
+        self._active_computes = 0
+        self._waiting_computes = 0
         self._dd_lock = asyncio.Lock()
         self._dd_flight: dict[str, asyncio.Future[bytes]] = {}
 
@@ -400,7 +442,24 @@ class WrappedService:
             return await asyncio.shield(fut)
 
         try:
-            result = await asyncio.to_thread(self._compute_and_cache_sync, resolved, style)
+            if self._compute_sem is None:
+                self._compute_sem = asyncio.Semaphore(self.max_concurrent_computes)
+            if self._compute_sem.locked() and self._waiting_computes >= self.max_queue_size:
+                raise WrappedBusyError("目前查詢人數較多，請過幾秒再試")
+            self._waiting_computes += 1
+            try:
+                try:
+                    await asyncio.wait_for(self._compute_sem.acquire(), timeout=self.queue_timeout_sec)
+                except TimeoutError as exc:
+                    raise WrappedBusyError("目前排隊人數較多，請過幾秒再試") from exc
+            finally:
+                self._waiting_computes -= 1
+            self._active_computes += 1
+            try:
+                result = await asyncio.to_thread(self._compute_and_cache_sync, resolved, style)
+            finally:
+                self._active_computes -= 1
+                self._compute_sem.release()
             if not fut.done():
                 fut.set_result(result)
             return result
@@ -412,6 +471,8 @@ class WrappedService:
             async with self._flight_lock:
                 if self._in_flight.get(flight_key) is fut:
                     self._in_flight.pop(flight_key, None)
+            if fut.done() and not fut.cancelled():
+                fut.exception()
 
     async def get_ddragon_asset(self, rel_path: str) -> bytes:
         if not _DD_ALLOWED_RE.match(rel_path):
@@ -538,6 +599,8 @@ def create_wrapped_app(
             raise HTTPException(status_code=429, detail="查詢次數過多，請稍後再試")
         try:
             payload = await svc.get_player_payload(q, style=style)
+        except WrappedBusyError as exc:
+            raise HTTPException(status_code=503, detail=str(exc), headers={"Retry-After": "5"}) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="請輸入正確的 Riot ID（例如 名字#tw2）") from exc
         except (pw.PlayerNotFound, WrappedNotEnoughGames) as exc:

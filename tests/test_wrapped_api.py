@@ -265,3 +265,98 @@ def test_rank_pct_never_reads_100() -> None:
     assert _rank_pct(1.0) == "99.99"
     assert _rank_pct(0.99) == "99"
     assert _rank_pct(0.95582) == "95"
+
+
+def test_wrapped_api_fifo_queue_and_overload_503(tmp_path, monkeypatch):
+    import threading
+    import time
+
+    repo_root, db_path, cache_dir = _seed_workspace(tmp_path)
+    svc = WrappedService(
+        repo_root=repo_root,
+        data_root=tmp_path,
+        db_path=db_path,
+        cache_dir=cache_dir,
+        max_concurrent_computes=1,
+        max_queue_size=5,
+        queue_timeout_sec=5.0,
+    )
+    svc.load_references()
+    for i in range(4):
+        svc._id_index[f"player{i}#tw2"] = (f"puuid-{i}", f"Player{i}#tw2")
+
+    lock = threading.Lock()
+    active = 0
+    max_active = 0
+    order: list[str] = []
+
+    def fake_compute(resolved, _style):
+        nonlocal active, max_active
+        with lock:
+            active += 1
+            max_active = max(max_active, active)
+            order.append(resolved.riot_id)
+        time.sleep(0.04)
+        with lock:
+            active -= 1
+        return {"riot_id": resolved.riot_id, "cards": []}
+
+    monkeypatch.setattr(svc, "_compute_and_cache_sync", fake_compute)
+
+    async def run_fifo():
+        tasks = [asyncio.create_task(svc.get_player_payload(f"Player{i}#tw2")) for i in range(4)]
+        return await asyncio.gather(*tasks)
+
+    out = asyncio.run(run_fifo())
+    assert max_active == 1
+    assert order == [f"Player{i}#tw2" for i in range(4)]
+    assert [r["riot_id"] for r in out] == [f"Player{i}#tw2" for i in range(4)]
+    assert svc._active_computes == 0
+    assert svc._waiting_computes == 0
+
+    # Queue overflow returns HTTP 503 with Retry-After and does not wedge the service.
+    gate = threading.Event()
+    svc_full = WrappedService(
+        repo_root=repo_root,
+        data_root=tmp_path,
+        db_path=db_path,
+        cache_dir=cache_dir,
+        max_concurrent_computes=1,
+        max_queue_size=0,
+        queue_timeout_sec=5.0,
+    )
+    svc_full.load_references()
+    svc_full._id_index["first#tw2"] = ("p1", "First#tw2")
+    svc_full._id_index["second#tw2"] = ("p2", "Second#tw2")
+
+    def blocking_compute(resolved, _style):
+        if resolved.puuid == "p1":
+            gate.wait(timeout=2)
+        return {"riot_id": resolved.riot_id, "cards": []}
+
+    monkeypatch.setattr(svc_full, "_compute_and_cache_sync", blocking_compute)
+    app = create_wrapped_app(svc_full, rate_limit_per_hour=50)
+    client = TestClient(app)
+    assert client.get("/api/wrapped/health").json() == {"ok": True}
+
+    t1_res: list[int] = []
+    t1 = threading.Thread(
+        target=lambda: t1_res.append(client.get("/api/wrapped/player", params={"q": "First#tw2"}).status_code)
+    )
+    t1.start()
+    for _ in range(50):
+        if svc_full._active_computes == 1:
+            break
+        time.sleep(0.01)
+    assert svc_full._active_computes == 1
+    r2 = client.get("/api/wrapped/player", params={"q": "Second#tw2"})
+    assert r2.status_code == 503
+    assert r2.headers["retry-after"] == "5"
+    assert "請過幾秒再試" in r2.json()["detail"]
+
+    gate.set()
+    t1.join(timeout=3)
+    assert t1_res == [200]
+    assert client.get("/api/wrapped/player", params={"q": "Second#tw2"}).status_code == 200
+    assert svc_full._active_computes == 0
+    assert svc_full._waiting_computes == 0
