@@ -49,8 +49,8 @@ RESULT_CACHE_TTL_SEC = 24 * 3600
 # v4: champion icons switch from loading-screen tiles to the DDragon square.
 # v5: omit Poro-Snax / biscuit consumables (2052, 2010) from review-card items.
 # v10: badge step-down (85/75/70), 英雄海, 朋友王/出生入死/獨行俠, and <champ>大師 fallback.
-# v14: inline featured augment capsule styles so cached pages render capsules immediately.
-RESULT_CACHE_VERSION = 14
+# v15: prevent flex-shrink truncation of featured augment capsule names on PNG export.
+RESULT_CACHE_VERSION = 15
 NEGATIVE_CACHE_TTL_SEC = 600.0
 _DD_ALLOWED_RE = re.compile(
     r"^(?:img/champion/(?:tiles|splash)/[A-Za-z0-9_]+\.jpg|[0-9.]+/img/(?:champion|champion-icon|item)/[A-Za-z0-9_]+\.png)$"

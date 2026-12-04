@@ -229,15 +229,15 @@ def _review_card(
     rar_rank = {"kPrismatic": 3, "kGold": 2, "kSilver": 1}
     # Put highest champion-WR augments at the end so they can be expanded with names.
     valid_augs.sort(key=lambda pair: (c_wr.get(pair[0], -1.0), rar_rank.get(pair[1].get("rarity") or "", 0)))
-    # Greedily expand up to the last 2 augments within a single-row 840px width budget.
+    # Greedily expand up to the last 2 augments within a single-row 800px width budget.
     named_idx: set[int] = set()
     used_w = len(valid_augs) * 96 - (12 if valid_augs else 0)
     for pos in range(len(valid_augs) - 1, max(-1, len(valid_augs) - 3), -1):
         nm = str(valid_augs[pos][1].get("name") or "").strip()
         if not nm:
             continue
-        extra_w = 14 + (154 if len(nm) >= 6 else len(nm) * 26) + 20
-        if not named_idx or used_w + extra_w <= 840:
+        extra_w = 14 + (180 if len(nm) >= 6 else len(nm) * 28) + 22
+        if not named_idx or used_w + extra_w <= 800:
             named_idx.add(pos)
             used_w += extra_w
     kit = "".join(f'<img src="{html.escape(u, quote=True)}" crossorigin="anonymous">' for u in items if u)
@@ -253,14 +253,14 @@ def _review_card(
                 ' style="width:84px;height:84px;border:0;border-radius:0;flex:none;background:#0b0e13">'
             )
             name_style = (
-                "font-size:21px;font-weight:900;color:#fff;line-height:1.18;white-space:normal;max-width:154px;"
+                "font-size:21px;font-weight:900;color:#fff;line-height:1.2;white-space:normal;max-width:180px;"
                 "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis"
                 if is_long
-                else "font-size:26px;font-weight:900;color:#fff;line-height:1.18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+                else "font-size:26px;font-weight:900;color:#fff;line-height:1.2;white-space:nowrap"
             )
             kit_a_parts.append(
-                f'<span class="{cls}" style="display:inline-flex;align-items:center;gap:14px;height:84px;padding:0 20px 0 0;'
-                'border-radius:14px;border:1px solid rgba(216,180,254,.5);background:rgba(11,14,19,.86);overflow:hidden;flex:0 1 auto;min-width:0">'
+                f'<span class="{cls}" style="display:inline-flex;align-items:center;gap:14px;height:84px;padding:0 22px 0 0;'
+                'border-radius:14px;border:1px solid rgba(216,180,254,.5);background:rgba(11,14,19,.86);overflow:hidden;flex:0 0 auto">'
                 f'{feat_icon}<span class="af-name" style="{name_style}">{html.escape(nm)}</span></span>'
             )
         else:
