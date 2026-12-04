@@ -507,12 +507,9 @@ def build_wrapped_payload(
         if v_kind == "top":
             classes_title = f"你是頂尖{rname}玩家"
             if v_ratio >= 1.2:
-                classes_fact = (
-                    f'{rname}佔你 <b>{_pct(v_row["share"])}%</b> 的場次，'
-                    f'是一般人的 <b>{v_ratio:.1f} 倍</b>，勝率 <b>{_pct(v_row["win_rate"])}%</b>'
-                )
+                classes_fact = f'{rname}佔你 <b>{_pct(v_row["share"])}%</b> 的場次，是一般人的 <b>{v_ratio:.1f} 倍</b>'
             else:
-                classes_fact = f'{rname}佔你 <b>{_pct(v_row["share"])}%</b> 的場次，勝率 <b>{_pct(v_row["win_rate"])}%</b>'
+                classes_fact = f'{rname}佔你 <b>{_pct(v_row["share"])}%</b> 的場次'
         elif v_kind == "hidden":
             classes_title = f"你是隱藏的{rname}玩家"
             classes_fact = f'{rname}只佔你 <b>{_pct(v_row["share"])}%</b> 的場次，勝率卻有 <b>{_pct(v_row["win_rate"])}%</b>'
