@@ -86,6 +86,7 @@ class WrappedStats:
     fav_best_game: dict | None = None    # highest-rated game on the most-played champion
     duos: list = field(default_factory=list)  # teammates with >= min_duo_games together, most games first
     trivia: dict = field(default_factory=dict)
+    length_rel: float | None = None      # mean of game length / that patch's mean game length
 
     @property
     def win_rate(self) -> float:
@@ -216,6 +217,40 @@ def games_histogram(con: sqlite3.Connection, cache_path: Path, since_ms: int, ma
                                "hist": {str(k): v for k, v in sorted(hist.items())}}), encoding="utf-8")
     os.replace(tmp, cache_path)
     return dict(hist)
+
+
+def patch_length_means(con: sqlite3.Connection, cache_path: Path, *, every: int = 100_000, sample: int = 3_000,
+                       max_age_h: float = 24.0 * 7) -> dict[str, float]:
+    """{patch: mean Mayhem game length in minutes}, from evenly spaced rowid samples.
+
+    Game length drifts by patch (17.5 min in Oct 2025, 19.5 min in late Nov 2026),
+    so the 速戰速決 / 不要 G badges compare each game with its own patch.
+    """
+    try:
+        if time.time() - cache_path.stat().st_mtime < max_age_h * 3600:
+            return json.loads(cache_path.read_text(encoding="utf-8"))["means"]
+    except (OSError, ValueError, KeyError):
+        pass
+    hi = con.execute("SELECT max(rowid) FROM games").fetchone()[0] or 0
+    acc: dict[str, list] = defaultdict(lambda: [0.0, 0])
+    for lo in range(0, hi, every):
+        for patch, dur in con.execute(
+            "SELECT patch, duration_sec FROM games WHERE rowid > ? AND rowid <= ? AND queue_id = ? AND duration_sec > 300",
+            (lo, lo + sample, QUEUE_MAYHEM),
+        ):
+            acc[str(patch)][0] += dur / 60.0
+            acc[str(patch)][1] += 1
+    means = {k: round(v[0] / v[1], 3) for k, v in acc.items() if v[1] >= 200}
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = cache_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"built_at": int(time.time()), "means": means}), encoding="utf-8")
+    os.replace(tmp, cache_path)
+    return means
+
+
+def _rel_length(patch, duration_sec, patch_len: dict | None) -> float | None:
+    base = (patch_len or {}).get(str(patch))
+    return (float(duration_sec) / 60.0) / base if base and duration_sec else None
 
 
 def blue_win_rate(con: sqlite3.Connection, cache_path: Path, *, window: int = 200_000,
@@ -579,6 +614,7 @@ def compute_wrapped(
     champ_meta: dict[str, dict] | None = None,
     min_duo_games: int = 5,
     rating: dict | None = None,
+    patch_len: dict | None = None,
 ) -> WrappedStats:
     champ_meta = champ_meta or {}
     pu = resolved.puuid
@@ -614,10 +650,12 @@ def compute_wrapped(
     tv = Counter()
     longest: dict | None = None
     champ_best: dict[str, dict] = {}       # cid -> that champion's highest-rated game
+    rel_len = [0.0, 0]
 
     for created_ms, game_id in timeline:
         g = con.execute(
-            "SELECT blue_wins, duration_sec, participants_private_json FROM games WHERE game_id = ?",
+            "SELECT blue_wins, duration_sec, participants_private_json, "
+            + ("patch" if patch_len else "NULL") + " FROM games WHERE game_id = ?",
             (game_id,),
         ).fetchone()
         if not g or not g[2]:
@@ -632,6 +670,9 @@ def compute_wrapped(
         games += 1
         wins += win
         seconds += int(g[1] or 0)
+        if (rl := _rel_length(g[3], g[1], patch_len)) is not None:
+            rel_len[0] += rl
+            rel_len[1] += 1
         first_ms = first_ms or int(created_ms)
         last_ms = int(created_ms)
         riot_id = me.get("riotId") or riot_id
@@ -799,6 +840,7 @@ def compute_wrapped(
         aug_pairs=[{"augments": [a, b], "games": n, "wins": w, "win_rate": w / n} for _, n, w, a, b in aug_pairs],
         trivia={**tv, "side": {"blue": side[100], "red": side[200]}, "longest": longest},
         avg_kda=({"kills": k_sum / games, "deaths": d_sum / games, "assists": a_sum / games} if games else None),
+        length_rel=rel_len[0] / rel_len[1] if rel_len[1] else None,
     )
 
 
@@ -848,6 +890,8 @@ def role_share_distribution(
     champ_meta: dict[str, dict],
     *,
     since_ms: int = DEFAULT_SINCE_MS,
+    prismatic: frozenset[str] | set[str] = frozenset(),
+    patch_len: dict | None = None,
     n_players: int = 2000,
     min_games: int = 30,
     scan_games: int = 300_000,
@@ -864,7 +908,7 @@ def role_share_distribution(
     try:
         if time.time() - cache_path.stat().st_mtime < max_age_h * 3600:
             data = json.loads(cache_path.read_text(encoding="utf-8"))
-            if data.get("since_ms") == since_ms and data.get("v") == 8:
+            if data.get("since_ms") == since_ms and data.get("v") == 9:
                 return {"dist": data["dist"], "metrics": data["metrics"], "rating": data["rating"],
                         "champ": data["champ"], "badges": data["badges"]}
     except (OSError, ValueError, KeyError):
@@ -880,10 +924,10 @@ def role_share_distribution(
     msum = defaultdict(lambda: [0, 0.0, 0.0, 0.0, 0.0, 0])   # games, 4 per-minute sums, wins
     rating_rows = array("d")
     rating_wins = array("b")
-    pmean: dict[str, list] = {}    # puuid -> [games, *EDGE_KEYS per-minute sums, minutes]
+    pmean: dict[str, list] = {}    # puuid -> [games, *EDGE_KEYS per-minute sums, minutes, *BADGE_EXTRA sums]
     csum: dict[str, list] = defaultdict(lambda: [0, [0.0] * len(EDGE_KEYS)])
-    for n_game, (blob, dur, blue_wins) in enumerate(con.execute(
-        "SELECT participants_private_json, duration_sec, blue_wins FROM games WHERE rowid > ? AND queue_id = ? "
+    for n_game, (blob, dur, blue_wins, patch) in enumerate(con.execute(
+        "SELECT participants_private_json, duration_sec, blue_wins, patch FROM games WHERE rowid > ? AND queue_id = ? "
         "AND created_ms >= ? AND participants_private_json IS NOT NULL",
         (hi - scan_games, QUEUE_MAYHEM, since_ms),
     )):
@@ -903,11 +947,12 @@ def role_share_distribution(
                 row_c[1] = [x + y for x, y in zip(row_c[1], e)]
                 pm = pmean.get(p["puuid"])
                 if pm is None:
-                    pm = pmean[p["puuid"]] = array("d", bytes(8 * (len(EDGE_KEYS) + 2)))
+                    pm = pmean[p["puuid"]] = array("d", bytes(8 * (len(EDGE_KEYS) + 2 + len(BADGE_EXTRA))))
                 pm[0] += 1
                 for i, v in enumerate(e, 1):
                     pm[i] += v
-                pm[-1] += dur / 60.0
+                pm[len(EDGE_KEYS) + 1] += dur / 60.0
+                _add_badge_extra(pm, len(EDGE_KEYS) + 2, p, dur, patch, blue_wins, prismatic, patch_len)
             tags = (champ_meta.get(str(p.get("championId"))) or {}).get("tags") or []
             if tags:
                 per.setdefault(p["puuid"], Counter())[tags[0]] += 1
@@ -932,10 +977,10 @@ def role_share_distribution(
                for t, r in msum.items() if r[0]}
     rating = fit_rating(rating_rows, rating_wins)
     champ = _edge_sums_to_means(csum)
-    badges = _badge_reference(pmean, rng)
+    badges = _badge_reference(pmean, rng, prismatic)
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = cache_path.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"v": 8, "since_ms": since_ms, "built_at": int(time.time()), "n": sampled,
+    tmp.write_text(json.dumps({"v": 9, "since_ms": since_ms, "built_at": int(time.time()), "n": sampled,
                                "dist": dist, "metrics": metrics, "rating": rating, "champ": champ,
                                "badges": badges, "rows": rows}), encoding="utf-8")
     os.replace(tmp, cache_path)
@@ -943,30 +988,86 @@ def role_share_distribution(
 
 
 # --- 稱號 (badge) ------------------------------------------------------------
-# One playful title from the stat where this player sits furthest out among
-# players with >= BADGE_MIN_GAMES games (per-minute means; game length in
-# minutes).  "low" badges count from the bottom (fewer deaths = better).
-BADGE_MIN_GAMES, BADGE_KEEP, BADGE_MIN_PCTL = 10, 5000, 0.75
-BADGES = (  # (metric, side, title, sentence with {top} = top-x% or {pct} = beats-x%)
-    ("kills", "high", "人頭 KING", "你的擊殺數是前 {top}%"),
-    ("assists", "high", "助攻狂魔", "你的助攻數是前 {top}%"),
-    ("dmg", "high", "輸出機器", "你的輸出是前 {top}%"),
-    ("tank", "high", "人肉沙包", "你吃下的傷害是前 {top}%"),
-    ("heal", "high", "回血怪", "你的補血是前 {top}%"),
-    ("cc", "high", "控場大師", "你的控場時間是前 {top}%"),
-    ("deaths", "low", "不死之身", "你死得比 {pct}% 的人少"),
-    ("length", "high", "不要 G", "你的對局比 {pct}% 的人還長"),
-    ("length", "low", "速戰速決", "你的對局比 {pct}% 的人還短"),
+# One playful title, compared with players with >= BADGE_MIN_GAMES games in the
+# reference window.  Tiers go in order: a tier-1 stat that clears the bar wins
+# over any tier-2 stat, however extreme.  Within a tier the highest percentile
+# wins.  "low" badges count from the bottom.  Game length is relative to each
+# game's patch mean (games got ~2 min longer over the year).
+BADGE_MIN_GAMES, BADGE_KEEP = 10, 5000
+BADGE_TIER_PCTL = {1: 0.85, 2: 0.85, 3: 0.85}
+BADGE_ITEM_MIN_RATE = 0.30     # item badges also need the item in this share of the player's games
+BADGE_RED_MIN_GAMES = 30
+BADGE_RED_PRIOR = 10           # red-side win rate shrunk toward 50% by this many games
+BADGE_ITEMS = {"collector": (6676, "蒐集者"), "heartsteel": (3084, "雄心之鋼"),
+               "rabadon": (3089, "死亡之帽"), "hubris": (126697, "傲慢")}
+BADGE_EXTRA = ("len_rel", "len_n", "k", "d", "a", "aug_known", "aug_prism", "red_g", "red_w",
+               *(f"it_{k}" for k in BADGE_ITEMS))
+BADGES = (  # (tier, metric, side, title, sentence: {top} = top-x%, {pct} = beats-x%, {rate} = own %)
+    (1, "kills", "high", "人頭 KING", "你的擊殺數是前 {top}%"),
+    (1, "assists", "high", "助攻狂魔", "你的助攻數是前 {top}%"),
+    (1, "tank", "high", "人肉沙包", "你吃下的傷害是前 {top}%"),
+    (1, "dmg", "high", "輸出機器", "你的輸出是前 {top}%"),
+    (2, "heal", "high", "行走救護車", "你的補血是前 {top}%"),
+    (2, "length_rel", "low", "速戰速決", "你的對局比 {pct}% 的人還短"),
+    (2, "length_rel", "high", "不要 G", "你的對局比 {pct}% 的人還長"),
+    (2, "kda", "high", "明哲保身", "你的 KDA 是前 {top}%"),
+    (2, "cs", "high", "沿路吃兵", "你的吃兵數是前 {top}%"),
+    (2, "cc", "high", "控場大師", "你的控場時間是前 {top}%"),
+    (3, "prismatic", "high", "質變獵人", "你選稜彩增幅的比例是前 {top}%"),
+    (3, "it_collector", "high", "收割專家", "你 {rate}% 的對局都有出蒐集者"),
+    (3, "it_heartsteel", "high", "木魚大師", "你 {rate}% 的對局都有出雄心之鋼"),
+    (3, "it_rabadon", "high", "滿裝法師", "你 {rate}% 的對局都有出死亡之帽"),
+    (3, "it_hubris", "high", "心高氣傲", "你 {rate}% 的對局都有出傲慢"),
+    (3, "red", "high", "紅方大師", "你的紅方勝率是前 {top}%"),
 )
 
 
-def _badge_reference(pmean: dict, rng) -> dict:
-    """metric -> sorted per-player means (players with >= BADGE_MIN_GAMES games)."""
+def prismatic_augments(augs: dict) -> list[str]:
+    """Prismatic augment ids from tier-list ``augs`` (rarity kPrismatic)."""
+    return sorted(k for k, v in (augs or {}).items() if (v or {}).get("rarity") == "kPrismatic")
+
+
+def _add_badge_extra(pm, off: int, p: dict, dur, patch, blue_wins, prismatic, patch_len) -> None:
+    ix = {k: off + i for i, k in enumerate(BADGE_EXTRA)}
+    if (rl := _rel_length(patch, dur, patch_len)) is not None:
+        pm[ix["len_rel"]] += rl
+        pm[ix["len_n"]] += 1
+    st = p.get("stats") or {}
+    pm[ix["k"]] += float(st.get("kills") or 0)
+    pm[ix["d"]] += float(st.get("deaths") or 0)
+    pm[ix["a"]] += float(st.get("assists") or 0)
+    if prismatic:
+        for a in p.get("augments") or []:
+            if a:
+                pm[ix["aug_known"]] += 1
+                pm[ix["aug_prism"]] += str(a) in prismatic
+    if p.get("teamId") == 200:
+        pm[ix["red_g"]] += 1
+        pm[ix["red_w"]] += blue_wins == 0
+    have = {int(i) for i in (p.get("items") or []) if i}
+    for k, (item_id, _name) in BADGE_ITEMS.items():
+        pm[ix[f"it_{k}"]] += item_id in have
+
+
+def _shrunk_red(games: float, wins: float) -> float:
+    return (wins + BADGE_RED_PRIOR / 2) / (games + BADGE_RED_PRIOR)
+
+
+def _badge_reference(pmean: dict, rng, prismatic=frozenset()) -> dict:
+    """metric -> sorted per-player values (players with >= BADGE_MIN_GAMES games)."""
     rows = [v for v in pmean.values() if v[0] >= BADGE_MIN_GAMES]
     if len(rows) > BADGE_KEEP:
         rows = rng.sample(rows, BADGE_KEEP)
     out = {k: sorted(round(r[1 + i] / r[0], 4) for r in rows) for i, k in enumerate(EDGE_KEYS)}
-    out["length"] = sorted(round(r[-1] / r[0], 3) for r in rows)
+    off = len(EDGE_KEYS) + 2
+    x = {k: off + i for i, k in enumerate(BADGE_EXTRA)}
+    out["length_rel"] = sorted(round(r[x["len_rel"]] / r[x["len_n"]], 4) for r in rows if r[x["len_n"]])
+    out["kda"] = sorted(round((r[x["k"]] + r[x["a"]]) / max(r[x["d"]], 1.0), 3) for r in rows)
+    out["prismatic"] = sorted(round(r[x["aug_prism"]] / r[x["aug_known"]], 4) for r in rows if r[x["aug_known"]])
+    out["red"] = sorted(round(_shrunk_red(r[x["red_g"]], r[x["red_w"]]), 4) for r in rows)
+    for k in BADGE_ITEMS:
+        out[f"it_{k}"] = sorted(round(r[x[f"it_{k}"]] / r[0], 4) for r in rows)
+    out["prismatic_ids"] = sorted(prismatic)
     return out
 
 
@@ -979,20 +1080,50 @@ def player_means(edge_means: dict, games: int, seconds: int) -> dict:
     return out
 
 
+def player_badge_stats(stats: "WrappedStats", ref: dict | None) -> dict:
+    """Every BADGES metric for one player, on the same scale as ``_badge_reference``."""
+    mine = player_means(stats.edge_means, stats.games, stats.seconds_played)
+    mine.pop("length", None)
+    if stats.length_rel is not None:
+        mine["length_rel"] = stats.length_rel
+    if stats.avg_kda:
+        k = stats.avg_kda
+        mine["kda"] = (k["kills"] + k["assists"]) / max(k["deaths"], 1.0 / max(stats.games, 1))
+    prismatic = set((ref or {}).get("prismatic_ids") or ())
+    picks = sum(a["games"] for a in stats.augments)
+    if prismatic and picks:
+        mine["prismatic"] = sum(a["games"] for a in stats.augments if str(a["augment_id"]) in prismatic) / picks
+    red_g, red_w = ((stats.trivia or {}).get("side") or {}).get("red") or (0, 0)
+    if red_g >= BADGE_RED_MIN_GAMES:
+        mine["red"] = _shrunk_red(red_g, red_w)
+    if stats.games:
+        have = {int(i["item_id"]): i["games"] for i in stats.items}
+        for k, (item_id, _name) in BADGE_ITEMS.items():
+            rate = have.get(item_id, 0) / stats.games
+            if rate >= BADGE_ITEM_MIN_RATE:
+                mine[f"it_{k}"] = rate
+    return mine
+
+
 def pick_badge(mine: dict, ref: dict | None) -> dict | None:
-    """{title, text, metric, percentile} for the most extreme stat, or None."""
-    best = None
-    for metric, side, title, sentence in BADGES:
-        dist = (ref or {}).get(metric)
-        if not dist or metric not in mine:
-            continue
-        below = bisect.bisect_left(dist, mine[metric]) / len(dist)
-        pctl = below if side == "high" else 1.0 - bisect.bisect_right(dist, mine[metric]) / len(dist)
-        if pctl >= BADGE_MIN_PCTL and (best is None or pctl > best["percentile"]):
-            top = max(1, math.ceil(round((1 - pctl) * 100, 6)))
-            best = {"title": title, "metric": metric, "percentile": pctl,
-                    "text": sentence.format(top=top, pct=min(99, int(pctl * 100)))}
-    return best
+    """{title, text, metric, percentile, tier} for the most extreme stat of the first
+    tier that has one above BADGE_TIER_PCTL, or None."""
+    for tier in sorted(BADGE_TIER_PCTL):
+        best = None
+        for t, metric, side, title, sentence in BADGES:
+            dist = (ref or {}).get(metric)
+            if t != tier or not dist or metric not in mine:
+                continue
+            below = bisect.bisect_left(dist, mine[metric]) / len(dist)
+            pctl = below if side == "high" else 1.0 - bisect.bisect_right(dist, mine[metric]) / len(dist)
+            if pctl >= BADGE_TIER_PCTL[tier] and (best is None or pctl > best["percentile"]):
+                top = max(1, math.ceil(round((1 - pctl) * 100, 6)))
+                best = {"title": title, "metric": metric, "percentile": pctl, "tier": tier,
+                        "text": sentence.format(top=top, pct=min(99, int(pctl * 100)),
+                                                rate=min(100, round(mine[metric] * 100)))}
+        if best:
+            return best
+    return None
 
 
 def everyone_role_share(champ_meta: dict[str, dict]) -> dict[str, float]:

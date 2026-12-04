@@ -41,7 +41,7 @@ RESULT_CACHE_TTL_SEC = 24 * 3600
 # v2: profile badge follows the classes-card verdict (pick_role_verdict).
 # v4: champion icons switch from loading-screen tiles to the DDragon square.
 # v5: omit Poro-Snax / biscuit consumables (2052, 2010) from review-card items.
-RESULT_CACHE_VERSION = 8
+RESULT_CACHE_VERSION = 9
 NEGATIVE_CACHE_TTL_SEC = 600.0
 _DD_ALLOWED_RE = re.compile(
     r"^(?:img/champion/(?:tiles|splash)/[A-Za-z0-9_]+\.jpg|[0-9.]+/img/(?:champion|champion-icon|item)/[A-Za-z0-9_]+\.png)$"
@@ -161,6 +161,7 @@ class WrappedService:
         self.everyone_blue: float | None = None
         self.class_wr: dict[str, float] = {}
         self.masks: dict[str, str] = {}
+        self.patch_len: dict[str, float] = {}
         self._refs_loaded = False
 
     def load_references(self) -> None:
@@ -206,6 +207,10 @@ class WrappedService:
                 for t, m in (self.role_ref.get("metrics") or {}).items()
                 if "win_rate" in m
             }
+
+        patch_len_path = self.cache_dir / "player_wrapped_patch_len.json"
+        if patch_len_path.exists():
+            self.patch_len = json.loads(patch_len_path.read_text(encoding="utf-8")).get("means") or {}
 
         pool_path = self.cache_dir / "player_wrapped_champ_pool.json"
         if pool_path.exists():
@@ -317,6 +322,7 @@ class WrappedService:
                 resolved,
                 champ_meta=self.names["champs"],
                 rating=self.role_ref.get("rating"),
+                patch_len=self.patch_len,
             )
         finally:
             con.close()

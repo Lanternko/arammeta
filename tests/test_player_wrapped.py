@@ -224,16 +224,34 @@ def test_rating_s_curve_centres_on_five_and_rewards_wins():
     assert pw.game_rating(hi, params, win=True, clip=False) > pw.game_rating(hi, params, clip=False)
 
 
-def test_pick_badge_takes_most_extreme_stat():
-    ref = {"kills": [i / 100 for i in range(100)], "deaths": [i / 100 for i in range(100)],
-           "length": [15 + i / 10 for i in range(100)]}
-    b = pw.pick_badge({"kills": 0.95, "deaths": 0.5, "length": 20.0}, ref)
-    assert b["title"] == "人頭 KING" and b["text"] == "你的擊殺數是前 5%"
-    b = pw.pick_badge({"kills": 0.5, "deaths": 0.02, "length": 20.0}, ref)
-    assert b["title"] == "不死之身" and b["text"] == "你死得比 97% 的人少"
-    b = pw.pick_badge({"kills": 0.5, "deaths": 0.5, "length": 24.95}, ref)
-    assert b["title"] == "不要 G"
-    assert pw.pick_badge({"kills": 0.5, "deaths": 0.5, "length": 20.0}, ref) is None
+def test_pick_badge_tiers_beat_extremes():
+    u = [i / 100 for i in range(100)]
+    ref = {"kills": u, "kda": u, "length_rel": [0.8 + i / 250 for i in range(100)], "it_rabadon": u}
+    # tier 1 above the bar wins even when a tier-2 stat is more extreme
+    b = pw.pick_badge({"kills": 0.90, "kda": 0.99, "length_rel": 0.8}, ref)
+    assert b["title"] == "人頭 KING" and b["tier"] == 1 and b["text"] == "你的擊殺數是前 10%"
+    # no tier-1 stat high enough: the most extreme tier-2 stat
+    b = pw.pick_badge({"kills": 0.5, "kda": 0.96, "length_rel": 0.8}, ref)
+    assert b["title"] == "速戰速決" and b["text"] == "你的對局比 99% 的人還短"
+    b = pw.pick_badge({"kills": 0.5, "kda": 0.96, "length_rel": 1.0}, ref)
+    assert b["title"] == "明哲保身" and b["text"] == "你的 KDA 是前 4%"
+    # tier 3 item badge quotes the player's own rate
+    b = pw.pick_badge({"kills": 0.5, "kda": 0.5, "it_rabadon": 0.9}, ref)
+    assert b["title"] == "滿裝法師" and b["text"] == "你 90% 的對局都有出死亡之帽"
+    assert pw.pick_badge({"kills": 0.5, "kda": 0.5}, ref) is None
+
+
+def test_player_badge_stats_from_wrapped_stats():
+    st = pw.WrappedStats(riot_id="a#b", first_ms=0, last_ms=0, games=40, wins=20, seconds_played=40 * 1200)
+    st.avg_kda = {"kills": 8.0, "deaths": 4.0, "assists": 12.0}
+    st.augments = [{"augment_id": "1", "games": 30}, {"augment_id": "2", "games": 10}]
+    st.items = [{"item_id": 3089, "games": 20}, {"item_id": 6676, "games": 4}]
+    st.trivia = {"side": {"blue": [10, 5], "red": [30, 20]}}
+    st.length_rel = 0.95
+    mine = pw.player_badge_stats(st, {"prismatic_ids": ["2"]})
+    assert mine["kda"] == 5.0 and mine["prismatic"] == 0.25 and mine["length_rel"] == 0.95
+    assert mine["it_rabadon"] == 0.5 and "it_collector" not in mine  # 10% is below the item bar
+    assert abs(mine["red"] - 25 / 40) < 1e-9
 
 
 def _load_build_wrapped_search():

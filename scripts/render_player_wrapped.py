@@ -324,7 +324,7 @@ def render(stats: pw.WrappedStats, names: dict, percentile: float | None,
 
     # 職業頁的主句與一句佐證
     class_fact = ""
-    badge = pw.pick_badge(pw.player_means(stats.edge_means, stats.games, stats.seconds_played), badge_ref)
+    badge = pw.pick_badge(pw.player_badge_stats(stats, badge_ref), badge_ref)
     pool = len(champs)
     played = len({c["champion_id"] for c in stats.champions if c["champion_id"] in champs})
     missing = [champs[k]["name"] for k in champs if k not in {c["champion_id"] for c in stats.champions}]
@@ -636,8 +636,11 @@ def main() -> int:
     hist = None
     if not args.no_percentile:
         hist = pw.games_histogram(con, data_root / "data" / "cache" / "player_wrapped_games_hist.json", pw.DEFAULT_SINCE_MS)
+    patch_len = pw.patch_length_means(con, data_root / "data" / "cache" / "player_wrapped_patch_len.json")
+    tier_augs = json.loads((data_root / "docs" / "api" / "tier-list.json").read_text(encoding="utf-8")).get("augs") or {}
     role_ref = pw.role_share_distribution(con, data_root / "data" / "cache" / "player_wrapped_role_dist.json",
-                                           names["champs"])
+                                           names["champs"], prismatic=frozenset(pw.prismatic_augments(tier_augs)),
+                                           patch_len=patch_len)
     pool_ref = pw.champ_pool_reference(str(data_root / "data" / "ratings" / "participants__q2400__*.parquet"),
                                        data_root / "data" / "cache" / "player_wrapped_champ_pool.json")
     everyone_blue = pw.blue_win_rate(con, data_root / "data" / "cache" / "player_wrapped_blue_wr.json")
@@ -653,7 +656,8 @@ def main() -> int:
             print(f"[找不到] {rid}: {exc}", file=sys.stderr)
             status = 1
             continue
-        stats = pw.compute_wrapped(con, resolved, champ_meta=names["champs"], rating=role_ref["rating"])
+        stats = pw.compute_wrapped(con, resolved, champ_meta=names["champs"], rating=role_ref["rating"],
+                                   patch_len=patch_len)
         if not stats.games:
             print(f"[沒有收錄對局] {rid}", file=sys.stderr)
             status = 1
