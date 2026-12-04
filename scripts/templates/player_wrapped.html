@@ -147,9 +147,13 @@ body.profile .profile,body.hero .hero,body.classes .classes,body.aug .aug,body.t
 .rstats{margin-top:44px;display:grid;justify-content:space-between;gap:24px}
 .rstats .v{font-size:50px;font-weight:900;line-height:1.05;white-space:nowrap}
 .rstats .k{margin-top:4px;font-size:24px}
-.rkit{margin-top:34px;display:flex;gap:12px}
+.rkit{margin-top:34px;display:flex;gap:12px;flex-wrap:nowrap;align-items:center;overflow:hidden}
 .rkit + .rkit{margin-top:14px}
-.rkit img{width:84px;height:84px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:#0b0e13}
+.rkit img{width:84px;height:84px;flex:none;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:#0b0e13}
+.rkit .aug-feat{display:inline-flex;align-items:center;gap:14px;height:84px;padding:0 20px 0 0;border-radius:14px;border:1px solid rgba(216,180,254,.5);background:rgba(11,14,19,.86);overflow:hidden;flex:0 1 auto;min-width:0}
+.rkit .aug-feat img{width:84px;height:84px;border:0;border-radius:0;flex:none;background:#0b0e13}
+.rkit .aug-feat .af-name{font-size:26px;font-weight:900;color:#fff;line-height:1.18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rkit .aug-feat.is-long .af-name{font-size:21px;white-space:normal;max-width:154px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
 .rcmp{margin-top:30px;padding-top:24px;border-top:1px solid rgba(255,255,255,.18);font-size:32px;font-weight:700}
 .rcmp b{font-family:Inter,"Noto Sans TC",sans-serif;font-weight:900;color:var(--hi)}
 .hgrid{margin-top:18px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:18px;text-align:left}

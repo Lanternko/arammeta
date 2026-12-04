@@ -246,8 +246,23 @@ def _review_card(
         icon_tag = f'<img class="a" src="{html.escape(aug_url(m["icon"]), quote=True)}" crossorigin="anonymous">'
         if pos in named_idx:
             nm = str(m.get("name") or "").strip()
-            cls = "aug-feat is-long" if len(nm) >= 6 else "aug-feat"
-            kit_a_parts.append(f'<span class="{cls}">{icon_tag}<span class="af-name">{html.escape(nm)}</span></span>')
+            is_long = len(nm) >= 6
+            cls = "aug-feat is-long" if is_long else "aug-feat"
+            feat_icon = (
+                f'<img class="a" src="{html.escape(aug_url(m["icon"]), quote=True)}" crossorigin="anonymous"'
+                ' style="width:84px;height:84px;border:0;border-radius:0;flex:none;background:#0b0e13">'
+            )
+            name_style = (
+                "font-size:21px;font-weight:900;color:#fff;line-height:1.18;white-space:normal;max-width:154px;"
+                "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis"
+                if is_long
+                else "font-size:26px;font-weight:900;color:#fff;line-height:1.18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+            )
+            kit_a_parts.append(
+                f'<span class="{cls}" style="display:inline-flex;align-items:center;gap:14px;height:84px;padding:0 20px 0 0;'
+                'border-radius:14px;border:1px solid rgba(216,180,254,.5);background:rgba(11,14,19,.86);overflow:hidden;flex:0 1 auto;min-width:0">'
+                f'{feat_icon}<span class="af-name" style="{name_style}">{html.escape(nm)}</span></span>'
+            )
         else:
             kit_a_parts.append(icon_tag)
     kit_a = "".join(kit_a_parts)
