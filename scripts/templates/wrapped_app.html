@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2026 大亂鬥年度回顧</title>
-<meta name="description" content="回顧你今年的本命英雄和最喜歡的海克斯！">
+<title>2026 大亂鬥年度回顧 | arammeta</title>
+<meta name="description" content="查詢台港澳伺服器的 2026 海克斯大亂鬥年度回顧，看看你的本命英雄、最常選的海克斯與年度勝率。">
+<link rel="canonical" href="https://arammeta.com/wrapped/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="2026 大亂鬥年度回顧 | arammeta">
 <meta property="og:description" content="回顧你今年的本命英雄和最喜歡的海克斯！">
-<meta property="og:url" content="https://arammeta.com/wrapped">
+<meta property="og:url" content="https://arammeta.com/wrapped/">
 <meta property="og:image" content="https://arammeta.com/wrapped/og.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -33,9 +34,10 @@ canvas#waves{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-eve
 .wm .a{font-weight:500;color:var(--mute)}.wm .m{font-weight:700;color:var(--brand)}
 main{position:relative;z-index:1;min-height:calc(100dvh - 72px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:clamp(110px,26vh,280px) !important;
   text-align:center;padding:0 20px 28px}
-.year{font-family:Inter,sans-serif;font-weight:900;font-size:clamp(72px,13vw,168px);line-height:.95;letter-spacing:-.04em;color:var(--brand-hi);animation:land-rise .55s cubic-bezier(.16,1,.3,1) .04s both}
-h1{margin-top:8px;font-weight:900;font-size:clamp(36px,6.4vw,84px);line-height:1.08;letter-spacing:.01em;animation:land-rise .55s cubic-bezier(.16,1,.3,1) .11s both}
-form{position:relative;margin-top:40px;width:min(640px,100%);display:flex;align-items:center;gap:8px;padding:8px;
+.year{display:block;font-family:Inter,sans-serif;font-weight:900;font-size:clamp(72px,13vw,168px);line-height:.95;letter-spacing:-.04em;color:var(--brand-hi);animation:land-rise .55s cubic-bezier(.16,1,.3,1) .04s both}
+.hero-title{display:block;margin-top:8px;font-weight:900;font-size:clamp(36px,6.4vw,84px);line-height:1.08;letter-spacing:.01em;animation:land-rise .55s cubic-bezier(.16,1,.3,1) .11s both}
+.intro{width:min(640px,100%);margin-top:16px;font-size:15px;line-height:1.6;text-wrap:balance;color:var(--mute);animation:land-rise .55s cubic-bezier(.16,1,.3,1) .15s both}
+form{position:relative;margin-top:24px;width:min(640px,100%);display:flex;align-items:center;gap:8px;padding:8px;
   border-radius:999px;background:rgba(18,16,26,.88);border:1px solid var(--line);
   transition:border-color .3s var(--ease),box-shadow .3s var(--ease),background-color .3s var(--ease);
   animation:land-rise .55s cubic-bezier(.16,1,.3,1) .18s both}
@@ -128,8 +130,8 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .save-sheet-row button[hidden]{display:none}
 #export-host{position:fixed;left:-99999px;top:0;width:1080px;height:1920px;overflow:hidden;pointer-events:none;z-index:-1}
 @media (max-width:560px){
-  h1{font-size:8.2vw}
-  form{margin-top:32px;padding:6px;gap:6px}
+  .hero-title{font-size:8.2vw}
+  form{margin-top:20px;padding:6px;gap:6px}
   form input{height:48px;padding:0 6px 0 16px;font-size:17px}
   form button{height:48px;padding:0 18px;font-size:15px}
   .note{font-size:clamp(11px,3.2vw,13px);display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -139,7 +141,7 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   .bars{right:62px}
   .close{top:6px;right:10px}
 }
-@media (prefers-reduced-motion:reduce){.slide,.toast,form button,form input,.cd-bar{transition:none}.year,h1,form,.note,.msg-hints{animation:none!important}form button span{animation:none!important}.stage.loading::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.slide,.toast,form button,form input,.cd-bar{transition:none}.year,.hero-title,.intro,form,.note,.msg-hints{animation:none!important}form button span{animation:none!important}.stage.loading::after{animation:none}}
 
 /* ---------- 卡片樣式（與離線渲染同源） ---------- */
 {{CARD_CSS}}
@@ -156,25 +158,25 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   <a class="wm" href="https://arammeta.com/"><span class="a">aram</span><span class="m">meta</span></a>
 </header>
 <main>
-  <div class="year">2026</div>
-  <h1>大亂鬥年度回顧</h1>
+  <h1><span class="year">2026</span> <span class="hero-title">大亂鬥年度回顧</span></h1>
+  <p class="intro">查看你在海克斯大亂鬥的本命英雄、最常選的海克斯與年度勝率。</p>
   <form id="f" role="search" autocomplete="off">
     <label for="q" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">召喚師名稱</label>
     <input id="q" name="q" placeholder="名字#TAG" spellcheck="false">
     <button type="submit" id="go"><i class="cd-bar" aria-hidden="true"></i><span>查看</span></button>
   </form>
   <p class="msg" id="msg" role="status"></p>
-  <div class="msg-hints" id="msg-hints" hidden>
+  <div class="msg-hints" id="msg-hints" data-nosnippet hidden>
     <ul>
       <li>確認 #TAG 有打完整（非 #tw2 請自行輸入完整標籤）</li>
       <li>僅收錄台港澳伺服器（TW2）的海克斯大亂鬥對局</li>
       <li>近期剛改名可試試輸入舊 ID；若 11 月後無對戰紀錄，資料庫目前可能尚未收錄</li>
     </ul>
   </div>
-  <p class="note"><span>僅限台港澳伺服器</span><span class="sep" aria-hidden="true"> · </span><span>涵蓋 6月 起約 70% 對局（非官方完整紀錄）</span></p>
+  <p class="note"><span>僅限台港澳伺服器</span><span class="sep" aria-hidden="true" data-nosnippet> · </span><span data-nosnippet>涵蓋 6 月起約 70% 的對局（非官方完整紀錄）</span></p>
 </main>
 
-<div class="story" id="story" role="dialog" aria-modal="true" aria-label="年度回顧">
+<div class="story" id="story" role="dialog" aria-modal="true" aria-label="年度回顧" data-nosnippet>
   <div class="stage" id="stage" tabindex="-1">
     <div class="deck" id="deck"></div>
     <div class="bars" id="bars"></div>
@@ -195,7 +197,7 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <button class="close" id="close" aria-label="關閉">×</button>
 </div>
-<div class="save-sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="儲存圖片">
+<div class="save-sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="儲存圖片" data-nosnippet>
   <div class="save-sheet-box">
     <p id="sheetTip"></p>
     <img id="sheetImg" alt="年度回顧卡片">
@@ -418,7 +420,7 @@ function absolutize(text) {
   /* ---------- 故事播放與 DOM 轉 PNG ---------- */
   const story = $("story"), stage = $("stage"), deck = $("deck"), bars = $("bars"), toastEl = $("toast"), exportHost = $("export-host");
   const shareMenu = $("share-menu"), shareCopyImg = $("share-copy-img"), shareCopyLink = $("share-copy-link"), shareSaveAll = $("share-save-all"), copyBtn = $("copy-btn");
-  const SITE = "https://arammeta.com/wrapped";
+  const SITE = "https://arammeta.com/wrapped/";
   const DUR = 7000;
   let cur = null, idx = 0, slides = [], pngCache = [], timer = 0, t0 = 0, elapsed = 0, toastTimer = 0;
   const holds = new Set();

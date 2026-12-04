@@ -4963,7 +4963,9 @@ def _run_shell_only(
     )
     from aram_nn.site.search_discovery import write_search_discovery
     discovery = write_search_discovery(
-        out_path.parent, [out_path, *mirrors, *info_pages], site_url=site_url,
+        out_path.parent,
+        [out_path, *mirrors, *info_pages, out_path.parent / "wrapped" / "index.html"],
+        site_url=site_url,
     )
     if discovery:
         click.echo("[shell-only] wrote sitemap.xml and robots.txt")

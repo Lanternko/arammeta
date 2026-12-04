@@ -39,6 +39,10 @@ class ShellPayloadPreservationTests(unittest.TestCase):
             (api / "tier-list.json").write_text(json.dumps(snapshot, indent=2), encoding="utf-8")
             (api / "champions/1.json").write_bytes(b'{"sentinel":true}\n')
             before = {p.relative_to(api): p.read_bytes() for p in api.rglob("*") if p.is_file()}
+            wrapped = out / "wrapped" / "index.html"
+            wrapped.parent.mkdir()
+            wrapped_html = (ROOT / "docs/wrapped/index.html").read_bytes()
+            wrapped.write_bytes(wrapped_html)
             with patch.object(render, "load_draft_composition_lr_payload", side_effect=AssertionError("local model read")), patch.object(render, "hydrate_draft_champion_profiles", side_effect=AssertionError("profile recompute")), patch.object(render, "write_champion_detail_shards", side_effect=AssertionError("shard write")):
                 render._run_shell_only(
                     out_path=out / "index.html", db=out / "missing.db",
@@ -55,6 +59,8 @@ class ShellPayloadPreservationTests(unittest.TestCase):
             }
             self.assertIn("https://arammeta.com/augments/pools/", locations)
             self.assertIn("https://arammeta.com/champions/ahri/", locations)
+            self.assertIn("https://arammeta.com/wrapped/", locations)
+            self.assertEqual(wrapped.read_bytes(), wrapped_html)
             self.assertNotIn("https://arammeta.com/p/player-history/", locations)
             self.assertTrue((out / "robots.txt").exists())
             index_html = (out / "index.html").read_text(encoding="utf-8")
