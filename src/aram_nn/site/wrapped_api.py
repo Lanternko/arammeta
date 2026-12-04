@@ -250,7 +250,7 @@ class WrappedService:
             if a and a.get("name") and not a["name"].endswith(key):
                 augs[k] = {**a, "name": f'{a["name"]} {key}'}
         champ_aug_wr: dict[str, dict[str, float]] = {}
-        aug_stats_path = self.docs_dir / "api" / "champions" / "augment-stats.json"
+        aug_stats_path = self.repo_root / "docs" / "api" / "champions" / "augment-stats.json"
         if aug_stats_path.exists():
             try:
                 raw_as = json.loads(aug_stats_path.read_text(encoding="utf-8"))
