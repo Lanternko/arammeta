@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import pathlib
 import sys
 
@@ -20,7 +21,9 @@ def main() -> int:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8793)
     ap.add_argument("--db", type=pathlib.Path, default=None, help="optional read-only games.db or snapshot path")
-    ap.add_argument("--processes", type=int, default=8, help="worker processes that build cards (0 = threads)")
+    # Computes mostly wait on games.db reads (NVMe likes many in flight), not CPU.
+    ap.add_argument("--processes", type=int, default=int(os.environ.get("ARAM_WRAPPED_PROCESSES", "16")),
+                    help="worker processes that build cards (0 = threads)")
     args = ap.parse_args()
 
     svc = WrappedService(
