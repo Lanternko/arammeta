@@ -438,9 +438,9 @@ class WrappedService:
         def item_url(iid: str) -> str | None:
             if not ddv:
                 return None
-            # Mayhem-specific variants (12xxxx / 22xxxx) share icons with base 4-digit items.
-            cand = iid[-4:] if len(iid) > 4 else iid
-            return f"/api/wrapped/dd/{ddv}/img/item/{cand}.png"
+            # Keep full ID first (e.g. 226668 Ultra Hydra only exists as 6-digit PNG);
+            # get_ddragon_asset falls back to the last 4 digits on 404 for Mayhem variants.
+            return f"/api/wrapped/dd/{ddv}/img/item/{iid}.png"
 
         def aug_url(icon_rel: str) -> str:
             return f"/assets/docs/{icon_rel.lstrip('/')}"
@@ -586,7 +586,15 @@ class WrappedService:
             upstream = f"{icon.group(1)}/img/champion/{icon.group(2)}.png" if icon else rel_path
             url = f"https://ddragon.leagueoflegends.com/cdn/{upstream}"
             req = urllib.request.Request(url, headers={"User-Agent": "arammeta-wrapped"})
-            data = urllib.request.urlopen(req, timeout=20).read()
+            try:
+                data = urllib.request.urlopen(req, timeout=20).read()
+            except urllib.error.HTTPError as exc:
+                m_item = re.match(r"^([^/]+/img/item/)(\d{5,})(\.png)$", upstream) if exc.code == 404 else None
+                if not m_item:
+                    raise
+                fb_url = f"https://ddragon.leagueoflegends.com/cdn/{m_item.group(1)}{m_item.group(2)[-4:]}{m_item.group(3)}"
+                fb_req = urllib.request.Request(fb_url, headers={"User-Agent": "arammeta-wrapped"})
+                data = urllib.request.urlopen(fb_req, timeout=20).read()
             if icon:
                 data = _crop_champion_icon(data)
             dest.parent.mkdir(parents=True, exist_ok=True)
