@@ -371,6 +371,29 @@ def test_wrapped_api_fifo_queue_and_overload_503(tmp_path, monkeypatch):
     assert svc_full._waiting_computes == 0
 
 
+def test_wrapped_api_prefers_live_riot_id_index_over_stale_parquet(tmp_path):
+    class _StubIndex:
+        def lookup(self, riot_id: str):
+            if pw._norm_riot_id(riot_id) == pw._norm_riot_id("賴清德#8964"):
+                return pw.Resolved("new-owner-puuid", "賴清德#8964", "riot-id-index")
+            return None
+
+    repo_root, db_path, cache_dir = _seed_workspace(tmp_path)
+    svc = WrappedService(
+        repo_root=repo_root,
+        data_root=tmp_path,
+        db_path=db_path,
+        cache_dir=cache_dir,
+        riot_id_index=_StubIndex(),
+    )
+    svc.load_references()
+    svc._id_index[pw._norm_riot_id("賴清德#8964")] = ("old-owner-puuid", "賴清德#8964")
+    svc._id_index[pw._norm_riot_id("OldOnly#tw2")] = ("legacy-puuid", "OldOnly#tw2")
+
+    assert svc._resolve_sync("賴清德#8964").puuid == "new-owner-puuid"
+    assert svc._resolve_sync("OldOnly#tw2").puuid == "legacy-puuid"
+
+
 def test_wrapped_api_worker_pool_path(tmp_path, monkeypatch):
     """processes > 0 sends computes to the pool; a thread pool stands in for processes here."""
     import pickle

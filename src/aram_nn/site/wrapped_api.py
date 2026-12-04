@@ -319,19 +319,23 @@ class WrappedService:
         norm_key = pw._norm_riot_id(normalized_query)
 
         with self._lock:
-            hit = self._id_index.get(norm_key)
-            if hit:
-                return pw.Resolved(hit[0], hit[1], "memory-index")
             neg_ts = self._neg_cache.get(norm_key)
             if neg_ts is not None and (time.monotonic() - neg_ts) < self.negative_ttl_sec:
                 raise pw.PlayerNotFound(normalized_query)
 
+        # Prefer the live Riot ID index over the older parquet snapshot so a
+        # Riot ID reassigned after someone renamed always resolves to the current owner.
         if self.riot_id_index is not None:
             resolved = self.riot_id_index.lookup(normalized_query)
             if resolved is not None:
-                with self._lock:
-                    self._id_index[norm_key] = (resolved.puuid, resolved.riot_id)
                 return resolved
+
+        with self._lock:
+            hit = self._id_index.get(norm_key)
+            if hit:
+                return pw.Resolved(hit[0], hit[1], "memory-index")
+
+        if self.riot_id_index is not None:
             # The index walks newest games first, so a recent-games scan adds nothing
             # (and costs ~30 s of games.db reads per miss).
             scan = False
