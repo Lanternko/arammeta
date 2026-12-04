@@ -13,6 +13,8 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -157,6 +159,7 @@ class WrappedService:
         max_concurrent_computes: int | None = None,
         max_queue_size: int | None = None,
         queue_timeout_sec: float | None = None,
+        processes: int | None = None,
     ) -> None:
         self.repo_root = (repo_root or default_repo_root()).resolve()
         self.data_root = (data_root or default_data_root(self.repo_root)).resolve()
@@ -183,6 +186,15 @@ class WrappedService:
             else _env_float("ARAM_WRAPPED_QUEUE_TIMEOUT_SEC", DEFAULT_QUEUE_TIMEOUT_SEC, minimum=0.1)
         )
 
+        # Card building is pure-Python JSON work: threads share one core (GIL), so
+        # under load the queue fills while the machine idles.  processes > 0 runs
+        # each compute in a worker process with its own copy of the references.
+        self.processes = (
+            max(0, processes) if processes is not None else _env_int("ARAM_WRAPPED_PROCESSES", 0, minimum=0)
+        )
+        self._pool: ProcessPoolExecutor | None = None
+        self._pool_lock = threading.Lock()
+
         self._lock = threading.Lock()
         self._id_index: dict[str, tuple[str, str]] = {}
         self._has_parquet_index = False
@@ -206,7 +218,7 @@ class WrappedService:
         self.patch_len: dict[str, float] = {}
         self._refs_loaded = False
 
-    def load_references(self) -> None:
+    def load_references(self, *, with_ids: bool = True) -> None:
         """Load static caches, champion/augment names, and the parquet Riot ID index."""
         tier_path = self.repo_root / "docs" / "api" / "tier-list.json"
         if tier_path.exists():
@@ -262,7 +274,8 @@ class WrappedService:
         if blue_path.exists():
             self.everyone_blue = float(json.loads(blue_path.read_text(encoding="utf-8"))["blue_win_rate"])
 
-        self._load_parquet_index()
+        if with_ids:
+            self._load_parquet_index()
         self._refs_loaded = True
 
     def _load_parquet_index(self) -> None:
@@ -422,6 +435,38 @@ class WrappedService:
             self._mem_results[(resolved.puuid, style)] = (time.monotonic(), payload)
         return payload
 
+    def _get_pool(self) -> ProcessPoolExecutor:
+        with self._pool_lock:
+            if self._pool is None:
+                self._pool = ProcessPoolExecutor(
+                    max_workers=self.processes,
+                    initializer=_worker_init,
+                    initargs=(self.repo_root, self.data_root, self.db_path, self.cache_dir),
+                )
+            return self._pool
+
+    async def _compute(self, resolved: pw.Resolved, style: str) -> dict[str, Any]:
+        if self.processes <= 0:
+            return await asyncio.to_thread(self._compute_and_cache_sync, resolved, style)
+        pool = self._get_pool()
+        try:
+            payload = await asyncio.wrap_future(pool.submit(_worker_compute, resolved, style))
+        except BrokenProcessPool:
+            with self._pool_lock:
+                if self._pool is pool:
+                    self._pool = None
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
+        with self._lock:
+            self._mem_results[(resolved.puuid, style)] = (time.monotonic(), payload)
+        return payload
+
+    def shutdown(self) -> None:
+        with self._pool_lock:
+            pool, self._pool = self._pool, None
+        if pool is not None:
+            pool.shutdown(wait=False, cancel_futures=True)
+
     async def get_player_payload(self, query: str, style: str = DEFAULT_STYLE) -> dict[str, Any]:
         if style not in STYLES:
             style = DEFAULT_STYLE
@@ -456,7 +501,7 @@ class WrappedService:
                 self._waiting_computes -= 1
             self._active_computes += 1
             try:
-                result = await asyncio.to_thread(self._compute_and_cache_sync, resolved, style)
+                result = await self._compute(resolved, style)
             finally:
                 self._active_computes -= 1
                 self._compute_sem.release()
@@ -525,6 +570,30 @@ class WrappedService:
                     self._dd_flight.pop(rel_path, None)
 
 
+_WORKER: WrappedService | None = None
+
+
+def _worker_init(repo_root: Path, data_root: Path, db_path: Path, cache_dir: Path) -> None:
+    """Process-pool initializer: one service per worker, references only (no name index)."""
+    global _WORKER
+    if os.name == "nt":
+        try:  # stay behind the crawler and the main API when every worker is busy
+            import ctypes
+
+            ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+        except (AttributeError, OSError):
+            pass
+    _WORKER = WrappedService(repo_root=repo_root, data_root=data_root, db_path=db_path, cache_dir=cache_dir)
+    _WORKER.load_references(with_ids=False)
+
+
+def _worker_compute(resolved: pw.Resolved, style: str) -> dict[str, Any]:
+    assert _WORKER is not None
+    payload = _WORKER._compute_and_cache_sync(resolved, style)
+    _WORKER._mem_results.clear()  # the parent keeps the in-memory cache
+    return payload
+
+
 def create_wrapped_app(
     service: WrappedService | None = None,
     *,
@@ -539,7 +608,10 @@ def create_wrapped_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         svc.ensure_loaded()
-        yield
+        try:
+            yield
+        finally:
+            svc.shutdown()
 
     app = FastAPI(title="ARAM Mayhem Wrapped API", version="0.1.0", lifespan=lifespan)
 
