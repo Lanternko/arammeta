@@ -694,14 +694,31 @@ function absolutize(text) {
   }
   function waitImages(root) {
     const imgs = [...root.querySelectorAll("img")];
-    return Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => {
+    return Promise.all(imgs.map(im => {
+      const waitLoad = im.complete ? Promise.resolve() : new Promise(res => {
+        let settled = false;
+        const done = () => { if (!settled) { settled = true; clearTimeout(t); res(); } };
+        const t = setTimeout(done, 4000);
+        im.addEventListener("load", done, { once: true });
+        im.addEventListener("error", done, { once: true });
+      });
+      return waitLoad.then(() => (im.naturalWidth > 0 && im.decode) ? im.decode().catch(() => {}) : undefined);
+    }));
+  }
+  function preloadBg(url) {
+    if (!url) return Promise.resolve();
+    return new Promise(res => {
       let settled = false;
       const done = () => { if (!settled) { settled = true; clearTimeout(t); res(); } };
       const t = setTimeout(done, 4000);
-      im.addEventListener("load", done, { once: true });
-      im.addEventListener("error", done, { once: true });
-    })));
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = () => (im.decode ? im.decode().catch(() => {}).finally(done) : done());
+      im.onerror = done;
+      im.src = url;
+    });
   }
+  const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   let fontEmbedCss = "";
   // iOS 上所有瀏覽器都是 WebKit；桌面 Safari 的 UA 沒有 Chrome/Chromium/Edg
   const isWebKit = /AppleWebKit/.test(navigator.userAgent) && (/iP(hone|ad|od)/.test(navigator.userAgent) || !/Chrome|Chromium|Edg|OPR/.test(navigator.userAgent));
@@ -713,7 +730,8 @@ function absolutize(text) {
     const clone = srcNode.cloneNode(true);
     exportHost.replaceChildren(clone);
     try {
-      await waitImages(clone);
+      void clone.offsetHeight;
+      await Promise.all([waitImages(clone), preloadBg(cur && cur.art_url), nextFrame()]);
       clone.querySelectorAll("img").forEach(im => { if (im.complete && im.naturalWidth === 0) im.remove(); });
       // 字型只嵌入一次，後面每張卡重用（不然每張都重抓 Google Fonts）
       if (!fontEmbedCss) fontEmbedCss = await window.htmlToImage.getFontEmbedCSS(clone);
