@@ -617,8 +617,26 @@ def _worker_init(repo_root: Path, data_root: Path, db_path: Path, cache_dir: Pat
             ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
         except (AttributeError, OSError):
             pass
+    _exit_with_parent()
     _WORKER = WrappedService(repo_root=repo_root, data_root=data_root, db_path=db_path, cache_dir=cache_dir)
     _WORKER.load_references(with_ids=False)
+
+
+def _exit_with_parent() -> None:
+    """Pool workers outlive a killed parent on Windows (restarts kill only the
+    :8793 listener), so each one leaves as soon as its parent's handle signals."""
+    import multiprocessing
+    from multiprocessing.connection import wait
+
+    parent = multiprocessing.parent_process()
+    if parent is None:
+        return
+
+    def watch() -> None:
+        wait([parent.sentinel])
+        os._exit(0)
+
+    threading.Thread(target=watch, name="exit-with-parent", daemon=True).start()
 
 
 def _worker_compute(resolved: pw.Resolved, style: str) -> dict[str, Any]:
