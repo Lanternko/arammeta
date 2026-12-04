@@ -49,8 +49,8 @@ RESULT_CACHE_TTL_SEC = 24 * 3600
 # v4: champion icons switch from loading-screen tiles to the DDragon square.
 # v5: omit Poro-Snax / biscuit consumables (2052, 2010) from review-card items.
 # v10: badge step-down (85/75/70), 英雄海, 朋友王/出生入死/獨行俠, and <champ>大師 fallback.
-# v12: soft duration weight for signature game, 6-digit item icon fallback, featured augment labels.
-RESULT_CACHE_VERSION = 12
+# v13: rename last-page penta label to 五殺PENTA.
+RESULT_CACHE_VERSION = 13
 NEGATIVE_CACHE_TTL_SEC = 600.0
 _DD_ALLOWED_RE = re.compile(
     r"^(?:img/champion/(?:tiles|splash)/[A-Za-z0-9_]+\.jpg|[0-9.]+/img/(?:champion|champion-icon|item)/[A-Za-z0-9_]+\.png)$"

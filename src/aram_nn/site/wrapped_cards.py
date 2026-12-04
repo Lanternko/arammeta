@@ -496,7 +496,7 @@ def build_wrapped_payload(
         )
     facts: list[tuple[str, str, str]] = []
     if tv.get("pentas"):
-        facts.append(("五殺", f'{tv["pentas"]}<small> 次</small>', "整隊被你一個人收掉"))
+        facts.append(("五殺PENTA", f'{tv["pentas"]}<small> 次</small>', "整隊被你一個人收掉"))
     elif tv.get("quadras"):
         facts.append(("四殺", f'{tv["quadras"]}<small> 次</small>', "差一隻就五殺"))
     if lg := tv.get("longest"):
