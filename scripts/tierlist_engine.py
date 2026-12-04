@@ -220,10 +220,14 @@ ITEM_BOOT_MIN_TOTAL_GOLD = 900
 # on which item you hold, so the champion page names that item instead of only
 # showing the augment.  An item qualifies only when, among 3081 holders of that
 # champion with the same number of legendary items, holding it beats not holding
-# it (a Mantel-Haenszel 95% lower bound above 0): a big with/without-3081 delta
-# on an item that still loses is not a recommendation.  Qualifying items rank by
-# the lower bound of synergy = gate - base, where base is the same stratified
-# difference among players without 3081.
+# it (a Mantel-Haenszel 95% lower bound above 0), AND it clears both absolute
+# sample floors and a relative pick-share floor among 3081 holders (dropping
+# niche/selection-bias combos such as Xerath IE that hit 150 games only because
+# the champion has tens of thousands of games).  Qualifying items rank by the
+# 95% lower bound of ``gate`` (the stratified win-rate gain with 3081) rather
+# than ``gate - base``, so items with a terrible non-3081 baseline (e.g.
+# Serpent's Fang or off-class crit items) are not rewarded for negative ``base``
+# and the ranking stays consistent with the displayed ``+lift``.
 DESTINY_AUGMENT_ID = 3081
 DESTINY_ITEM_MIN_GOLD = 2200          # legendary tier, same floor as the item stats
 DESTINY_MIN_SIDE_GAMES = 60           # per item, on EACH side (with and without 3081)
@@ -231,6 +235,9 @@ DESTINY_MIN_SIDE_GAMES = 60           # per item, on EACH side (with and without
 # item actually pays off; 60 games there let a short streak flip the pick.  150
 # keeps most of the champion coverage while making the sign stable.
 DESTINY_MIN_DESTINY_GAMES = 150
+# Relative pick floor among 3081 holders of that champion: prevents rare
+# high-roll/augment-combo items (<5% of 3081 games) from beating core builds.
+DESTINY_MIN_PICK_SHARE = 0.05
 # Never recommended next to 命定武器, though they still count toward the
 # legendary-item strata: these 6000-gold upgraded items (究極九頭蛇 226668,
 # 虛空獻祭 223069, 烏莉特的法帽 228002) are not picks players can aim for.
@@ -4135,6 +4142,7 @@ def compute_champ_destiny_items(
     *,
     min_side_games: int = DESTINY_MIN_SIDE_GAMES,
     min_destiny_games: int = DESTINY_MIN_DESTINY_GAMES,
+    min_pick_share: float = DESTINY_MIN_PICK_SHARE,
     counters: tuple[dict[int, list[int]], dict[tuple[int, int], list[int]]] | None = None,
 ) -> dict[int, dict]:
     """Best legendary item to hold alongside 命定武器, per champion.
@@ -4144,16 +4152,17 @@ def compute_champ_destiny_items(
     to build full".  For item ``i``: ``gate`` is the stratified (Mantel-Haenszel)
     win-rate difference holding vs not holding ``i`` among 3081 holders and
     ``base`` is the same among non-holders of 3081.  An item qualifies only when
-    the ``gate`` lower bound is above 0 - a large with/without-3081 delta is not
-    enough if holding the item with the augment still loses - and qualifying
-    items rank by the lower bound of ``synergy = gate - base``.  Sample floors:
-    ``min_destiny_games`` with 3081 and ``min_side_games`` without, per item.
+    the ``gate`` lower bound is above 0, it clears ``min_destiny_games`` with
+    3081, ``min_side_games`` without 3081, and accounts for at least
+    ``min_pick_share`` of that champion's 3081 games.  Qualifying items rank by
+    the ``gate`` 95% lower bound (``lcb``), matching the displayed ``lift`` and
+    avoiding negative-``base`` inflation from off-meta items.
 
     Returns ``{champion_id: {"item_id", "lift", "lcb", "synergy", "synergy_lcb",
     "alt"?}}`` where ``lift``/``lcb`` are the gate and its lower bound.  ``alt``
-    (same keys) is the runner-up when its synergy reaches the winner's
-    ``synergy_lcb``, i.e. the two cannot be told apart.  Champions with no
-    qualifying item are absent, and the site renders the augment card as before.
+    (same keys) is the runner-up when its ``lift`` reaches the winner's ``lcb``,
+    i.e. the two cannot be told apart.  Champions with no qualifying item are
+    absent, and the site renders the augment card as before.
 
     ``participants_json`` is streamed row by row (never materialised) because the
     patch is hundreds of thousands of games; the tally is compact int lists.
@@ -4169,11 +4178,17 @@ def compute_champ_destiny_items(
     for (cid, item_id), held in cells.items():
         if item_id in DESTINY_EXCLUDED_ITEM_IDS:
             continue
+        tot = totals[cid]
+        n_tot_yes = sum(tot[4 * k + 3] for k in range(7))
         n_yes = sum(held[4 * k + 3] for k in range(7))
         n_no = sum(held[4 * k + 1] for k in range(7))
-        if n_yes < min_destiny_games or n_no < min_side_games:
+        if (
+            n_yes < min_destiny_games
+            or n_no < min_side_games
+            or n_tot_yes <= 0
+            or (n_yes / n_tot_yes) < min_pick_share
+        ):
             continue
-        tot = totals[cid]
         gate = _mh_stratified_diff(tot, held, 2)
         base = _mh_stratified_diff(tot, held, 0)
         if gate is None or base is None:
@@ -4196,9 +4211,9 @@ def compute_champ_destiny_items(
     for cid, recs in ranked.items():
         # ties go to the lower item id so the payload is deterministic regardless
         # of database row order.
-        recs.sort(key=lambda r: (-r["synergy_lcb"], r["item_id"]))
+        recs.sort(key=lambda r: (-r["lcb"], r["item_id"]))
         top = dict(recs[0])
-        if len(recs) > 1 and recs[1]["synergy"] >= top["synergy_lcb"]:
+        if len(recs) > 1 and recs[1]["lift"] >= top["lcb"]:
             top["alt"] = dict(recs[1])
         best[cid] = top
     return best
