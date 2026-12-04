@@ -324,6 +324,7 @@ def test_wrapped_api_fifo_queue_and_overload_503(tmp_path, monkeypatch):
         max_concurrent_computes=1,
         max_queue_size=0,
         queue_timeout_sec=5.0,
+        busy_cooldown_sec=30.0,
     )
     svc_full.load_references()
     svc_full._id_index["first#tw2"] = ("p1", "First#tw2")
@@ -351,12 +352,20 @@ def test_wrapped_api_fifo_queue_and_overload_503(tmp_path, monkeypatch):
     assert svc_full._active_computes == 1
     r2 = client.get("/api/wrapped/player", params={"q": "Second#tw2"})
     assert r2.status_code == 503
-    assert r2.headers["retry-after"] == "5"
-    assert "請過幾秒再試" in r2.json()["detail"]
+    assert int(r2.headers["retry-after"]) == 30
+    assert r2.json()["retry_after"] == 30
+    assert "秒後再試" in r2.json()["detail"]
 
     gate.set()
     t1.join(timeout=3)
     assert t1_res == [200]
+    # Same IP remains in 30s cooldown even after the blocking request finishes.
+    r2_cd = client.get("/api/wrapped/player", params={"q": "Second#tw2"})
+    assert r2_cd.status_code == 503
+    assert 1 <= r2_cd.json()["retry_after"] <= 30
+
+    # Once cooldown expires (simulated via busy_cooldown_sec=0 / clearing), requests succeed again.
+    svc_full._busy_until.clear()
     assert client.get("/api/wrapped/player", params={"q": "Second#tw2"}).status_code == 200
     assert svc_full._active_computes == 0
     assert svc_full._waiting_computes == 0

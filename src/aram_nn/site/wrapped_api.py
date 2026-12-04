@@ -6,6 +6,7 @@ import asyncio
 import glob
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -41,6 +42,7 @@ DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR = 60
 DEFAULT_MAX_CONCURRENT_COMPUTES = 10
 DEFAULT_MAX_QUEUE_SIZE = 30
 DEFAULT_QUEUE_TIMEOUT_SEC = 45.0
+DEFAULT_BUSY_COOLDOWN_SEC = 30.0
 RESULT_CACHE_TTL_SEC = 24 * 3600
 # Bump when payload semantics change so cached cards are not served stale.
 # v2: profile badge follows the classes-card verdict (pick_role_verdict).
@@ -160,6 +162,7 @@ class WrappedService:
         max_queue_size: int | None = None,
         queue_timeout_sec: float | None = None,
         processes: int | None = None,
+        busy_cooldown_sec: float | None = None,
     ) -> None:
         self.repo_root = (repo_root or default_repo_root()).resolve()
         self.data_root = (data_root or default_data_root(self.repo_root)).resolve()
@@ -185,6 +188,11 @@ class WrappedService:
             if queue_timeout_sec is not None
             else _env_float("ARAM_WRAPPED_QUEUE_TIMEOUT_SEC", DEFAULT_QUEUE_TIMEOUT_SEC, minimum=0.1)
         )
+        self.busy_cooldown_sec = (
+            max(0.0, float(busy_cooldown_sec))
+            if busy_cooldown_sec is not None
+            else _env_float("ARAM_WRAPPED_BUSY_COOLDOWN_SEC", DEFAULT_BUSY_COOLDOWN_SEC, minimum=0.0)
+        )
 
         # Card building is pure-Python JSON work: threads share one core (GIL), so
         # under load the queue fills while the machine idles.  processes > 0 runs
@@ -199,6 +207,7 @@ class WrappedService:
         self._id_index: dict[str, tuple[str, str]] = {}
         self._has_parquet_index = False
         self._neg_cache: dict[str, float] = {}
+        self._busy_until: dict[str, float] = {}
         self._mem_results: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
         self._flight_lock = asyncio.Lock()
         self._in_flight: dict[tuple[str, str], asyncio.Future[dict[str, Any]]] = {}
@@ -345,6 +354,31 @@ class WrappedService:
             self._id_index[norm_key] = (resolved.puuid, resolved.riot_id)
             self._neg_cache.pop(norm_key, None)
         return resolved
+
+    def busy_cooldown_remaining(self, client_key: str) -> int:
+        if self.busy_cooldown_sec <= 0:
+            return 0
+        now = time.monotonic()
+        with self._lock:
+            until = self._busy_until.get(client_key)
+            if until is None:
+                return 0
+            if until <= now:
+                self._busy_until.pop(client_key, None)
+                return 0
+            if len(self._busy_until) > 4096:
+                self._busy_until = {k: v for k, v in self._busy_until.items() if v > now}
+            return max(1, math.ceil(until - now))
+
+    def mark_busy_cooldown(self, client_key: str) -> int:
+        if self.busy_cooldown_sec <= 0:
+            return 0
+        now = time.monotonic()
+        with self._lock:
+            self._busy_until[client_key] = now + self.busy_cooldown_sec
+            if len(self._busy_until) > 4096:
+                self._busy_until = {k: v for k, v in self._busy_until.items() if v > now}
+        return max(1, math.ceil(self.busy_cooldown_sec))
 
     def _result_disk_path(self, puuid: str, style: str) -> Path:
         safe_puuid = re.sub(r"[^A-Za-z0-9_-]", "_", puuid)
@@ -624,6 +658,7 @@ def create_wrapped_app(
                 allow_origins=origins,
                 allow_methods=["GET", "OPTIONS"],
                 allow_headers=["Content-Type"],
+                expose_headers=["Retry-After"],
             )
 
     templates_dir = svc.repo_root / "scripts" / "templates"
@@ -667,12 +702,24 @@ def create_wrapped_app(
         style: str = Query(DEFAULT_STYLE),
     ) -> JSONResponse:
         client_key = client_key_from_request(request)
+        rem = svc.busy_cooldown_remaining(client_key)
+        if rem > 0:
+            return JSONResponse(
+                {"detail": f"目前查詢人數較多，請 {rem} 秒後再試", "retry_after": rem},
+                status_code=503,
+                headers={"Retry-After": str(rem)},
+            )
         if not limiter.allow(client_key):
             raise HTTPException(status_code=429, detail="查詢次數過多，請稍後再試")
         try:
             payload = await svc.get_player_payload(q, style=style)
-        except WrappedBusyError as exc:
-            raise HTTPException(status_code=503, detail=str(exc), headers={"Retry-After": "5"}) from exc
+        except WrappedBusyError:
+            retry = svc.mark_busy_cooldown(client_key) or 5
+            return JSONResponse(
+                {"detail": f"目前查詢人數較多，請 {retry} 秒後再試", "retry_after": retry},
+                status_code=503,
+                headers={"Retry-After": str(retry)},
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="請輸入正確的 Riot ID（例如 名字#tw2）") from exc
         except (pw.PlayerNotFound, WrappedNotEnoughGames) as exc:
