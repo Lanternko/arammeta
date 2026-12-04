@@ -65,7 +65,60 @@ class RiotIdIndex:
 
     @staticmethod
     def _set_meta(con: sqlite3.Connection, key: str, value: int) -> None:
-        con.execute("INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", (key, value))
+        # Progress only moves one way (hi up, lo down), so a separate backfill
+        # process (scripts/backfill_riot_id_index.py) that finished first is never undone.
+        keep = "max" if key == "hi" else "min"
+        con.execute(
+            f"INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = {keep}(v, excluded.v)",
+            (key, value),
+        )
+
+    # ---- offline backfill (one process per rowid range) ----------------------
+    @staticmethod
+    def build_shard(games_db: Path, shard_path: Path, lo: int, hi: int, *, chunk_rows: int = CHUNK_ROWS, log=None) -> None:
+        """Index games with ``lo < rowid <= hi`` into ``shard_path``, newest first.
+
+        Resumable: the shard keeps its own cursor, so a rerun continues where it stopped.
+        """
+        shard = RiotIdIndex(shard_path, games_db, chunk_rows=chunk_rows)
+        con = shard._connect()
+        games = pw.connect_readonly(games_db)
+        try:
+            cur = shard._meta(con, "cursor")
+            cur = hi if cur is None else cur
+            while cur > lo:
+                bottom = max(lo, cur - chunk_rows)
+                rows = games.execute(
+                    "SELECT rowid, participants_private_json FROM games WHERE rowid > ? AND rowid <= ? "
+                    "AND queue_id = ? AND participants_private_json IS NOT NULL ORDER BY rowid DESC",
+                    (bottom, cur, pw.QUEUE_MAYHEM),
+                ).fetchall()
+                shard._apply(con, rows, newer=False)
+                cur = bottom
+                con.execute("INSERT INTO meta(k, v) VALUES('cursor', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", (cur,))
+                con.commit()
+                if log:
+                    log(shard_path.name, cur)
+        finally:
+            games.close()
+            con.close()
+
+    def merge_shards(self, shards_newest_first: list[Path], covered_from: int) -> None:
+        """Fold finished shards in (older names only fill gaps), then mark every game at
+        or below ``covered_from`` as indexed."""
+        con = self._connect()
+        try:
+            for path in shards_newest_first:
+                con.execute("ATTACH DATABASE ? AS s", (str(path),))
+                con.execute("INSERT OR IGNORE INTO ids SELECT norm, puuid FROM s.ids")
+                con.execute("INSERT OR IGNORE INTO latest SELECT puuid, riot_id FROM s.latest")
+                con.commit()
+                con.execute("DETACH DATABASE s")
+            if (self._meta(con, "lo") or 0) <= covered_from:
+                self._set_meta(con, "lo", 0)
+            con.commit()
+        finally:
+            con.close()
 
     def backfill_done(self) -> bool:
         con = self._connect()
