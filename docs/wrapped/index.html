@@ -690,8 +690,10 @@ function absolutize(text) {
   }
   function waitImages(root) {
     const imgs = [...root.querySelectorAll("img")];
-    return Promise.all(imgs.map(im => (im.complete && im.naturalWidth > 0) ? Promise.resolve() : new Promise(res => {
-      const done = () => res();
+    return Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => {
+      let settled = false;
+      const done = () => { if (!settled) { settled = true; clearTimeout(t); res(); } };
+      const t = setTimeout(done, 4000);
       im.addEventListener("load", done, { once: true });
       im.addEventListener("error", done, { once: true });
     })));
@@ -708,6 +710,7 @@ function absolutize(text) {
     exportHost.replaceChildren(clone);
     try {
       await waitImages(clone);
+      clone.querySelectorAll("img").forEach(im => { if (im.complete && im.naturalWidth === 0) im.remove(); });
       // 字型只嵌入一次，後面每張卡重用（不然每張都重抓 Google Fonts）
       if (!fontEmbedCss) fontEmbedCss = await window.htmlToImage.getFontEmbedCSS(clone);
       const opts = { width: 1080, height: 1920, pixelRatio: 1, cacheBust: false, fontEmbedCSS: fontEmbedCss };
@@ -848,7 +851,7 @@ function absolutize(text) {
     });
     const curSlide = slides[idx];
     const imgs = [...curSlide.querySelectorAll("img")];
-    const readyNow = imgs.every(im => im.complete && im.naturalWidth > 0);
+    const readyNow = imgs.every(im => im.complete);
     if (!readyNow) {
       hold("load", true); stage.classList.add("loading");
       Promise.all([document.fonts.ready.catch(() => {}), waitImages(curSlide)]).then(() => {
