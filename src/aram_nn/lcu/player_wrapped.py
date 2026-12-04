@@ -543,6 +543,15 @@ def lobby_rating_rows(parts: list, duration_sec: float) -> dict[str, tuple[float
             for p, b in zip(ps, boxes)}
 
 
+def _duration_rank_weight(duration_sec: float | int | None) -> float:
+    """Soft ramp (0.65 at 5 min -> 1.0 at 12+ min) so 8-9 min stomps do not
+    crowd out full-length carry games when picking the signature game."""
+    mins = float(duration_sec or 0) / 60.0
+    if mins >= 12.0:
+        return 1.0
+    return 0.65 + 0.35 * max(0.0, (mins - 5.0) / 7.0)
+
+
 def _rating_raw(X, beta: float, t0: float, center: dict | None = None, scale: dict | None = None):
     import numpy as np
 
@@ -738,11 +747,12 @@ def compute_wrapped(
         lobby = lobby_rating_rows(parts, g[1]) if rating else {}
         row_r = lobby.get(pu)
         r = game_rating(row_r, rating, win=win, clip=False) if row_r is not None else None
-        if r is not None and (best_rated is None or r > best_rated["_raw"]):
-            best_rated = {**one, "_raw": r, "rating": round(min(10.0, max(1.0, r)), 1)}
+        r_rank = (r * _duration_rank_weight(g[1])) if r is not None else 0.0
+        if r is not None and (best_rated is None or r_rank > best_rated["_raw"]):
+            best_rated = {**one, "_raw": r_rank, "rating": round(min(10.0, max(1.0, r)), 1)}
         # A win beats any loss (a "best game" that was lost reads wrong on a card),
-        # then rated beats unrated, then rating, kills, damage.
-        rank = (win, r is not None, r if r is not None else 0.0, k, dmg)
+        # then rated beats unrated, then duration-weighted rating, kills, damage.
+        rank = (win, r is not None, r_rank, k, dmg)
         if cid not in champ_best or rank > champ_best[cid]["_rank"]:
             champ_best[cid] = {
                 **one, "_rank": rank, "rating": round(min(10.0, max(1.0, r)), 1) if r is not None else None,
