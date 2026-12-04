@@ -244,15 +244,35 @@ class WrappedService:
             names = {"augs": {}}
         augs = dict(names.get("augs") or {})
         for k, v in (current.get("augs") or {}).items():
-            augs[k] = {"name": v.get("name_zh") or v.get("name"), "icon": v.get("icon")}
+            augs[k] = {"name": v.get("name_zh") or v.get("name"), "icon": v.get("icon"), "rarity": v.get("rarity")}
         for k, key in METAL_KEYS.items():
             a = augs.get(k)
             if a and a.get("name") and not a["name"].endswith(key):
                 augs[k] = {**a, "name": f'{a["name"]} {key}'}
+        champ_aug_wr: dict[str, dict[str, float]] = {}
+        aug_stats_path = self.docs_dir / "api" / "champions" / "augment-stats.json"
+        if aug_stats_path.exists():
+            try:
+                raw_as = json.loads(aug_stats_path.read_text(encoding="utf-8"))
+                for cid, buckets in (raw_as.get("champs") or raw_as).items():
+                    if not isinstance(buckets, dict):
+                        continue
+                    wr_map: dict[str, float] = {}
+                    for rows in buckets.values():
+                        if not isinstance(rows, list):
+                            continue
+                        for row in rows:
+                            if isinstance(row, dict) and row.get("id") is not None and row.get("wr") is not None:
+                                wr_map[str(row["id"])] = float(row["wr"])
+                    if wr_map:
+                        champ_aug_wr[str(cid)] = wr_map
+            except Exception:
+                pass
         self.names = {
             "augs": augs,
             "champs": current.get("champs") or {},
             "ddv": current.get("ddv") or "",
+            "champ_aug_wr": champ_aug_wr,
         }
 
         site_css = self.repo_root / "scripts" / "templates" / "site.css"

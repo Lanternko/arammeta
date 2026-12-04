@@ -223,13 +223,34 @@ def _review_card(
         + "</div>"
     )
     items = [item_url(str(i)) for i in g.get("items") or [] if is_review_item(i)]
-    augs = [real_augment(names, a) for a in g.get("augments") or []]
+    raw_augs = [(str(a), real_augment(names, a)) for a in g.get("augments") or []]
+    valid_augs = [(aid, m) for aid, m in raw_augs if m and m.get("icon")]
+    c_wr = (names.get("champ_aug_wr") or {}).get(str(g.get("champion_id"))) or {}
+    rar_rank = {"kPrismatic": 3, "kGold": 2, "kSilver": 1}
+    # Put highest champion-WR augments at the end so they can be expanded with names.
+    valid_augs.sort(key=lambda pair: (c_wr.get(pair[0], -1.0), rar_rank.get(pair[1].get("rarity") or "", 0)))
+    # Greedily expand up to the last 2 augments within a single-row 840px width budget.
+    named_idx: set[int] = set()
+    used_w = len(valid_augs) * 96 - (12 if valid_augs else 0)
+    for pos in range(len(valid_augs) - 1, max(-1, len(valid_augs) - 3), -1):
+        nm = str(valid_augs[pos][1].get("name") or "").strip()
+        if not nm:
+            continue
+        extra_w = 14 + (154 if len(nm) >= 6 else len(nm) * 26) + 20
+        if not named_idx or used_w + extra_w <= 840:
+            named_idx.add(pos)
+            used_w += extra_w
     kit = "".join(f'<img src="{html.escape(u, quote=True)}" crossorigin="anonymous">' for u in items if u)
-    kit_a = "".join(
-        f'<img class="a" src="{html.escape(aug_url(m["icon"]), quote=True)}" crossorigin="anonymous">'
-        for m in augs
-        if m and m.get("icon")
-    )
+    kit_a_parts: list[str] = []
+    for pos, (_, m) in enumerate(valid_augs):
+        icon_tag = f'<img class="a" src="{html.escape(aug_url(m["icon"]), quote=True)}" crossorigin="anonymous">'
+        if pos in named_idx:
+            nm = str(m.get("name") or "").strip()
+            cls = "aug-feat is-long" if len(nm) >= 6 else "aug-feat"
+            kit_a_parts.append(f'<span class="{cls}">{icon_tag}<span class="af-name">{html.escape(nm)}</span></span>')
+        else:
+            kit_a_parts.append(icon_tag)
+    kit_a = "".join(kit_a_parts)
     cmp_html = ""
     ref, pm = champ_ref.get(g["champion_id"]), g.get("per_minute")
     role = (meta.get("tags") or [""])[0]
