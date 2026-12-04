@@ -254,6 +254,51 @@ def test_player_badge_stats_from_wrapped_stats():
     assert abs(mine["red"] - 25 / 40) < 1e-9
 
 
+def test_pick_badge_step_down_champ_pool_and_fallbacks():
+    u = [i / 100 for i in range(100)]
+    ref = {"kills": u, "kda": u, "it_rabadon": u}
+    # 85% T3 beats 78% T1 because the 85% pass checks all tiers before stepping down
+    b = pw.pick_badge({"kills": 0.78, "it_rabadon": 0.88}, ref)
+    assert b["title"] == "滿裝法師"
+    # Nothing >= 85%: 75% pass picks T1 over 72% T2
+    b = pw.pick_badge({"kills": 0.78, "kda": 0.72}, ref)
+    assert b["title"] == "人頭 KING"
+    # Nothing >= 75%: 70% pass picks T2
+    b = pw.pick_badge({"kills": 0.60, "kda": 0.72}, ref)
+    assert b["title"] == "明哲保身"
+    # Normalized champ_pool percentile works directly without ref['champ_pool']
+    b = pw.pick_badge({"kills": 0.60, "champ_pool": 0.90}, ref)
+    assert b["title"] == "英雄海"
+
+    champs = {
+        "55": {"name": "卡特蓮娜", "rawWr": 0.48},
+        "141": {"name": "慨影", "rawWr": 0.50},
+    }
+    # 朋友王: >= 2 duos with strong multi-queue share
+    st_friends = pw.WrappedStats(riot_id="a#b", first_ms=0, last_ms=0, games=100, wins=50, seconds_played=100000)
+    st_friends.duos = [{"games": 30}, {"games": 20}]
+    assert pw.pick_fallback_badge(st_friends, champs)["title"] == "朋友王"
+
+    # 出生入死: dedicated single duo
+    st_one = pw.WrappedStats(riot_id="a#b", first_ms=0, last_ms=0, games=100, wins=50, seconds_played=100000)
+    st_one.duos = [{"games": 45}, {"games": 8}]
+    assert pw.pick_fallback_badge(st_one, champs)["title"] == "出生入死"
+
+    # 獨行俠: no duos with >= 20 games
+    st_solo = pw.WrappedStats(riot_id="a#b", first_ms=0, last_ms=0, games=30, wins=15, seconds_played=30000)
+    st_solo.duos = []
+    assert pw.pick_fallback_badge(st_solo, champs)["title"] == "獨行俠"
+
+    # 最強英雄保底: <英雄名>大師 (when duos don't trigger 朋友王/出生入死/獨行俠)
+    st_champ = pw.WrappedStats(riot_id="a#b", first_ms=0, last_ms=0, games=100, wins=50, seconds_played=100000)
+    st_champ.duos = [{"games": 12}]
+    st_champ.champions = [
+        {"champion_id": "141", "games": 11, "wins": 6},
+        {"champion_id": "55", "games": 9, "wins": 7},
+    ]
+    assert pw.pick_fallback_badge(st_champ, champs)["title"] == "卡特蓮娜大師"
+
+
 def _load_build_wrapped_search():
     import importlib.util
     from pathlib import Path

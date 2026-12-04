@@ -995,6 +995,8 @@ def role_share_distribution(
 # game's patch mean (games got ~2 min longer over the year).
 BADGE_MIN_GAMES, BADGE_KEEP = 10, 5000
 BADGE_TIER_PCTL = {1: 0.85, 2: 0.85, 3: 0.85}
+BADGE_PCTL_STEPS = (0.85, 0.75, 0.70)
+BADGE_POOL_MIN_GAMES = 15
 BADGE_ITEM_MIN_RATE = 0.30     # item badges also need the item in this share of the player's games
 BADGE_RED_MIN_GAMES = 30
 BADGE_RED_PRIOR = 10           # red-side win rate shrunk toward 50% by this many games
@@ -1019,6 +1021,7 @@ BADGES = (  # (tier, metric, side, title, sentence: {top} = top-x%, {pct} = beat
     (3, "it_rabadon", "high", "滿裝法師", "你 {rate}% 的對局都有出死亡之帽"),
     (3, "it_hubris", "high", "心高氣傲", "你 {rate}% 的對局都有出傲慢"),
     (3, "red", "high", "紅方大師", "你的紅方勝率是前 {top}%"),
+    (3, "champ_pool", "high", "英雄海", "同場次下你玩過的英雄數是前 {top}%"),
 )
 
 
@@ -1080,7 +1083,7 @@ def player_means(edge_means: dict, games: int, seconds: int) -> dict:
     return out
 
 
-def player_badge_stats(stats: "WrappedStats", ref: dict | None) -> dict:
+def player_badge_stats(stats: "WrappedStats", ref: dict | None, *, pool_ref: dict | None = None) -> dict:
     """Every BADGES metric for one player, on the same scale as ``_badge_reference``."""
     mine = player_means(stats.edge_means, stats.games, stats.seconds_played)
     mine.pop("length", None)
@@ -1102,28 +1105,73 @@ def player_badge_stats(stats: "WrappedStats", ref: dict | None) -> dict:
             rate = have.get(item_id, 0) / stats.games
             if rate >= BADGE_ITEM_MIN_RATE:
                 mine[f"it_{k}"] = rate
+    if pool_ref and stats.games >= BADGE_POOL_MIN_GAMES:
+        pe = champ_pool_edge(stats.games, len(stats.champions), pool_ref)
+        if pe is not None:
+            mine["champ_pool"] = pe["percentile"]
     return mine
 
 
 def pick_badge(mine: dict, ref: dict | None) -> dict | None:
     """{title, text, metric, percentile, tier} for the most extreme stat of the first
-    tier that has one above BADGE_TIER_PCTL, or None."""
-    for tier in sorted(BADGE_TIER_PCTL):
-        best = None
-        for t, metric, side, title, sentence in BADGES:
-            dist = (ref or {}).get(metric)
-            if t != tier or not dist or metric not in mine:
-                continue
-            below = bisect.bisect_left(dist, mine[metric]) / len(dist)
-            pctl = below if side == "high" else 1.0 - bisect.bisect_right(dist, mine[metric]) / len(dist)
-            if pctl >= BADGE_TIER_PCTL[tier] and (best is None or pctl > best["percentile"]):
-                top = max(1, math.ceil(round((1 - pctl) * 100, 6)))
-                best = {"title": title, "metric": metric, "percentile": pctl, "tier": tier,
-                        "text": sentence.format(top=top, pct=min(99, int(pctl * 100)),
-                                                rate=min(100, round(mine[metric] * 100)))}
-        if best:
-            return best
+    tier that clears 85%, stepping down to 75% then 70% across tiers, or None."""
+    tiers = sorted(BADGE_TIER_PCTL)
+    for cutoff in BADGE_PCTL_STEPS:
+        for tier in tiers:
+            best = None
+            for t, metric, side, title, sentence in BADGES:
+                if t != tier or metric not in mine:
+                    continue
+                if metric == "champ_pool":
+                    pctl = float(mine[metric])
+                else:
+                    dist = (ref or {}).get(metric)
+                    if not dist:
+                        continue
+                    below = bisect.bisect_left(dist, mine[metric]) / len(dist)
+                    pctl = below if side == "high" else 1.0 - bisect.bisect_right(dist, mine[metric]) / len(dist)
+                if pctl >= cutoff and (best is None or pctl > best["percentile"]):
+                    top = max(1, math.ceil(round((1 - pctl) * 100, 6)))
+                    best = {"title": title, "metric": metric, "percentile": pctl, "tier": tier,
+                            "text": sentence.format(top=top, pct=min(99, int(pctl * 100)),
+                                                    rate=min(100, round(mine[metric] * 100)))}
+            if best:
+                return best
     return None
+
+
+def pick_fallback_badge(stats: "WrappedStats", champs: dict[str, dict], *, prior: int = 5) -> dict | None:
+    """Social / best-champion fallback badge when no stat badge clears the 70% floor."""
+    g = stats.games
+    duos = stats.duos or []
+    if g >= 15 and len(duos) >= 2:
+        s0, s1 = duos[0]["games"] / g, duos[1]["games"] / g
+        if s1 >= 0.15 and (s0 + s1) >= 0.40:
+            return {"title": "朋友王", "metric": "duos_multi", "percentile": 0.0, "tier": 4,
+                    "text": "你總是跟一群朋友一起排大亂鬥"}
+    if g >= 15 and len(duos) >= 1:
+        s0 = duos[0]["games"] / g
+        s1 = duos[1]["games"] / g if len(duos) >= 2 else 0.0
+        if s0 >= 0.30 and s1 < 0.15:
+            return {"title": "出生入死", "metric": "duos_one", "percentile": 0.0, "tier": 4,
+                    "text": f"你 {round(s0 * 100)}% 的對局都跟同一位夥伴並肩作戰"}
+    if g >= 20 and not duos:
+        return {"title": "獨行俠", "metric": "duos_solo", "percentile": 0.0, "tier": 4,
+                "text": "獨來獨往，靠自己打完這一年"}
+
+    known = [c for c in (stats.champions or []) if c["champion_id"] in champs]
+    pool = [c for c in known if c["games"] >= 3] or known
+    if not pool:
+        return None
+
+    def _shrunk_wr(c: dict) -> tuple[float, int]:
+        pop = (champs[c["champion_id"]].get("rawWr") or 0.5)
+        return ((c["wins"] + prior * pop) / (c["games"] + prior), c["games"])
+
+    best = max(pool, key=_shrunk_wr)
+    cname = champs[best["champion_id"]]["name"]
+    return {"title": f"{cname}大師", "metric": "best_champ", "percentile": 0.0, "tier": 4,
+            "text": f"你的{cname}是今年最拿手的招牌英雄"}
 
 
 def everyone_role_share(champ_meta: dict[str, dict]) -> dict[str, float]:

@@ -324,7 +324,10 @@ def render(stats: pw.WrappedStats, names: dict, percentile: float | None,
 
     # 職業頁的主句與一句佐證
     class_fact = ""
-    badge = pw.pick_badge(pw.player_badge_stats(stats, badge_ref), badge_ref)
+    badge = (
+        pw.pick_badge(pw.player_badge_stats(stats, badge_ref, pool_ref=pool_ref), badge_ref)
+        or pw.pick_fallback_badge(stats, champs)
+    )
     pool = len(champs)
     played = len({c["champion_id"] for c in stats.champions if c["champion_id"] in champs})
     missing = [champs[k]["name"] for k in champs if k not in {c["champion_id"] for c in stats.champions}]

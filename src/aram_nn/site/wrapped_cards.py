@@ -300,7 +300,10 @@ def build_wrapped_payload(
     class_rows, _ = pw.class_breakdown(stats.champions, champs, class_wr=class_wr)
     verdict = pw.pick_role_verdict(class_rows, pw.everyone_role_share(champs), class_wr)
     rbadge = pw.role_badge(verdict, class_rows)
-    badge = pw.pick_badge(pw.player_badge_stats(stats, badge_ref), badge_ref)
+    badge = (
+        pw.pick_badge(pw.player_badge_stats(stats, badge_ref, pool_ref=pool_ref), badge_ref)
+        or pw.pick_fallback_badge(stats, champs)
+    )
     pool = len(champs)
     played = len({c["champion_id"] for c in stats.champions if c["champion_id"] in champs})
     missing = [champs[k]["name"] for k in champs if k not in {c["champion_id"] for c in stats.champions}]
