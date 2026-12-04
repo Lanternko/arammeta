@@ -36,9 +36,9 @@ from .wrapped_cards import (
 )
 
 DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR = 60
-DEFAULT_MAX_CONCURRENT_COMPUTES = 6
-DEFAULT_MAX_QUEUE_SIZE = 60
-DEFAULT_QUEUE_TIMEOUT_SEC = 25.0
+DEFAULT_MAX_CONCURRENT_COMPUTES = 10
+DEFAULT_MAX_QUEUE_SIZE = 30
+DEFAULT_QUEUE_TIMEOUT_SEC = 45.0
 RESULT_CACHE_TTL_SEC = 24 * 3600
 # Bump when payload semantics change so cached cards are not served stale.
 # v2: profile badge follows the classes-card verdict (pick_role_verdict).
