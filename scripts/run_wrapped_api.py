@@ -20,9 +20,13 @@ def main() -> int:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8793)
     ap.add_argument("--db", type=pathlib.Path, default=None, help="optional read-only games.db or snapshot path")
+    ap.add_argument("--processes", type=int, default=8, help="worker processes that build cards (0 = threads)")
     args = ap.parse_args()
 
-    svc = WrappedService(repo_root=ROOT, db_path=args.db)
+    svc = WrappedService(
+        repo_root=ROOT, db_path=args.db, processes=args.processes,
+        max_concurrent_computes=args.processes or None,
+    )
     # Every Riot ID ever seen in games.db (old names included); built in the background.
     # Kept beside games.db (the data drive): it grows to roughly a GB.
     svc.riot_id_index = RiotIdIndex(svc.db_path.parent / "wrapped_riot_ids.sqlite", svc.db_path)
