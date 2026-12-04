@@ -36,8 +36,8 @@ main{position:relative;z-index:1;min-height:calc(100dvh - 72px);display:flex;fle
 .year{font-family:Inter,sans-serif;font-weight:900;font-size:clamp(72px,13vw,168px);line-height:.95;letter-spacing:-.04em;color:var(--brand-hi);animation:land-rise .55s cubic-bezier(.16,1,.3,1) .04s both}
 h1{margin-top:8px;font-weight:900;font-size:clamp(36px,6.4vw,84px);line-height:1.08;letter-spacing:.01em;animation:land-rise .55s cubic-bezier(.16,1,.3,1) .11s both}
 form{position:relative;margin-top:40px;width:min(640px,100%);display:flex;align-items:center;gap:8px;padding:8px;
-  border-radius:999px;background:rgba(18,16,26,.78);border:1px solid var(--line);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .3s var(--ease),box-shadow .3s var(--ease),background-color .3s var(--ease);
+  border-radius:999px;background:rgba(18,16,26,.88);border:1px solid var(--line);
+  transition:border-color .3s var(--ease),box-shadow .3s var(--ease),background-color .3s var(--ease);
   animation:land-rise .55s cubic-bezier(.16,1,.3,1) .18s both}
 form:focus-within{border-color:rgba(192,132,252,.7);box-shadow:0 0 0 4px rgba(192,132,252,.16)}
 form input{flex:1 1 0;min-width:0;transition:flex-grow .45s var(--ease),padding .45s var(--ease),opacity .25s var(--ease);height:56px;padding:0 20px;border:0;background:transparent;color:var(--ink);
@@ -456,7 +456,7 @@ function absolutize(text) {
   /* ---------- 背景：立體紙雕波紋（保留原 18 層色階 + 視差、投影、雙諧波與搜尋互動） ---------- */
   const cv = $("waves"), cx = cv.getContext("2d"), formEl = $("f");
   let W = 0, H = 0, dpr = 1;
-  function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; }
+  function size() { dpr = Math.min(devicePixelRatio || 1, 1.25); W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr); }
   size(); addEventListener("resize", size);
   let mx = 0.5, my = 0.35, tmx = 0.5, tmy = 0.35;
   if (!reduce && matchMedia("(pointer: fine)").matches) {
@@ -473,6 +473,7 @@ function absolutize(text) {
   const N = 18;
   let energy = 1, phase = 0, lastT = 0;
   function draw(t) {
+    if (!reduce && lastT && t - lastT < 32) { requestAnimationFrame(draw); return; }
     const storyEl = $("story");
     if (!storyEl || !storyEl.classList.contains("open")) {
       const dt = lastT ? Math.min(0.05, (t - lastT) * 0.001) : 0.016;
@@ -498,8 +499,8 @@ function absolutize(text) {
         const lx = ox + px * k, ly = oy + py * k;
 
         cx.beginPath();
-        for (let s = 0; s <= 120; s++) {
-          const a = Math.PI * s / 120;
+        for (let s = 0; s <= 64; s++) {
+          const a = Math.PI * s / 64;
           const p1 = a * 5 + phase * (1.25 + k * 0.55) + i * 0.85;
           const p2 = a * 9 - phase * (0.85 + k * 0.35) + i * 0.45;
           const wob = 1 + amp * (Math.sin(p1) + 0.42 * Math.sin(p2)) * Math.sin(a);
@@ -511,14 +512,12 @@ function absolutize(text) {
         band.addColorStop(0, `rgb(${clamp(c[0] + 18)},${clamp(c[1] + 16)},${clamp(c[2] + 22)})`);
         band.addColorStop(1, `rgb(${clamp(c[0] * 0.82)},${clamp(c[1] * 0.82)},${clamp(c[2] * 0.88)})`);
 
+        cx.strokeStyle = "rgba(5,3,14,.38)";
+        cx.lineWidth = 10 * dpr;
+        cx.stroke();
         cx.fillStyle = band;
-        cx.shadowColor = "rgba(5,3,14,.52)";
-        cx.shadowBlur = 22 * dpr;
-        cx.shadowOffsetY = 8 * dpr;
         cx.fill();
 
-        cx.shadowBlur = 0;
-        cx.shadowOffsetY = 0;
         cx.strokeStyle = `rgba(255,255,255,${(0.06 + k * 0.14).toFixed(3)})`;
         cx.lineWidth = 1 * dpr;
         cx.stroke();
