@@ -61,6 +61,8 @@ Frontend lane 不得 stage `docs/api/tier-list.json`、champion shards、radar �
 
 英雄網址直接回傳有英雄名稱、Bayesian 勝率、樣本與資料範圍的 HTML，並由建置期從該英雄的 detail shard 寫入稜彩／金色／銀色增幅前 5 名、核心出裝前 3 組、鞋子與召喚師技能前 2 名的靜態排名（三語各自本地化；空資料整段省略），再以 `scripts/templates/champion-shell.js` 原地載入一份共用 `docs/assets/app-shell.html` 取代它，保留英雄 canonical 與三語 alternate。靜態區塊只在互動 UI 接手前存在（loader 會移除），不可與互動內容重複顯示。排名前另有一段由數據生成的分析文字（`src/aram_nn/site/champion_analysis.py`：強度排名、增幅取捨、常見低勝率裝、前後期、陣容適配），loader 一樣會移除；同一份文字由 data build 寫到 `docs/api/champions/analysis/<cid>.json`，在英雄頁「其他」分頁顯示。Shell-only 不寫這個 JSON（`api/` 必須逐位元保留），新英雄或新文案要等下一次 data publish 才進「其他」分頁。這兩個共用檔、英雄 HTML 和 Sitemap 必須 atomic publish；共用 body 檔標記 noindex，不獨立收錄。驗證直接開啟英雄網址不跳首頁、互動詳情可用、關閉 JS 後仍看得到排名數字，以及 `/en/`、`/zh-cn/` 的語言與 canonical。
 
+年度回顧 `/wrapped/` 由 `scripts/build_wrapped_page.py` 獨立產生。兩條 tier-list build 都會把輸出目錄中現有、可索引且指向自身 canonical 的 `wrapped/index.html` 納入 sitemap。
+
 ## Lane 3 — generator or schema publish
 
 只有 public payload schema、統計計算、sharding、artifact dependency 或 builder contract 改變才走這條 lane。先 review source、跑相關 tests，再整合 source；接著用 lane 1 做完整 atomic build，使 generated artifacts 與新 code 同版。

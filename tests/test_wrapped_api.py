@@ -117,10 +117,11 @@ def test_wrapped_api_resolves_inputs_caches_and_serves_assets(tmp_path):
 
     assert client.get("/api/wrapped/health").json() == {"ok": True}
 
-    # Landing HTML serves with injected CSS and OG tags
+    # The backend preview points search and sharing at the public landing page.
     home = client.get("/")
     assert home.status_code == 200
-    assert 'property="og:url" content="https://arammeta.com/wrapped"' in home.text
+    assert '<link rel="canonical" href="https://arammeta.com/wrapped/">' in home.text
+    assert 'property="og:url" content="https://arammeta.com/wrapped/"' in home.text
     assert ".wcard.profile .profile" in home.text
 
     # Query with missing space, uppercase, full-width #, and omitted #tw2
