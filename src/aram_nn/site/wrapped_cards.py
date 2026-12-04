@@ -447,7 +447,7 @@ def build_wrapped_payload(
     blocks.append(
         (
             "最常一起玩的隊友",
-            duo_rows or '<div class="solo">你是獨行玩家</div><div class="c">沒有跟誰一起玩超過 5 場</div>',
+            duo_rows or '<div class="solo">你是獨行玩家</div><div class="c">誰懂單排的快樂？</div>',
         )
     )
     p1_plain = "".join(f'<div class="p1"><div class="k">{k}</div>{v}</div>' for k, v in blocks)

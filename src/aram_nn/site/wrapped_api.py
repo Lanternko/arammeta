@@ -41,7 +41,7 @@ RESULT_CACHE_TTL_SEC = 24 * 3600
 # v2: profile badge follows the classes-card verdict (pick_role_verdict).
 # v4: champion icons switch from loading-screen tiles to the DDragon square.
 # v5: omit Poro-Snax / biscuit consumables (2052, 2010) from review-card items.
-RESULT_CACHE_VERSION = 6
+RESULT_CACHE_VERSION = 7
 NEGATIVE_CACHE_TTL_SEC = 600.0
 _DD_ALLOWED_RE = re.compile(
     r"^(?:img/champion/(?:tiles|splash)/[A-Za-z0-9_]+\.jpg|[0-9.]+/img/(?:champion|champion-icon|item)/[A-Za-z0-9_]+\.png)$"
