@@ -1247,8 +1247,8 @@
       ]
     }
   },
-  "data_dragon_version": "16.23.1",
-  "generated_at": "2026-12-08T11:57:36Z",
+  "data_dragon_version": "16.24.1",
+  "generated_at": "2026-12-09T03:11:06Z",
   "patch_prefix": "16.23",
   "primary_role_by_champion": {
     "Aatrox": "Fighter",
