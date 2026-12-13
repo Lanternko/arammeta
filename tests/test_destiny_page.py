@@ -1,19 +1,46 @@
 import json
+import re
 
-from aram_nn.site.destiny_page import write_destiny_pages
+from aram_nn.site.destiny_page import (
+    destiny_common_items,
+    destiny_faqs,
+    destiny_summary,
+    destiny_view_model,
+    render_destiny_adsense_tag,
+    write_destiny_pages,
+)
 
 
 def _payload():
     return {
         "patch_prefix": "16.23", "ddv": "16.23.1",
-        "augs": {"3081": {"icon": "assets/icons/destiny.png"}},
+        "augs": {
+            "3081": {
+                "icon": "assets/icons/destiny.png",
+                "rarity": "kGold",
+                "name_zh": "命定武器",
+                "name_en": "Weapon of Destiny",
+                "desc_zh": "你的第一個傳說道具會變成命定武器。",
+                "desc_en": "Your first Legendary Item becomes the Weapon of Destiny.",
+                "wr": 0.5241,
+                "lift": 0.0249,
+                "pick": 0.6956,
+                "g": 3255020,
+                "slots": [
+                    [1881807, 0.5273, 0.0272, 1],
+                    [1230567, 0.5200, 0.0198, 1],
+                    [127334, 0.5185, 0.0184, 1],
+                    [11502, 0.4906, -0.0056, 1],
+                ],
+            }
+        },
         "itemLut": {"3089": {"e": "Rabadon's Deathcap", "z": "死亡之帽"}, "3032": {"e": "Yun Tal", "z": "芮蘭颶風箭"}},
         "champs": {
-            "10": {"name_zh": "凱爾", "name_en": "Kayle", "alias": "Kayle", "tags": ["Marksman"],
+            "10": {"name_zh": "凱爾", "name_en": "Kayle", "alias": "Kayle", "tags": ["Marksman"], "wr": 0.512,
                    "destinyItem": {"id": 3032, "lift": 0.066, "alt": {"id": 3089, "lift": 0.05}}},
-            "1": {"name_zh": "安妮", "name_en": "Annie", "alias": "Annie", "tags": ["Mage"],
+            "1": {"name_zh": "安妮", "name_en": "Annie", "alias": "Annie", "tags": ["Mage"], "wr": 0.505,
                   "destinyItem": {"id": 3089, "lift": 0.09, "prev": True}},
-            "2": {"name_zh": "歐拉夫", "name_en": "Olaf", "alias": "Olaf", "tags": ["Fighter"]},
+            "2": {"name_zh": "歐拉夫", "name_en": "Olaf", "alias": "Olaf", "tags": ["Fighter"], "wr": 0.495},
         },
     }
 
@@ -55,3 +82,69 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
 
 def test_destiny_pages_skip_without_payload(tmp_path):
     assert write_destiny_pages(tmp_path) == []
+
+
+def test_destiny_view_model_extracts_summary_slots_and_omits_raw_counts():
+    vm = destiny_view_model(_payload(), {}, locale="en", champion_slugs={"kayle"})
+    summary = vm["summary"]
+    assert summary["id"] == "3081"
+    assert summary["patch"] == "26.23"
+    assert summary["rarity"] == "kGold"
+    assert summary["win_rate"] == 0.5241
+    assert summary["lift"] == 0.0249
+    assert summary["pick_rate"] == 0.6956
+    assert len(summary["slots"]) == 4
+    assert summary["slots"][0] == {"slot": 1, "win_rate": 0.5273, "lift": 0.0272, "positive": True}
+    assert summary["slots"][3] == {"slot": 4, "win_rate": 0.4906, "lift": -0.0056, "positive": False}
+    # Policy A2: raw sample counts must not leak into view-model summary or FAQs.
+    serialized = json.dumps({"summary": summary, "faqs": vm["faqs"]}, ensure_ascii=False)
+    assert "3255020" not in serialized and "1881807" not in serialized
+    assert vm["rows"][0]["champ_wr"] == 0.505
+    assert vm["rows"][1]["item_ids"] == ["3032", "3089"]
+    common = destiny_common_items(vm["rows"], limit=2)
+    assert len(common) == 2 and common[0]["champion_count"] == 1
+
+
+def test_destiny_seo_titles_and_faq_jsonld_in_three_locales(tmp_path):
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
+    write_destiny_pages(tmp_path)
+
+    en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
+    assert "<title>Weapon of Destiny Best Items — ARAM Mayhem Patch 26.23 · arammeta</title>" in en
+    assert "og:locale' content='en_US'" in en
+    assert "twitter:card' content='summary'" in en
+    assert "3255020" not in en and "1881807" not in en
+
+    ld_blocks = re.findall(r"<script type='application/ld\+json'>(.*?)</script>", en)
+    assert len(ld_blocks) == 2
+    faq_ld = json.loads(ld_blocks[1])
+    assert faq_ld["@type"] == "FAQPage"
+    assert len(faq_ld["mainEntity"]) == 3
+    assert "52.7%" in faq_ld["mainEntity"][1]["acceptedAnswer"]["text"]
+    assert "49.1%" in faq_ld["mainEntity"][1]["acceptedAnswer"]["text"]
+
+    zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
+    assert "<title>命定武器推薦裝備 — ARAM 大亂鬥 26.23 · arammeta</title>" in zh
+    cn = (tmp_path / "zh-cn/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
+    assert "<title>命定武器推荐装备 — 海克斯大乱斗 26.23 · arammeta</title>" in cn
+
+    faqs_zh = destiny_faqs(destiny_summary(_payload(), locale="zh-Hant"), locale="zh-Hant")
+    assert len(faqs_zh) == 3 and "52.7%" in faqs_zh[1]["answer"]
+
+
+def test_destiny_adsense_is_opt_in_and_production_only(tmp_path):
+    assert render_destiny_adsense_tag(site_url="https://arammeta.com", include_adsense=False) == ""
+    assert render_destiny_adsense_tag(site_url="https://preview.example", include_adsense=True) == ""
+    tag = render_destiny_adsense_tag(site_url="https://arammeta.com/", include_adsense=True)
+    assert "ca-pub-8593280194977470" in tag
+
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
+    write_destiny_pages(tmp_path, site_url="https://arammeta.com")
+    default_en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
+    assert "ca-pub-8593280194977470" not in default_en
+
+    write_destiny_pages(tmp_path, site_url="https://arammeta.com", include_adsense=True)
+    enabled_en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
+    assert "ca-pub-8593280194977470" in enabled_en

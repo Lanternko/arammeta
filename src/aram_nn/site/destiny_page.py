@@ -20,12 +20,16 @@ from aram_nn.site.champion_search import (
 
 DESTINY_AUGMENT_ID = "3081"
 DESTINY_SLUG = "augments/weapon-of-destiny"
+ADSENSE_SITE_ORIGIN = "https://arammeta.com"
+ADSENSE_CLIENT_ID = "ca-pub-8593280194977470"
 _COPY = {
     "zh-Hant": {
         "prefix": "", "language": "語言", "theme": "切換主題",
         "crumb": "增幅", "title": "命定武器推薦裝備",
         "page_title": "命定武器推薦裝備：每隻英雄第一件出什麼",
-        "description": "ARAM 大亂鬥增幅「命定武器」該配哪件裝備？每隻英雄第一件傳說裝備的推薦與勝率差。",
+        "title_with_patch": "命定武器推薦裝備 — ARAM 大亂鬥 {patch}",
+        "title_no_patch": "命定武器推薦裝備 — ARAM 大亂鬥",
+        "description": "ARAM 大亂鬥增幅「命定武器」該配哪件裝備？每隻英雄第一件傳說裝備推薦、勝率差與各回合強度。",
         "lede": "你的第一件傳說裝備會變成命定武器，所以第一件出什麼很重要。下面是每隻英雄的推薦，數字是出這件比不出多贏多少。",
         "common": "最多英雄適合", "champs": "隻英雄", "search": "搜尋英雄名稱（中 / 英）",
         "role_group": "依職業篩選",
@@ -35,7 +39,9 @@ _COPY = {
         "prefix": "/zh-cn", "language": "语言", "theme": "切换主题",
         "crumb": "海克斯", "title": "命定武器推荐装备",
         "page_title": "命定武器推荐装备：每个英雄第一件出什么",
-        "description": "海克斯大乱斗「命定武器」该配哪件装备？每个英雄第一件传说装备的推荐与胜率差。",
+        "title_with_patch": "命定武器推荐装备 — 海克斯大乱斗 {patch}",
+        "title_no_patch": "命定武器推荐装备 — 海克斯大乱斗",
+        "description": "海克斯大乱斗「命定武器」该配哪件装备？每个英雄第一件传说装备推荐、胜率差与各回合强度。",
         "lede": "你的第一件传说装备会变成命定武器，所以第一件出什么很重要。下面是每个英雄的推荐，数字是出这件比不出多赢多少。",
         "common": "最多英雄适合", "champs": "个英雄", "search": "搜索英雄名称（中 / 英）",
         "role_group": "按职业筛选",
@@ -45,7 +51,9 @@ _COPY = {
         "prefix": "/en", "language": "Language", "theme": "Toggle theme",
         "crumb": "Augments", "title": "Weapon of Destiny: Best Item",
         "page_title": "Weapon of Destiny: Best First Item for Every Champion",
-        "description": "Which item to pair with the ARAM Mayhem augment Weapon of Destiny: the best first Legendary item for every champion, with the win rate gain.",
+        "title_with_patch": "Weapon of Destiny Best Items — ARAM Mayhem Patch {patch}",
+        "title_no_patch": "Weapon of Destiny Best Items — ARAM Mayhem",
+        "description": "Best first Legendary item for every champion with the LoL ARAM Mayhem Weapon of Destiny augment, ranked by win-rate gain with round-by-round strength.",
         "lede": "Your first Legendary item becomes the Weapon of Destiny, so the first buy matters. Here is the pick for every champion; the number is how much more often you win with it than without it.",
         "common": "Fits the most champions", "champs": "champions", "search": "Search champion (EN / ZH)",
         "role_group": "Filter by role",
@@ -59,10 +67,284 @@ def _signed(x: float) -> str:
     return f"{'+' if x >= 0 else ''}{x * 100:.1f}%"
 
 
+def _pct(x: float) -> str:
+    return f"{x * 100:.1f}%"
+
+
+def _safe_float(value) -> float | None:
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _display_patch(patch_prefix: str) -> str:
     """Riot's public numbering: internal 16.23 is patch 26.23."""
     major, _, minor = str(patch_prefix or "").partition(".")
     return f"{int(major) + 10}.{minor}" if major.isdigit() and minor else str(patch_prefix or "")
+
+
+def render_destiny_adsense_tag(*, site_url: str = "", include_adsense: bool = False) -> str:
+    """Return the production-only AdSense script when explicitly enabled.
+
+    Gated behind ``include_adsense=True`` so AdSense is not emitted until page
+    quality / UI upgrades are ready, and restricted to the live origin so
+    preview or local builds never load live ads.
+    """
+    if not include_adsense:
+        return ""
+    if (site_url or "").strip().rstrip("/") != ADSENSE_SITE_ORIGIN:
+        return ""
+    client = html.escape(ADSENSE_CLIENT_ID, quote=True)
+    return (
+        "<script async "
+        f"src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={client}' "
+        "crossorigin='anonymous'></script>"
+    )
+
+
+def destiny_summary(data: dict, *, locale: str) -> dict:
+    """Extract augment-level decision stats for Weapon of Destiny (no raw game counts)."""
+    aug = (data.get("augs") or {}).get(DESTINY_AUGMENT_ID) or {}
+    if locale == "en":
+        name = aug.get("name_en") or aug.get("name") or "Weapon of Destiny"
+        desc = aug.get("desc_en") or aug.get("desc") or ""
+    else:
+        name = aug.get("name_zh") or aug.get("name") or "命定武器"
+        desc = aug.get("desc_zh") or aug.get("desc") or ""
+
+    slots: list[dict] = []
+    for idx, entry in enumerate(aug.get("slots") or [], start=1):
+        if not isinstance(entry, (list, tuple)) or len(entry) < 3:
+            continue
+        wr = _safe_float(entry[1])
+        lift = _safe_float(entry[2])
+        if wr is None or lift is None:
+            continue
+        # Deliberately omit entry[0] (raw game count) per product policy A2.
+        slots.append({
+            "slot": idx,
+            "win_rate": round(wr, 4),
+            "lift": round(lift, 4),
+            "positive": lift >= 0,
+        })
+
+    return {
+        "id": DESTINY_AUGMENT_ID,
+        "name": str(name),
+        "rarity": str(aug.get("rarity") or ""),
+        "icon": str(aug.get("icon") or ""),
+        "description": str(desc),
+        "patch": _display_patch(data.get("patch_prefix") or ""),
+        "win_rate": _safe_float(aug.get("wr")),
+        "lift": _safe_float(aug.get("lift")),
+        "pick_rate": _safe_float(aug.get("pick")),
+        "slots": slots,
+    }
+
+
+def destiny_common_items(rows: list[dict], *, limit: int = 4) -> list[dict]:
+    """Return the most frequently recommended first items with average lift."""
+    counts = Counter(r["best"]["id"] for r in rows)
+    by_id: dict[str, dict] = {}
+    lift_sums: dict[str, float] = {}
+    for row in rows:
+        best = row["best"]
+        iid = best["id"]
+        by_id.setdefault(iid, best)
+        lift_sums[iid] = lift_sums.get(iid, 0.0) + float(best["lift"])
+
+    out: list[dict] = []
+    for iid, count in counts.most_common(limit):
+        item = by_id[iid]
+        out.append({
+            "id": iid,
+            "name": item["name"],
+            "icon": item["icon"],
+            "champion_count": count,
+            "avg_lift": round(lift_sums[iid] / count, 4),
+        })
+    return out
+
+
+def destiny_faqs(summary: dict, *, locale: str) -> list[dict[str, str]]:
+    """Build concise, data-grounded FAQ entries for JSON-LD and future UI."""
+    slots = summary.get("slots") or []
+    s1 = next((s for s in slots if s["slot"] == 1), None)
+    s4 = next((s for s in slots if s["slot"] == 4), None)
+    wr = summary.get("win_rate")
+    lift = summary.get("lift")
+
+    if locale == "en":
+        overall_clause = (
+            f" Overall it sits at {_pct(wr)} win rate ({_signed(lift)} lift)."
+            if wr is not None and lift is not None else ""
+        )
+        round_answer = (
+            f"Round 1 is the strongest slot ({_pct(s1['win_rate'])} win rate, {_signed(s1['lift'])}), "
+            f"because you start stacking takedown bonuses immediately. By Round 4 it drops to "
+            f"{_pct(s4['win_rate'])} ({_signed(s4['lift'])}), so avoid forcing it late."
+            if s1 and s4 else
+            "Taking Weapon of Destiny in Round 1 or 2 is strongest because you have more fights to stack takedown bonuses."
+        )
+        return [
+            {
+                "question": "How does Weapon of Destiny work in ARAM Mayhem?",
+                "answer": (
+                    "Your first completed Legendary item becomes your Weapon of Destiny and gains bonus stats "
+                    "every time you earn a champion takedown. Buying a core Legendary first matters because "
+                    "the upgrade locks onto that first item." + overall_clause
+                ),
+            },
+            {
+                "question": "Which round is best to pick Weapon of Destiny?",
+                "answer": round_answer,
+            },
+            {
+                "question": "What does the +X.X% number next to each item mean?",
+                "answer": (
+                    "It is the estimated win-rate gain when pairing that champion and Weapon of Destiny with "
+                    "that first Legendary item compared to picking Weapon of Destiny without it."
+                ),
+            },
+        ]
+
+    if locale == "zh-Hans":
+        overall_clause = (
+            f"当前整体胜率为 {_pct(wr)}（{_signed(lift)}）。"
+            if wr is not None and lift is not None else ""
+        )
+        round_answer = (
+            f"第 1 回合拿到最强（胜率 {_pct(s1['win_rate'])}，{_signed(s1['lift'])}），可以尽早开始叠参与击杀加成；"
+            f"到第 4 回合才拿到则降到 {_pct(s4['win_rate'])}（{_signed(s4['lift'])}），通常不建议后期硬拿。"
+            if s1 and s4 else
+            "前两回合拿到命定武器收益最高，因为有更多团战可以叠加参与击杀的属性加成。"
+        )
+        return [
+            {
+                "question": "海克斯大乱斗的「命定武器」怎么生效？",
+                "answer": (
+                    "你合成的第一件传说装备会成为命定武器，每次参与击杀英雄都会提高这件装备的属性。"
+                    "因此第一件尽量直接做核心传说装，避免先出过渡装。" + overall_clause
+                ),
+            },
+            {
+                "question": "第几回合拿命定武器最好？",
+                "answer": round_answer,
+            },
+            {
+                "question": "装备旁边的 +X.X% 是什么意思？",
+                "answer": "代表该英雄拿命定武器时，第一件出这件装备相对于不出这件装备的胜率差。",
+            },
+        ]
+
+    overall_clause = (
+        f"目前整體勝率為 {_pct(wr)}（{_signed(lift)}）。"
+        if wr is not None and lift is not None else ""
+    )
+    round_answer = (
+        f"第 1 回合拿到最強（勝率 {_pct(s1['win_rate'])}，{_signed(s1['lift'])}），能盡早累積參與擊殺加成；"
+        f"拖到第 4 回合才拿會降到 {_pct(s4['win_rate'])}（{_signed(s4['lift'])}），通常不建議後期硬拿。"
+        if s1 and s4 else
+        "前兩回合拿到命定武器效益最高，因為有更多會戰能累積參與擊殺的能力值加成。"
+    )
+    return [
+        {
+            "question": "ARAM 大亂鬥的「命定武器」怎麼運作？",
+            "answer": (
+                "你合成的第一件傳說裝備會變成命定武器，每次參與擊殺英雄都會獲得額外能力值加成。"
+                "因此第一件應盡量直出核心傳說裝，避免先買過渡裝備鎖死升級目標。" + overall_clause
+            ),
+        },
+        {
+            "question": "第幾回合拿命定武器最好？",
+            "answer": round_answer,
+        },
+        {
+            "question": "裝備旁邊的 +X.X% 代表什麼？",
+            "answer": "代表該英雄拿到命定武器時，第一件出這件裝備相對於沒出這件裝備的勝率差。",
+        },
+    ]
+
+
+def destiny_seo_meta(summary: dict, *, locale: str, site_url: str) -> dict:
+    """Compute canonical URL, SEO title/description, hreflang and JSON-LD payloads."""
+    copy = _COPY[locale]
+    origin = site_url.rstrip("/")
+    prefix = copy["prefix"]
+    path = f"/{DESTINY_SLUG}/"
+    canonical = origin + prefix + path
+    patch = summary.get("patch") or ""
+    page_title = (
+        copy["title_with_patch"].format(patch=patch) if patch else copy["title_no_patch"]
+    )
+    description = copy["description"]
+    alternates = [
+        {"lang": lang, "href": origin + text["prefix"] + path}
+        for lang, text in _COPY.items()
+    ] + [{"lang": "x-default", "href": origin + path}]
+    breadcrumb_ld = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "arammeta", "item": origin + prefix + "/"},
+            {"@type": "ListItem", "position": 2, "name": copy["crumb"], "item": origin + prefix + "/augments/"},
+            {"@type": "ListItem", "position": 3, "name": copy["title"], "item": canonical},
+        ],
+    }
+    faqs = destiny_faqs(summary, locale=locale)
+    faq_ld = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": entry["question"],
+                "acceptedAnswer": {"@type": "Answer", "text": entry["answer"]},
+            }
+            for entry in faqs
+        ],
+    }
+    return {
+        "canonical": canonical,
+        "title": f"{page_title} · arammeta",
+        "og_title": page_title,
+        "description": description,
+        "alternates": alternates,
+        "breadcrumb_ld": breadcrumb_ld,
+        "faq_ld": faq_ld,
+        "faqs": faqs,
+    }
+
+
+def destiny_view_model(
+    data: dict,
+    cn: dict,
+    *,
+    locale: str,
+    site_url: str = "https://arammeta.com",
+    champion_slugs: set[str] | None = None,
+) -> dict:
+    """Canonical data contract for the Weapon of Destiny page (UI-independent)."""
+    copy = _COPY[locale]
+    summary = destiny_summary(data, locale=locale)
+    rows = destiny_rows(data, cn, locale=locale, champion_slugs=champion_slugs)
+    common_items = destiny_common_items(rows, limit=4)
+    seo = destiny_seo_meta(summary, locale=locale, site_url=site_url)
+    return {
+        "locale": locale,
+        "prefix": copy["prefix"],
+        "path": f"/{DESTINY_SLUG}/",
+        "summary": summary,
+        "common_items": common_items,
+        "rows": rows,
+        "roles": [
+            {"key": role, "label": ROLE_LABELS[locale][role]}
+            for role in ("", *ROLE_ORDER)
+        ],
+        "faqs": seo["faqs"],
+        "seo": seo,
+    }
 
 
 def _load(root: Path) -> tuple[dict, dict]:
@@ -106,11 +388,13 @@ def destiny_rows(data: dict, cn: dict, *, locale: str, champion_slugs: set[str] 
             alias=slug,
             t2s=cn.get("t2s") if isinstance(cn, dict) else None,
         )
+        alt_item = item(destiny["alt"]) if (destiny.get("alt") or {}).get("id") else None
         rows.append({
             "cid": str(cid), "image": str(champ.get("image") or ""), "name": name or names[1],
-            "keys": keys, "tags": tags,
+            "keys": keys, "tags": tags, "champ_wr": _safe_float(champ.get("wr")),
             "slug": slug if champion_slugs is None or slug in champion_slugs else "",
-            "best": best, "alt": item(destiny["alt"]) if (destiny.get("alt") or {}).get("id") else None,
+            "best": best, "alt": alt_item,
+            "item_ids": [best["id"], *([alt_item["id"]] if alt_item else [])],
             "prev": bool(destiny.get("prev")),
         })
     rows.sort(key=lambda r: (-r["best"]["lift"], r["name"]))
@@ -120,19 +404,23 @@ def destiny_rows(data: dict, cn: dict, *, locale: str, champion_slugs: set[str] 
 def render_destiny_page(
     data: dict, cn: dict, *, locale: str, site_url: str, css_version: str,
     champion_slugs: set[str] | None = None,
+    include_adsense: bool = False,
 ) -> str:
     copy = _COPY[locale]
     esc = html.escape
-    origin = site_url.rstrip("/")
-    prefix = copy["prefix"]
-    path = f"/{DESTINY_SLUG}/"
-    canonical = origin + prefix + path
-    rows = destiny_rows(data, cn, locale=locale, champion_slugs=champion_slugs)
-    aug = (data.get("augs") or {}).get(DESTINY_AUGMENT_ID) or {}
+    vm = destiny_view_model(
+        data, cn, locale=locale, site_url=site_url, champion_slugs=champion_slugs,
+    )
+    prefix = vm["prefix"]
+    path = vm["path"]
+    rows = vm["rows"]
+    summary = vm["summary"]
+    seo = vm["seo"]
+    canonical = seo["canonical"]
     alternatives = "".join(
-        f"<link rel='alternate' hreflang='{lang}' href='{esc(origin + text['prefix'] + path, quote=True)}'>"
-        for lang, text in _COPY.items()
-    ) + f"<link rel='alternate' hreflang='x-default' href='{esc(origin + path, quote=True)}'>"
+        f"<link rel='alternate' hreflang='{esc(alt['lang'], quote=True)}' href='{esc(alt['href'], quote=True)}'>"
+        for alt in seo["alternates"]
+    )
     languages = "".join(
         f"<a href='{text['prefix']}{path}' lang='{lang}'"
         + (" aria-current='page'" if lang == locale else "")
@@ -167,23 +455,17 @@ def render_destiny_page(
             f"<span class='dw-picks'>{item_html(r['best'], 'dw-item')}{alt}{prev}</span></li>"
         )
 
-    top = Counter(r["best"]["id"] for r in rows).most_common(4)
-    by_id = {r["best"]["id"]: r["best"] for r in rows}
     common = "".join(
-        f"<li><button type='button' class='dw-common-btn' data-item='{esc(i, quote=True)}' aria-pressed='false'>"
-        f"<img loading='lazy' width='36' height='36' src='{esc(by_id[i]['icon'], quote=True)}' alt=''>"
-        f"<span class='dw-common-name'>{esc(by_id[i]['name'])}</span>"
-        f"<span class='dw-common-n'>{n} {copy['champs']}</span></button></li>"
-        for i, n in top
+        f"<li><button type='button' class='dw-common-btn' data-item='{esc(it['id'], quote=True)}' aria-pressed='false'>"
+        f"<img loading='lazy' width='36' height='36' src='{esc(it['icon'], quote=True)}' alt=''>"
+        f"<span class='dw-common-name'>{esc(it['name'])}</span>"
+        f"<span class='dw-common-n'>{it['champion_count']} {copy['champs']}</span></button></li>"
+        for it in vm["common_items"]
     )
-    crumbs = json.dumps({
-        "@context": "https://schema.org", "@type": "BreadcrumbList",
-        "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "arammeta", "item": origin + prefix + "/"},
-            {"@type": "ListItem", "position": 2, "name": copy["crumb"], "item": origin + prefix + "/augments/"},
-            {"@type": "ListItem", "position": 3, "name": copy["title"], "item": canonical},
-        ],
-    }, ensure_ascii=False)
+    crumbs = json.dumps(seo["breadcrumb_ld"], ensure_ascii=False)
+    faq_ld = json.dumps(seo["faq_ld"], ensure_ascii=False)
+    adsense_tag = render_destiny_adsense_tag(site_url=site_url, include_adsense=include_adsense)
+    og_locale = {"zh-Hant": "zh_TW", "zh-Hans": "zh_CN", "en": "en_US"}[locale]
     role_labels = ROLE_LABELS[locale]
     role_buttons = "".join(
         f"<button type='button' class='chip role-seg{' active' if not role else ''}' "
@@ -200,24 +482,28 @@ def render_destiny_page(
         "<circle cx='11' cy='11' r='7'></circle>"
         "<line x1='21' y1='21' x2='16.5' y2='16.5'></line></svg>"
     )
-    icon = f"<img class='dw-aug' width='56' height='56' src='/{esc(aug['icon'], quote=True)}' alt=''>" if aug.get("icon") else ""
+    icon = f"<img class='dw-aug' width='56' height='56' src='/{esc(summary['icon'], quote=True)}' alt=''>" if summary["icon"] else ""
     font_region = "SC" if locale == "zh-Hans" else "TC"
-    patch = _display_patch(data.get("patch_prefix") or "")
+    patch = summary["patch"]
     return f"""<!doctype html>
 <html lang='{locale}'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>{esc(copy['page_title'])} · arammeta</title>
-<meta name='description' content='{esc(copy['description'], quote=True)}'>
+<title>{esc(seo['title'])}</title>
+<meta name='description' content='{esc(seo['description'], quote=True)}'>
 <link rel='canonical' href='{esc(canonical, quote=True)}'>{alternatives}
 <meta property='og:type' content='website'><meta property='og:site_name' content='arammeta'>
-<meta property='og:title' content='{esc(copy['page_title'], quote=True)}'>
-<meta property='og:description' content='{esc(copy['description'], quote=True)}'>
+<meta property='og:locale' content='{og_locale}'>
+<meta property='og:title' content='{esc(seo['og_title'], quote=True)}'>
+<meta property='og:description' content='{esc(seo['description'], quote=True)}'>
 <meta property='og:url' content='{esc(canonical, quote=True)}'>
+<meta name='twitter:card' content='summary'>
 <link rel='icon' href='/favicon.svg' type='image/svg+xml'>
 <link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&amp;family=Noto+Sans+{font_region}:wght@400;500;600;700&amp;display=swap'>
 <script>try{{document.documentElement.dataset.theme=localStorage.getItem('aram-mayhem-site-theme')==='light'?'light':'dark'}}catch{{}}</script>
 <link rel='stylesheet' href='/assets/site.css?v={css_version}'>
+{adsense_tag}
 <script type='application/ld+json'>{crumbs}</script>
+<script type='application/ld+json'>{faq_ld}</script>
 </head><body class='classic-status-page destiny-page'>
 <header class='site-header'><div class='site-header-inner'>
 <a class='brand' href='{prefix}/' aria-label='arammeta'><span class='brand-title'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a>
@@ -246,7 +532,12 @@ def render_destiny_page(
 """
 
 
-def write_destiny_pages(root: Path, *, site_url: str = "https://arammeta.com") -> list[Path]:
+def write_destiny_pages(
+    root: Path,
+    *,
+    site_url: str = "https://arammeta.com",
+    include_adsense: bool = False,
+) -> list[Path]:
     """Write the three locale pages; no-op when the payload has no destiny data."""
     root = Path(root)
     if not (root / "api" / "tier-list.json").exists():
@@ -266,6 +557,7 @@ def write_destiny_pages(root: Path, *, site_url: str = "https://arammeta.com") -
             render_destiny_page(
                 data, cn, locale=locale, site_url=site_url or "https://arammeta.com",
                 css_version=version, champion_slugs=slugs,
+                include_adsense=include_adsense,
             ),
             encoding="utf-8",
         )
