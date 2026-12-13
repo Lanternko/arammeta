@@ -68,7 +68,7 @@ class DestinyItemSelectionTests(unittest.TestCase):
         self._dir.cleanup()
 
     def _recs(self, players, legendary=(1, 2, 3), min_side_games=60,
-              min_destiny_games=None):
+              min_destiny_games=None, **kwargs):
         _write_games(self.db_path, players)
         # The selection tests exercise the ranking rule, not the production sample
         # floors, so both sides default to the small synthetic floor.
@@ -81,6 +81,7 @@ class DestinyItemSelectionTests(unittest.TestCase):
             min_destiny_games=(
                 min_side_games if min_destiny_games is None else min_destiny_games
             ),
+            **kwargs,
         )
 
     def test_with_augment_side_requires_150_games(self) -> None:
@@ -125,24 +126,41 @@ class DestinyItemSelectionTests(unittest.TestCase):
         )
         self.assertNotIn(1, self._recs(players))
 
-    def test_qualifying_items_rank_by_synergy_lcb_not_by_gate(self) -> None:
-        # Item 1 has the larger gate (+13pp) but wins just as much without 3081
-        # (+5pp), so its synergy is only +8pp; item 2's gate is +7pp yet it is
-        # -10pp without 3081, so its synergy is +17pp and it must rank first.
+    def test_qualifying_items_rank_by_gate_lcb_not_negative_base_synergy(self) -> None:
+        # Item 1 has the larger gate (+13pp) and wins well without 3081 (+5pp);
+        # item 2's gate is only +7pp yet it is -10pp without 3081 (the Serpent's
+        # Fang / Xerath IE shape).  Ranking by gate LCB must pick item 1 rather
+        # than rewarding item 2 for having a terrible non-3081 baseline.
         players = (
             _both(1, (1,), 300, 186, 300, 150)
             + _both(1, (2,), 300, 174, 300, 120)
             + _both(1, (3,), 300, 120, 300, 150)
         )
         rec = self._recs(players)[1]
-        self.assertEqual(rec["item_id"], 2)
-        self.assertAlmostEqual(rec["lift"], 0.07, places=6)
-        self.assertAlmostEqual(rec["synergy"], 0.17, places=6)
+        self.assertEqual(rec["item_id"], 1)
+        self.assertAlmostEqual(rec["lift"], 0.13, places=6)
+        self.assertAlmostEqual(rec["synergy"], 0.08, places=6)
         self.assertNotIn(3, {rec["item_id"], rec.get("alt", {}).get("item_id")})
-        if "alt" in rec:
-            self.assertEqual(rec["alt"]["item_id"], 1)
-            self.assertGreater(rec["alt"]["lift"], rec["lift"])
-            self.assertLessEqual(rec["alt"]["synergy_lcb"], rec["synergy_lcb"])
+        # 6pp lift gap exceeds DESTINY_ALT_MAX_LIFT_GAP (2.5pp), so item 2 is not alt.
+        self.assertNotIn("alt", rec)
+
+    def test_min_pick_share_filters_niche_high_lift_items(self) -> None:
+        # Champion 1: item 1 has 150 / 1950 (~7.69%) 3081 pick share — clears
+        # the 150-game floor but misses the 8% relative pick floor, so item 2
+        # (core build) wins instead of the niche high-lift fluke.
+        # Champion 2: item 1 has 150 / 1875 (exactly 8.0%) — clears the floor.
+        players = (
+            _both(1, (1,), 150, 135, 60, 20)
+            + _both(1, (2,), 900, 540, 600, 300)
+            + _both(1, (3,), 900, 360, 600, 300)
+            + _both(2, (1,), 150, 135, 60, 20)
+            + _both(2, (2,), 863, 518, 600, 300)
+            + _both(2, (3,), 862, 345, 600, 300)
+        )
+        _write_games(self.db_path, players)
+        recs = tier_list.compute_champ_destiny_items(self.db_path, 2400, "16.21", {1, 2, 3})
+        self.assertEqual(recs[1]["item_id"], 2)
+        self.assertEqual(recs[2]["item_id"], 1)
 
     def test_min_side_games_and_positive_gate_lcb_are_required(self) -> None:
         # Champion 1: item 1 is one game short on the "without 3081" side (59).
@@ -216,32 +234,45 @@ class DestinyItemSelectionTests(unittest.TestCase):
         self.assertNotIn("alt", rec)
 
     def test_alt_boundary_is_inclusive(self) -> None:
-        # Pin the per-item statistics so the runner-up's synergy lands exactly on
-        # (or one ulp under) the winner's synergy lower bound.  Items are told
-        # apart by how many 3081 games they have (10 / 20).
+        # Pin the per-item statistics (dyadic rationals for exact float math)
+        # to test BOTH alt boundaries:
+        # 1) 95% CI overlap: runner-up ucb >= winner lcb (inclusive)
+        # 2) Practical lift gap cap: winner lift - runner-up lift <= alt_max_lift_gap
+        # Items are told apart by how many 3081 games they have (10 / 20).
         players = []
         for item, n in ((1, 10), (2, 20)):
             players += _both(1, (item,), n, n // 2, 10, 5)
-        # winner: synergy .25, half .125 -> synergy_lcb exactly .125
-        for second_gate, expect_alt in ((0.375, True), (0.375 - 2 ** -20, False)):
+        # winner: gate 0.125, half 0.015625 (1/64) -> lcb = 0.109375 (7/64)
+        # cap passed as 0.03125 (1/32) so both boundaries are exact in IEEE-754.
+        cases = [
+            # CI overlap exact (0.09375 + 0.015625 == 0.109375), gap 0.03125 <= 0.03125 -> alt
+            ("overlap_exact", 0.09375, 0.015625, True),
+            # CI overlap misses by 1 ulp -> no alt
+            ("overlap_miss", 0.09375 - 2 ** -20, 0.015625, False),
+            # CIs overlap heavily (0.09375 + 0.0625 = 0.15625 >= 0.109375), gap exact 0.03125 -> alt
+            ("gap_exact", 0.09375, 0.0625, True),
+            # CIs overlap heavily, but lift gap 0.03125 + eps exceeds cap -> no alt
+            ("gap_exceeded", 0.09375 - 2 ** -20, 0.0625, False),
+        ]
+        for label, second_gate, second_half, expect_alt in cases:
             stats = {
-                10: {2: (0.5, 0.125), 0: (0.25, 0.0)},
-                20: {2: (second_gate, 0.125), 0: (0.25, 0.0)},
+                10: {2: (0.125, 0.015625), 0: (0.0625, 0.0)},
+                20: {2: (second_gate, second_half), 0: (0.0625, 0.0)},
             }
 
             def fake(tot, held, offset, stats=stats):
                 return stats[sum(held[3::4])][offset]
 
-            with self.subTest(second_gate=second_gate):
+            with self.subTest(case=label):
                 self.db_path.unlink(missing_ok=True)
                 with mock.patch.object(engine, "_mh_stratified_diff", fake):
-                    rec = self._recs(players, min_side_games=1)[1]
+                    rec = self._recs(players, min_side_games=1, alt_max_lift_gap=0.03125)[1]
                 self.assertEqual(rec["item_id"], 1)
-                self.assertEqual(rec["synergy_lcb"], 0.125)
+                self.assertEqual(rec["lcb"], 0.109375)
                 self.assertEqual("alt" in rec, expect_alt)
                 if expect_alt:
                     self.assertEqual(rec["alt"]["item_id"], 2)
-                    self.assertEqual(rec["alt"]["synergy"], 0.125)
+                    self.assertEqual(rec["alt"]["lift"], second_gate)
 
     def test_stratifying_by_item_count_removes_simpson_reversal(self) -> None:
         # Among 3081 holders item 1 is held mostly by full-build players (k=2,
