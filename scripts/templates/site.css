@@ -39,7 +39,7 @@
     }
 
     /* 命定武器 page (aram_nn.site.destiny_page): reuses the classic-status header chrome. */
-    .dw-main { max-width: 960px; margin: 0 auto; padding: 104px 24px 72px; }
+    .dw-main { max-width: 1120px; margin: 0 auto; padding: 104px 24px 72px; }
     .dw-crumb { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; color: var(--text-muted); font-size: 12px; }
     .dw-crumb a { color: var(--text-muted); text-decoration: none; }
     .dw-crumb a:hover { color: var(--text); }
@@ -74,23 +74,40 @@
     .dw-toolbar .shown-count,
     .dw-toolbar #dw-shown-n { color: var(--text-muted, #9aa0a6); }
     .dw-search-wrap { display: block; flex: 0 1 280px; width: 280px; max-width: 100%; }
-    .dw-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; margin: 0; padding: 0; list-style: none; }
-    .dw-row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .dw-table { margin-top: 8px; }
+    .dw-thead, .dw-row {
+        display: grid;
+        grid-template-columns: minmax(150px, 1.1fr) minmax(170px, 1.3fr) minmax(150px, 1.1fr) 84px 76px 132px;
+        align-items: center;
+        column-gap: 20px;
+    }
+    .dw-thead { padding: 0 12px 10px; border-bottom: 1px solid var(--border-strong); color: var(--text-muted); font-size: 12px; font-weight: 500; }
+    .dw-th-num { text-align: right; }
+    .dw-list { margin: 0; padding: 0; list-style: none; }
+    .dw-row { min-height: 72px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .dw-row:hover { background: var(--surface-2); }
     .dw-row[hidden] { display: none; }
-    .dw-champ { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--text); font-weight: 600; text-decoration: none; }
+    .dw-champ { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--text); text-decoration: none; }
     a.dw-champ:hover .dw-champ-name { color: var(--accent-soft); }
-    .dw-champ img { flex: none; border-radius: 6px; }
-    .dw-champ-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dw-picks { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 4px; min-width: 0; }
-    .dw-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) 52px; align-items: center; column-gap: 10px; }
-    .dw-item img { border-radius: 5px; }
+    .dw-champ img { flex: none; border-radius: 8px; }
+    .dw-champ-text { display: flex; flex-direction: column; min-width: 0; }
+    .dw-champ-name { overflow: hidden; font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .dw-prev { color: var(--text-dim); font-size: 11px; }
+    .dw-row img { display: block; }
+    .dw-best, .dw-alt { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .dw-best img { flex: none; border-radius: 7px; box-shadow: 0 0 0 1px var(--border-strong); }
+    .dw-best .dw-item-name { font-size: 14px; font-weight: 600; }
+    .dw-alt img { flex: none; border-radius: 6px; opacity: 0.92; }
+    .dw-alt-text { display: flex; flex-direction: column; min-width: 0; }
+    .dw-alt .dw-item-name { color: var(--text-muted); font-size: 12px; }
+    .dw-alt-lift { color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
     .dw-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dw-lift { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-    .dw-or { display: none; }
-    .dw-alt { color: var(--text-muted); font-size: 12px; }
-    .dw-alt img { width: 20px; height: 20px; margin-left: 8px; }
-    .dw-alt .dw-lift { font-weight: 500; }
-    .dw-prev { padding-left: 38px; color: var(--text-muted); font-size: 11px; }
+    .dw-lift { color: var(--accent-soft); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+    .dw-wr { color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; }
+    .dw-m-label { display: none; }
+    .dw-build { display: flex; align-items: center; gap: 4px; }
+    .dw-build img { border-radius: 5px; opacity: 0.85; }
+    .dw-arrow { color: var(--text-dim); font-size: 13px; }
     .dw-empty { margin: 24px 0 0; color: var(--text-muted); }
     @media (max-width: 760px) {
         .dw-main { padding: 84px 20px 48px; }
@@ -98,7 +115,24 @@
         .dw-aug { width: 44px; height: 44px; }
         .dw-common ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .dw-search-wrap { flex: 1 1 100%; width: 100%; }
-        .dw-list { grid-template-columns: minmax(0, 1fr); }
+        .dw-thead { display: none; }
+        .dw-row {
+            grid-template-columns: minmax(0, 1fr) 44px 32px 64px;
+            grid-template-areas: "champ best alt lift" "champ build build wr";
+            column-gap: 10px; row-gap: 4px; padding: 10px 4px;
+        }
+        .dw-champ { grid-area: champ; }
+        .dw-champ img { width: 44px; height: 44px; }
+        .dw-champ-name { font-size: 16px; }
+        .dw-best { grid-area: best; }
+        .dw-alt { grid-area: alt; }
+        .dw-best .dw-item-name, .dw-alt-text { display: none; }
+        .dw-lift { grid-area: lift; font-size: 18px; }
+        .dw-wr { grid-area: wr; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+        .dw-m-label { display: inline; }
+        .dw-build { grid-area: build; justify-content: flex-start; }
+        .dw-build img { width: 20px; height: 20px; }
+        .dw-arrow { font-size: 11px; }
     }
 
     /* ===== Theme tokens.  Dark is the default; [data-theme="light"] flips

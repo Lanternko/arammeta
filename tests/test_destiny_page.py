@@ -51,6 +51,11 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     (tmp_path / "api" / "names-zh-cn.json").write_text(
         json.dumps({"champs": {"10": "凯尔"}, "items": {"3089": "灭世者的死亡之帽"}}), encoding="utf-8")
     (tmp_path / "champions" / "kayle").mkdir(parents=True)
+    (tmp_path / "api" / "champions").mkdir()
+    (tmp_path / "api" / "champions" / "10.json").write_text(json.dumps({
+        "poolAugments": [{"id": 1054, "wr": 0.6}, {"id": 3081, "g": 999, "wr": 0.583}],
+        "items": {"top": [{"items": [{"id": 3032}, {"id": 3089}]}]},
+    }), encoding="utf-8")
 
     pages = write_destiny_pages(tmp_path)
 
@@ -73,6 +78,14 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert "class='search-wrap dw-search-wrap'" in zh
     assert "data-tags='Mage'" in zh
     assert "火女" in zh  # nickname alias included in search keys
+    # Column order: champion > first item > alternative > gain > win rate > build path.
+    assert "<span>英雄</span><span>第一件</span><span>或</span>" in zh and "出裝路線" in zh
+    kayle = zh[zh.index("href='/champions/kayle/'"):]
+    kayle = kayle[:kayle.index("</li>")]
+    order = [kayle.index(c) for c in ("dw-best", "dw-alt", "dw-lift", "dw-wr", "dw-build")]
+    assert order == sorted(order)
+    assert "58.3%" in kayle and "999" not in kayle
+    assert kayle.count("class='dw-arrow'") == 1  # 3032 › 3089 (best item not repeated)
     cn = (tmp_path / "zh-cn/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "<html lang='zh-Hans'>" in cn and "凯尔" in cn and "灭世者的死亡之帽" in cn
     assert "href='/zh-cn/champions/kayle/'" in cn

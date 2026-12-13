@@ -30,7 +30,10 @@ _COPY = {
         "title_with_patch": "命定武器推薦裝備 — ARAM 大亂鬥 {patch}",
         "title_no_patch": "命定武器推薦裝備 — ARAM 大亂鬥",
         "description": "ARAM 大亂鬥增幅「命定武器」該配哪件裝備？每隻英雄第一件傳說裝備推薦、勝率差與各回合強度。",
-        "lede": "你的第一件傳說裝備會變成命定武器，所以第一件出什麼很重要。下面是每隻英雄的推薦，數字是出這件比不出多贏多少。",
+        "lede": "第一件傳說裝備會變成命定武器。每隻英雄第一件該出什麼，看這張表。",
+        "h_champ": "英雄", "h_best": "第一件", "h_alt": "或", "h_lift": "多贏", "h_wr": "勝率", "h_build": "出裝路線",
+        "t_lift": "第一件出這件，比沒出這件多贏多少勝率", "t_wr": "這隻英雄拿命定武器時的勝率",
+        "t_build": "命定武器裝備，接著這隻英雄最常見的核心出裝",
         "common": "最多英雄適合", "champs": "隻英雄", "search": "搜尋英雄名稱（中 / 英）",
         "role_group": "依職業篩選",
         "or": "或", "prev": "上版資料", "version": "版本", "empty": "找不到這隻英雄",
@@ -42,7 +45,10 @@ _COPY = {
         "title_with_patch": "命定武器推荐装备 — 海克斯大乱斗 {patch}",
         "title_no_patch": "命定武器推荐装备 — 海克斯大乱斗",
         "description": "海克斯大乱斗「命定武器」该配哪件装备？每个英雄第一件传说装备推荐、胜率差与各回合强度。",
-        "lede": "你的第一件传说装备会变成命定武器，所以第一件出什么很重要。下面是每个英雄的推荐，数字是出这件比不出多赢多少。",
+        "lede": "第一件传说装备会变成命定武器。每个英雄第一件该出什么，看这张表。",
+        "h_champ": "英雄", "h_best": "第一件", "h_alt": "或", "h_lift": "多赢", "h_wr": "胜率", "h_build": "出装路线",
+        "t_lift": "第一件出这件，比没出这件多赢多少胜率", "t_wr": "这个英雄拿命定武器时的胜率",
+        "t_build": "命定武器装备，接着这个英雄最常见的核心出装",
         "common": "最多英雄适合", "champs": "个英雄", "search": "搜索英雄名称（中 / 英）",
         "role_group": "按职业筛选",
         "or": "或", "prev": "上版数据", "version": "版本", "empty": "找不到这个英雄",
@@ -54,7 +60,10 @@ _COPY = {
         "title_with_patch": "Weapon of Destiny Best Items — ARAM Mayhem Patch {patch}",
         "title_no_patch": "Weapon of Destiny Best Items — ARAM Mayhem",
         "description": "Best first Legendary item for every champion with the LoL ARAM Mayhem Weapon of Destiny augment, ranked by win-rate gain with round-by-round strength.",
-        "lede": "Your first Legendary item becomes the Weapon of Destiny, so the first buy matters. Here is the pick for every champion; the number is how much more often you win with it than without it.",
+        "lede": "Your first Legendary item becomes the Weapon of Destiny. Here is what every champion should buy first.",
+        "h_champ": "Champion", "h_best": "First item", "h_alt": "Or", "h_lift": "Gain", "h_wr": "Win rate", "h_build": "Build path",
+        "t_lift": "Win-rate gain from buying this item first versus not buying it", "t_wr": "This champion's win rate with Weapon of Destiny",
+        "t_build": "Destiny item, then this champion's most common core build",
         "common": "Fits the most champions", "champs": "champions", "search": "Search champion (EN / ZH)",
         "role_group": "Filter by role",
         "or": "or", "prev": "previous patch", "version": "Patch", "empty": "No champion found",
@@ -324,11 +333,12 @@ def destiny_view_model(
     locale: str,
     site_url: str = "https://arammeta.com",
     champion_slugs: set[str] | None = None,
+    details: dict[str, dict] | None = None,
 ) -> dict:
     """Canonical data contract for the Weapon of Destiny page (UI-independent)."""
     copy = _COPY[locale]
     summary = destiny_summary(data, locale=locale)
-    rows = destiny_rows(data, cn, locale=locale, champion_slugs=champion_slugs)
+    rows = destiny_rows(data, cn, locale=locale, champion_slugs=champion_slugs, details=details)
     common_items = destiny_common_items(rows, limit=4)
     seo = destiny_seo_meta(summary, locale=locale, site_url=site_url)
     return {
@@ -354,7 +364,35 @@ def _load(root: Path) -> tuple[dict, dict]:
     return data, cn
 
 
-def destiny_rows(data: dict, cn: dict, *, locale: str, champion_slugs: set[str] | None = None) -> list[dict]:
+def champion_destiny_details(detail: dict) -> dict:
+    """Pull the champion+命定武器 win rate and core build ids from a champion detail JSON."""
+    wr = None
+    for entry in detail.get("poolAugments") or []:
+        if str(entry.get("id")) == DESTINY_AUGMENT_ID:
+            wr = _safe_float(entry.get("wr"))
+            break
+    top = ((detail.get("items") or {}).get("top") or [])
+    build = [str(it.get("id")) for it in (top[0].get("items") or [])] if top else []
+    return {"win_rate": wr, "build": [b for b in build if b and b != "None"]}
+
+
+def _load_details(root: Path, cids) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for cid in cids:
+        path = root / "api" / "champions" / f"{cid}.json"
+        if not path.exists():
+            continue
+        try:
+            out[str(cid)] = champion_destiny_details(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    return out
+
+
+def destiny_rows(
+    data: dict, cn: dict, *, locale: str, champion_slugs: set[str] | None = None,
+    details: dict[str, dict] | None = None,
+) -> list[dict]:
     """One row per champion with a recommended item, strongest gain first."""
     items = data.get("itemLut") or {}
     ddv = data.get("ddv") or ""
@@ -389,6 +427,13 @@ def destiny_rows(data: dict, cn: dict, *, locale: str, champion_slugs: set[str] 
             t2s=cn.get("t2s") if isinstance(cn, dict) else None,
         )
         alt_item = item(destiny["alt"]) if (destiny.get("alt") or {}).get("id") else None
+        detail = (details or {}).get(str(cid)) or {}
+        build = [best]
+        for bid in detail.get("build") or []:
+            if bid != best["id"] and len(build) < 3:
+                extra = item({"id": bid})
+                if extra:
+                    build.append(extra)
         rows.append({
             "cid": str(cid), "image": str(champ.get("image") or ""), "name": name or names[1],
             "keys": keys, "tags": tags, "champ_wr": _safe_float(champ.get("wr")),
@@ -396,6 +441,8 @@ def destiny_rows(data: dict, cn: dict, *, locale: str, champion_slugs: set[str] 
             "best": best, "alt": alt_item,
             "item_ids": [best["id"], *([alt_item["id"]] if alt_item else [])],
             "prev": bool(destiny.get("prev")),
+            "win_rate": detail.get("win_rate"),
+            "build": build if len(build) > 1 else [],
         })
     rows.sort(key=lambda r: (-r["best"]["lift"], r["name"]))
     return rows
@@ -405,11 +452,13 @@ def render_destiny_page(
     data: dict, cn: dict, *, locale: str, site_url: str, css_version: str,
     champion_slugs: set[str] | None = None,
     include_adsense: bool = False,
+    details: dict[str, dict] | None = None,
 ) -> str:
     copy = _COPY[locale]
     esc = html.escape
     vm = destiny_view_model(
         data, cn, locale=locale, site_url=site_url, champion_slugs=champion_slugs,
+        details=details,
     )
     prefix = vm["prefix"]
     path = vm["path"]
@@ -428,32 +477,54 @@ def render_destiny_page(
         for (lang, text), name in zip(_COPY.items(), _LANG_NAMES)
     )
 
-    def item_html(it: dict, cls: str) -> str:
+    def item_img(it: dict, size: int) -> str:
         return (
-            f"<span class='{cls}'><img loading='lazy' width='28' height='28' src='{esc(it['icon'], quote=True)}' alt=''>"
-            f"<span class='dw-item-name'>{esc(it['name'])}</span>"
-            f"<span class='dw-lift'>{_signed(it['lift'])}</span></span>"
+            f"<img loading='lazy' width='{size}' height='{size}' src='{esc(it['icon'], quote=True)}' "
+            f"alt='{esc(it['name'], quote=True)}' title='{esc(it['name'], quote=True)}'>"
         )
 
     def row_html(r: dict) -> str:
+        prev = f"<span class='dw-prev'>{copy['prev']}</span>" if r["prev"] else ""
         champ = (
-            f"<img loading='lazy' width='40' height='40' src='{esc(r['image'], quote=True)}' alt=''>"
-            f"<span class='dw-champ-name'>{esc(r['name'])}</span>"
+            f"<img loading='lazy' width='48' height='48' src='{esc(r['image'], quote=True)}' alt=''>"
+            f"<span class='dw-champ-text'><span class='dw-champ-name'>{esc(r['name'])}</span>{prev}</span>"
         )
         champ = (
             f"<a class='dw-champ' href='{prefix}/champions/{r['slug']}/'>{champ}</a>" if r["slug"]
             else f"<span class='dw-champ'>{champ}</span>"
         )
+        best = (
+            f"<span class='dw-best'>{item_img(r['best'], 44)}"
+            f"<span class='dw-item-name'>{esc(r['best']['name'])}</span></span>"
+        )
         alt = (
-            f"<span class='dw-or'>{copy['or']}</span>" + item_html(r["alt"], "dw-item dw-alt")
-        ) if r["alt"] else ""
-        prev = f"<span class='dw-prev'>{copy['prev']}</span>" if r["prev"] else ""
+            f"<span class='dw-alt'>{item_img(r['alt'], 32)}"
+            f"<span class='dw-alt-text'><span class='dw-item-name'>{esc(r['alt']['name'])}</span>"
+            f"<span class='dw-alt-lift'>{_signed(r['alt']['lift'])}</span></span></span>"
+        ) if r["alt"] else "<span class='dw-alt' aria-hidden='true'></span>"
+        wr = (
+            f"<span class='dw-wr'><span class='dw-m-label'>{copy['h_wr']} </span>{_pct(r['win_rate'])}</span>"
+            if r.get("win_rate") is not None else "<span class='dw-wr'></span>"
+        )
+        build = "".join(
+            (f"<span class='dw-arrow' aria-hidden='true'>›</span>" if i else "") + item_img(it, 28)
+            for i, it in enumerate(r.get("build") or [])
+        )
         return (
             f"<li class='dw-row' data-k='{esc(r['keys'], quote=True)}' "
             f"data-tags='{esc(' '.join(r['tags']), quote=True)}' "
-            f"data-item='{esc(r['best']['id'], quote=True)}'>{champ}"
-            f"<span class='dw-picks'>{item_html(r['best'], 'dw-item')}{alt}{prev}</span></li>"
+            f"data-item='{esc(r['best']['id'], quote=True)}'>{champ}{best}{alt}"
+            f"<span class='dw-lift'>{_signed(r['best']['lift'])}</span>{wr}"
+            f"<span class='dw-build'>{build}</span></li>"
         )
+
+    thead = (
+        "<div class='dw-thead' aria-hidden='true'>"
+        f"<span>{copy['h_champ']}</span><span>{copy['h_best']}</span><span>{copy['h_alt']}</span>"
+        f"<span class='dw-th-num' title='{esc(copy['t_lift'], quote=True)}'>{copy['h_lift']}</span>"
+        f"<span class='dw-th-num' title='{esc(copy['t_wr'], quote=True)}'>{copy['h_wr']}</span>"
+        f"<span title='{esc(copy['t_build'], quote=True)}'>{copy['h_build']}</span></div>"
+    )
 
     common = "".join(
         f"<li><button type='button' class='dw-common-btn' data-item='{esc(it['id'], quote=True)}' aria-pressed='false'>"
@@ -523,7 +594,7 @@ def render_destiny_page(
 </div>
 <label class='search-wrap dw-search-wrap'>{search_icon}<input class='search dw-search' type='search' placeholder='{esc(copy['search'], quote=True)}' aria-label='{esc(copy['search'], quote=True)}' autocomplete='off' spellcheck='false'></label>
 </div>
-<ul class='dw-list'>{''.join(row_html(r) for r in rows)}</ul>
+<div class='dw-table'>{thead}<ul class='dw-list'>{''.join(row_html(r) for r in rows)}</ul></div>
 <p class='dw-empty' hidden>{copy['empty']}</p>
 </main>
 <script>document.querySelector('.classic-status-theme').addEventListener('click',()=>{{const theme=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=theme;try{{localStorage.setItem('aram-mayhem-site-theme',theme)}}catch{{}}}});
@@ -549,6 +620,7 @@ def write_destiny_pages(
     version = hashlib.sha1(css.encode("utf-8")).hexdigest()[:12]
     champ_dir = root / "champions"
     slugs = {p.name for p in champ_dir.iterdir() if p.is_dir()} if champ_dir.is_dir() else set()
+    details = _load_details(root, (data.get("champs") or {}).keys())
     written = []
     for locale, copy in _COPY.items():
         path = root / copy["prefix"].lstrip("/") / DESTINY_SLUG / "index.html"
@@ -557,7 +629,7 @@ def write_destiny_pages(
             render_destiny_page(
                 data, cn, locale=locale, site_url=site_url or "https://arammeta.com",
                 css_version=version, champion_slugs=slugs,
-                include_adsense=include_adsense,
+                include_adsense=include_adsense, details=details,
             ),
             encoding="utf-8",
         )
