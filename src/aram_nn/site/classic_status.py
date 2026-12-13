@@ -5,6 +5,8 @@ import hashlib
 import html
 from pathlib import Path
 
+from aram_nn.site.analytics import tracked_page
+
 
 CLASSIC_DISABLED_DATE = "2026-10-18"
 _COPY = {
@@ -47,6 +49,7 @@ _COPY = {
 }
 
 
+@tracked_page
 def render_classic_status(*, locale: str, site_url: str, css_version: str) -> str:
     copy = _COPY[locale]
     esc = html.escape

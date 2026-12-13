@@ -15,8 +15,6 @@ No player data is written: the page only holds the search box and card styles.
 from __future__ import annotations
 
 import argparse
-import html
-import json
 import pathlib
 import shutil
 import sys
@@ -24,7 +22,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from aram_nn.site.static_publish import DEFAULT_CF_ANALYTICS_TOKEN  # noqa: E402
+from aram_nn.site.analytics import CF_ANALYTICS_TOKEN, cloudflare_beacon_tag  # noqa: E402
 from aram_nn.site.wrapped_cards import extract_card_css  # noqa: E402
 
 TEMPLATES = ROOT / "scripts" / "templates"
@@ -36,7 +34,7 @@ def main() -> int:
     ap.add_argument("--api", default="https://api.arammeta.com", help="public origin serving /api/wrapped/")
     ap.add_argument(
         "--cloudflare-analytics-token",
-        default=DEFAULT_CF_ANALYTICS_TOKEN,
+        default=CF_ANALYTICS_TOKEN,
         help="Cloudflare Web Analytics token (public); empty string omits the beacon",
     )
     ap.add_argument("--og", type=pathlib.Path, help="1200x630 link-preview PNG (default: keep the existing one)")
@@ -48,15 +46,7 @@ def main() -> int:
     page = (TEMPLATES / "wrapped_app.html").read_text(encoding="utf-8")
     page = page.replace("{{CARD_CSS}}", extract_card_css(TEMPLATES / "player_wrapped.html"))
     page = page.replace("{{WRAPPED_API}}", api)
-    token = args.cloudflare_analytics_token.strip()
-    beacon = ""
-    if token:
-        cf_config = html.escape(json.dumps({"token": token}), quote=True)
-        beacon = (
-            "<script defer src='https://static.cloudflareinsights.com/beacon.min.js' "
-            f"data-cf-beacon='{cf_config}'></script>"
-        )
-    page = page.replace("{{ANALYTICS}}", beacon)
+    page = page.replace("{{ANALYTICS}}", cloudflare_beacon_tag(args.cloudflare_analytics_token))
     if "{{" in page:
         raise SystemExit("unfilled placeholder left in wrapped_app.html")
 

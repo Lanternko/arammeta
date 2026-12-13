@@ -18,11 +18,15 @@ Usage:
 from __future__ import annotations
 import argparse
 import json
+import sys
 import sqlite3
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from aram_nn.site.analytics import with_beacon  # noqa: E402
 
 try:
     import polars as pl
@@ -238,7 +242,7 @@ def main() -> None:
         {ROLE_ZH.get(k, k): {a: round(v, 2) for a, v in w.items()} for k, w in role_w.items()},
         ensure_ascii=False))
     html = html.replace("__N__", str(len(champs)))
-    Path(args.out).write_text(html, encoding="utf-8")
+    Path(args.out).write_text(with_beacon(html), encoding="utf-8")
     print(f"wrote {args.out}  ({len(champs)} champions)")
 
 

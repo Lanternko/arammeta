@@ -11,6 +11,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from aram_nn.site.analytics import tracked_page
 from aram_nn.site.champion_search import (
     ROLE_LABELS,
     ROLE_ORDER,
@@ -117,6 +118,7 @@ def destiny_rows(data: dict, cn: dict, *, locale: str, champion_slugs: set[str] 
     return rows
 
 
+@tracked_page
 def render_destiny_page(
     data: dict, cn: dict, *, locale: str, site_url: str, css_version: str,
     champion_slugs: set[str] | None = None,

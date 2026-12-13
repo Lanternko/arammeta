@@ -7,6 +7,7 @@ import math
 import time
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import tierlist_engine as _eng  # noqa: E402,F401
+from aram_nn.site.analytics import cloudflare_beacon_tag, tracked_page  # noqa: E402
 globals().update({_k: _v for _k, _v in vars(_eng).items() if not _k.startswith('__')})
 
 
@@ -131,6 +132,20 @@ def render_adsense_display_unit(
 
 
 
+def warn_pages_missing_beacon(docs_root: Path, *, label: str) -> None:
+    """Loud, non-fatal: a page without the beacon is invisible in Cloudflare WA."""
+    from aram_nn.site.analytics import pages_missing_beacon
+
+    missing = [p.relative_to(docs_root).as_posix() for p in pages_missing_beacon(docs_root)]
+    if missing:
+        shown = ", ".join(missing[:10]) + (" ..." if len(missing) > 10 else "")
+        click.echo(
+            f"[{label}] WARNING: {len(missing)} page(s) lack the Cloudflare analytics beacon "
+            f"(build them via aram_nn.site.analytics): {shown}",
+            err=True,
+        )
+
+
 def render_analytics_tags(
     *,
     cloudflare_token: str = "",
@@ -141,11 +156,7 @@ def render_analytics_tags(
     ga_measurement_id = ga_measurement_id.strip()
 
     if cloudflare_token:
-        cf_config = html.escape(json.dumps({"token": cloudflare_token}), quote=True)
-        tags.append(
-            "<script defer src='https://static.cloudflareinsights.com/beacon.min.js' "
-            f"data-cf-beacon='{cf_config}'></script>"
-        )
+        tags.append(cloudflare_beacon_tag(cloudflare_token))
 
     if ga_measurement_id:
         ga_id = html.escape(ga_measurement_id, quote=True)
@@ -931,6 +942,7 @@ def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> st
     return "".join(parts)
 
 
+@tracked_page
 def _feedback_page_html(*, title: str, description: str, body_html: str,
                         site_url: str, html_lang: str, canonical_path: str,
                         head_extra_html: str) -> str:
@@ -993,6 +1005,7 @@ def _feedback_page_html(*, title: str, description: str, body_html: str,
         f"<script>{page_js}</script></body></html>\n")
 
 
+@tracked_page
 def _info_page_html(
     *,
     slug: str,
@@ -4992,3 +5005,4 @@ def _run_shell_only(
         )
     if info_pages:
         click.echo(f"[shell-only] wrote {len(info_pages)} site information file(s)")
+    warn_pages_missing_beacon(Path(out_path).parent, label="shell-only")
