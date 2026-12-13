@@ -491,9 +491,12 @@ def render_destiny_page(
     )
 
     def item_img(it: dict, size: int) -> str:
+        # Riot's item art is 64px with a ~3px dark rim baked in (no larger source
+        # exists); the clipped box trims it, like the champion portraits.
         return (
+            f"<span class='dw-ico' style='width:{size}px;height:{size}px'>"
             f"<img loading='lazy' width='{size}' height='{size}' src='{esc(it['icon'], quote=True)}' "
-            f"alt='{esc(it['name'], quote=True)}' title='{esc(it['name'], quote=True)}'>"
+            f"alt='{esc(it['name'], quote=True)}' title='{esc(it['name'], quote=True)}'></span>"
         )
 
     def stat_text(it: dict) -> str:
@@ -512,7 +515,11 @@ def render_destiny_page(
         pick = _pct(r["best"]["pick"]) if r["best"]["pick"] is not None else ""
         summary = (
             f"<summary class='dw-sum' title='{name}'>"
-            f"<img class='dw-champ' loading='lazy' width='52' height='52' src='{esc(r['image'], quote=True)}' alt='{name}'>"
+            # Site's own HD crop (scripts/build_champion_icons.py); DDragon's square,
+            # whose edge carries a dark frame, is only the fallback.
+            f"<span class='dw-champ'><img loading='lazy' width='52' height='52' "
+            f"src='/assets/champ-icons/{esc(r['cid'], quote=True)}.webp' alt='{name}' "
+            f"onerror=\"this.onerror=null;this.src='{esc(r['image'], quote=True)}'\"></span>"
             f"<span class='dw-best'>{item_img(r['best'], 44)}</span>{alt}"
             f"<span class='dw-wr'>{wr}<span class='dw-lift'>({_signed(r['best']['lift'])})</span></span>"
             f"<span class='dw-pick'>{pick}</span>"
@@ -557,7 +564,7 @@ def render_destiny_page(
 
     common = "".join(
         f"<li><button type='button' class='dw-common-btn' data-item='{esc(it['id'], quote=True)}' aria-pressed='false' title='{esc(it['name'], quote=True)}'>"
-        f"<img loading='lazy' width='40' height='40' src='{esc(it['icon'], quote=True)}' alt='{esc(it['name'], quote=True)}'>"
+        f"<span class='dw-ico' style='width:40px;height:40px'><img loading='lazy' width='40' height='40' src='{esc(it['icon'], quote=True)}' alt='{esc(it['name'], quote=True)}'></span>"
         f"<span class='dw-common-n'>{it['champion_count']} {copy['champs']}</span></button></li>"
         for it in vm["common_items"]
     )

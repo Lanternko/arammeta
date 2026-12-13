@@ -58,7 +58,8 @@
         border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface);
         color: var(--text); font: inherit; cursor: pointer;
     }
-    .dw-common-btn img { display: block; border-radius: 6px; }
+    .dw-ico { display: block; flex: none; overflow: hidden; border-radius: 6px; }
+    .dw-ico img { display: block; width: 110%; height: 110%; max-width: none; margin: -5%; }
     .dw-common-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
     .dw-common-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .dw-common-btn[aria-pressed="true"] { border-color: var(--accent); }
@@ -84,9 +85,11 @@
     .dw-sum:hover { background: var(--surface-2); }
     .dw-sum:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .dw-sum img { display: block; }
-    .dw-champ { border-radius: 10px; }
-    .dw-best img { border-radius: 8px; box-shadow: 0 0 0 1px var(--border-strong); }
-    .dw-alt img { border-radius: 7px; }
+    /* Same framing as the main app: the HD crop zoomed 114% inside a clipped box. */
+    .dw-champ { display: block; width: 52px; height: 52px; overflow: hidden; border-radius: 10px; }
+    .dw-sum .dw-champ img { width: 114%; height: 114%; max-width: none; margin: -7%; object-fit: cover; }
+    .dw-best .dw-ico { border-radius: 8px; }
+    .dw-alt .dw-ico { border-radius: 7px; }
     .dw-wr { display: flex; flex-direction: column; align-items: flex-end; color: var(--text); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.25; }
     .dw-lift { color: var(--accent-soft); font-size: 12px; font-weight: 500; }
     .dw-pick { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
@@ -103,7 +106,7 @@
     .dw-more-list dd { display: flex; justify-content: space-between; gap: 8px; min-width: 0; margin: 0; }
     .dw-more-num { color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .dw-build { align-items: center; justify-content: flex-start !important; gap: 4px !important; }
-    .dw-build img { display: block; border-radius: 5px; }
+    .dw-build .dw-ico { border-radius: 5px; }
     .dw-arrow { color: var(--text-dim); }
     .dw-empty { margin: 24px 0 0; color: var(--text-muted); }
     @media (max-width: 1080px) {
