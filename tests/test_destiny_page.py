@@ -37,7 +37,8 @@ def _payload():
         "itemLut": {"3089": {"e": "Rabadon's Deathcap", "z": "死亡之帽"}, "3032": {"e": "Yun Tal", "z": "芮蘭颶風箭"}},
         "champs": {
             "10": {"name_zh": "凱爾", "name_en": "Kayle", "alias": "Kayle", "tags": ["Marksman"], "wr": 0.512,
-                   "destinyItem": {"id": 3032, "lift": 0.066, "alt": {"id": 3089, "lift": 0.05}}},
+                   "destinyItem": {"id": 3032, "lift": 0.066, "wr": 0.612, "pick": 0.254,
+                                   "alt": {"id": 3089, "lift": 0.05}}},
             "1": {"name_zh": "安妮", "name_en": "Annie", "alias": "Annie", "tags": ["Mage"], "wr": 0.505,
                   "destinyItem": {"id": 3089, "lift": 0.09, "prev": True}},
             "2": {"name_zh": "歐拉夫", "name_en": "Olaf", "alias": "Olaf", "tags": ["Fighter"], "wr": 0.495},
@@ -80,11 +81,14 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert "火女" in zh  # nickname alias included in search keys
     # Column order: champion > first item > alternative > gain > win rate > build path.
     assert "<span>英雄</span><span>第一件</span><span>或</span>" in zh and "出裝路線" in zh
-    kayle = zh[zh.index("href='/champions/kayle/'"):]
+    kayle = zh[zh.rindex("<li class='dw-row'", 0, zh.index("href='/champions/kayle/'")):]
     kayle = kayle[:kayle.index("</li>")]
-    order = [kayle.index(c) for c in ("dw-best", "dw-alt", "dw-lift", "dw-wr", "dw-build")]
+    # Visible summary is icons in priority order; names and build path sit in the dropdown.
+    summary, more = kayle.split("</summary>", 1)
+    order = [summary.index(c) for c in ("dw-champ", "dw-best", "dw-alt", "dw-wr", "dw-lift", "dw-pick")]
     assert order == sorted(order)
-    assert "58.3%" in kayle and "999" not in kayle
+    assert "dw-build" not in summary and "dw-build" in more and "class='dw-more'" in more
+    assert "61.2%" in kayle and "58.3%" not in kayle and "999" not in kayle
     assert kayle.count("class='dw-arrow'") == 1  # 3032 › 3089 (best item not repeated)
     cn = (tmp_path / "zh-cn/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "<html lang='zh-Hans'>" in cn and "凯尔" in cn and "灭世者的死亡之帽" in cn
@@ -161,3 +165,35 @@ def test_destiny_adsense_is_opt_in_and_production_only(tmp_path):
     write_destiny_pages(tmp_path, site_url="https://arammeta.com", include_adsense=True)
     enabled_en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "ca-pub-8593280194977470" in enabled_en
+
+
+def test_destiny_page_uses_supplied_site_header(tmp_path):
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
+    header = "<header class='site-header'><a class='nav-tab active' aria-current='page' id='nav-destiny'>命定武器</a></header>"
+    write_destiny_pages(tmp_path, header_html={"zh-Hant": header})
+    zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
+    assert header in zh and "classic-status-languages" not in zh
+    en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
+    assert "classic-status-languages" in en  # locale without a header keeps the fallback
+
+
+def test_static_site_header_marks_destiny_tab_active():
+    from tierlist_render import static_site_header_html
+
+    zh = static_site_header_html("zh", active_id="nav-destiny")
+    assert "class='nav-tab active' aria-current='page' id='nav-destiny'" in zh
+    assert "role='tablist'" not in zh and "href='/champions/'" in zh
+    en = static_site_header_html("en", active_id="nav-destiny")
+    assert "href='/en/augments/weapon-of-destiny/'" in en
+
+
+def test_destiny_rows_show_item_win_rate_with_gain_and_pick_rate(tmp_path):
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
+    write_destiny_pages(tmp_path)
+    zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
+    assert "<span class='dw-wr'>61.2%<span class='dw-lift'>(+6.6%)</span></span>" in zh
+    assert "<span class='dw-pick'>25.4%</span>" in zh
+    assert "61.2% (+6.6%) · 使用率 25.4%" in zh  # dropdown
+    assert "<span class='dw-pick'></span>" in zh  # row without pick data stays blank

@@ -928,16 +928,15 @@ def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> st
     return "".join(parts)
 
 
-def _feedback_page_html(*, title: str, description: str, body_html: str,
-                        site_url: str, html_lang: str, canonical_path: str,
-                        head_extra_html: str) -> str:
-    """Use the product's header and CSS without loading its statistics runtime."""
-    esc = html.escape
-    locale = {"zh-Hant": "zh", "zh-Hans": "zh-CN", "en": "en"}[html_lang]
-    font_region = "SC" if html_lang == "zh-Hans" else "TC"
-    suffix = {"zh": "zh", "zh-CN": "zh-cn", "en": "en"}[locale]
-    prefix = "" if locale == "zh" else "/" + locale.lower()
+def static_site_header_html(locale: str, *, active_id: str = "") -> str:
+    """The product header as plain links, for static pages without site.js.
+
+    ``locale`` is ``zh`` / ``zh-CN`` / ``en``.  ``active_id`` (e.g.
+    ``nav-destiny``) marks that tab as the current page.
+    """
     header = _site_header_html()
+    prefix = "" if locale == "zh" else "/" + locale.lower()
+    suffix = {"zh": "zh", "zh-CN": "zh-cn", "en": "en"}[locale]
 
     def nav_link(match: re.Match) -> str:
         attrs, key, content = match.groups()
@@ -973,6 +972,22 @@ def _feedback_page_html(*, title: str, description: str, body_html: str,
     header = header.replace(" class='is-active' aria-current='true'", "")
     header = header.replace(f"data-lang='{locale}'", f"data-lang='{locale}' class='is-active' aria-current='true'")
     header = header.replace("aria-label='切換遊戲模式'", {"zh": "aria-label='切換遊戲模式'", "zh-CN": "aria-label='切换游戏模式'", "en": "aria-label='Switch game mode'"}[locale])
+    if active_id:
+        header = header.replace(
+            f"class='nav-tab' id='{active_id}'",
+            f"class='nav-tab active' aria-current='page' id='{active_id}'",
+        )
+    return header
+
+
+def _feedback_page_html(*, title: str, description: str, body_html: str,
+                        site_url: str, html_lang: str, canonical_path: str,
+                        head_extra_html: str) -> str:
+    """Use the product's header and CSS without loading its statistics runtime."""
+    esc = html.escape
+    locale = {"zh-Hant": "zh", "zh-Hans": "zh-CN", "en": "en"}[html_lang]
+    font_region = "SC" if html_lang == "zh-Hans" else "TC"
+    header = static_site_header_html(locale)
     origin = (_site_base_href(site_url) or "/").rstrip("/")
     canonical = origin + canonical_path if origin.startswith("http") else canonical_path
     css = _read_site_template("site.css")
@@ -1517,7 +1532,13 @@ def write_site_info_pages(
     from aram_nn.site.classic_status import write_classic_status_pages
     written.extend(write_classic_status_pages(root, site_url=site_url))
     from aram_nn.site.destiny_page import write_destiny_pages
-    written.extend(write_destiny_pages(root, site_url=site_url))
+    written.extend(write_destiny_pages(
+        root, site_url=site_url,
+        header_html={
+            loc: static_site_header_html(key, active_id="nav-destiny")
+            for loc, key in (("zh-Hant", "zh"), ("zh-Hans", "zh-CN"), ("en", "en"))
+        },
+    ))
     return written
 
 
@@ -3758,16 +3779,17 @@ def render_html(
         # card is a recommendation, not a statistics table.
         _destiny = (champ_destiny_items or {}).get(cid)
         if _destiny:
-            _destiny_payload = {
-                "id": int(_destiny["item_id"]),
-                "lift": round(float(_destiny["lift"]), 3),
-            }
+            def _destiny_entry(rec: dict) -> dict:
+                entry = {"id": int(rec["item_id"]), "lift": round(float(rec["lift"]), 3)}
+                for src, dst in (("wr", "wr"), ("share", "pick")):
+                    if rec.get(src) is not None:
+                        entry[dst] = round(float(rec[src]), 4)
+                return entry
+
+            _destiny_payload = _destiny_entry(_destiny)
             _destiny_alt = _destiny.get("alt")
             if isinstance(_destiny_alt, dict) and _destiny_alt.get("item_id"):
-                _destiny_payload["alt"] = {
-                    "id": int(_destiny_alt["item_id"]),
-                    "lift": round(float(_destiny_alt["lift"]), 3),
-                }
+                _destiny_payload["alt"] = _destiny_entry(_destiny_alt)
             if _destiny.get("prev"):
                 _destiny_payload["prev"] = True
             js_champs[str(cid)]["destinyItem"] = _destiny_payload

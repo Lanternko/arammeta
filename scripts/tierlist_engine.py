@@ -4165,7 +4165,7 @@ def compute_champ_destiny_items(
     avoiding negative-``base`` inflation from off-meta items.
 
     Returns ``{champion_id: {"item_id", "lift", "lcb", "synergy", "synergy_lcb",
-    "alt"?}}`` where ``lift``/``lcb`` are the gate and its lower bound.  ``alt``
+    "share", "wr", "alt"?}}`` where ``lift``/``lcb`` are the gate and its lower bound.  ``alt``
     (same keys) is the runner-up when its 95% CI overlaps the winner's
     (``ucb >= top["lcb"]``) and its point-estimate ``lift`` is within
     ``alt_max_lift_gap`` of the winner.  Champions with no qualifying item are
@@ -4215,6 +4215,10 @@ def compute_champ_destiny_items(
                 "lcb": gate_lcb,
                 "synergy": synergy,
                 "synergy_lcb": synergy_lcb,
+                # Among this champion's 3081 games: share that held the item,
+                # and the raw win rate of those games (display only).
+                "share": n_yes / n_tot_yes,
+                "wr": sum(held[4 * k + 2] for k in range(7)) / n_yes,
             },
         ))
 
