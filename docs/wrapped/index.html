@@ -590,6 +590,7 @@ function absolutize(text) {
     else clearCdStorage();
   } catch {}
 
+  const MAINTENANCE_MSG = "伺服器維護中，請稍後再試";
   async function lookup(rawInput) {
     if (busy || Date.now() < cdUntil) return;
     const raw = cleanInput(rawInput);
@@ -623,13 +624,14 @@ function absolutize(text) {
           hintsEl.hidden = false;
           return;
         }
-        msg.textContent = (j && j.detail) || "查詢失敗，請稍後再試";
+        msg.textContent = (j && j.detail) || (resp.status >= 500 ? MAINTENANCE_MSG : "查詢失敗，請稍後再試");
         return;
       }
       const payload = JSON.parse(absolutize(await resp.text()));
       open(payload);
     } catch {
-      msg.textContent = "連線失敗，請稍後再試";
+      // 後端電腦關機時，Cloudflare 回的錯誤頁沒有 CORS 標頭，fetch 會直接丟例外。
+      msg.textContent = navigator.onLine === false ? "連線失敗，請檢查網路後再試" : MAINTENANCE_MSG;
     } finally {
       busy = false;
       goBtn.removeAttribute("aria-busy");
