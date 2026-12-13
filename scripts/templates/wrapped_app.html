@@ -150,6 +150,7 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wcard .review.has-rart::before{content:none}
 .wcard .review > .rart{position:absolute;inset:0;z-index:0;background:var(--art) 70% 20%/cover;filter:brightness(1.24) contrast(1.06) saturate(1.08)}
 </style>
+{{ANALYTICS}}
 </head>
 <body>
 <canvas id="waves" aria-hidden="true"></canvas>
@@ -213,6 +214,20 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 // Empty when the backend serves this page itself; the static arammeta.com/wrapped
 // build fills in the public API origin and rewrites the payload's root-relative URLs.
 const API = "{{WRAPPED_API}}";
+// Anonymous count of wordmark clicks back to the main site (allowlisted in
+// aram_nn.site.events).  text/plain keeps the beacon a CORS simple request.
+document.querySelector(".wm").addEventListener("click", () => {
+  if (!API || !navigator.sendBeacon) return;
+  try {
+    const body = JSON.stringify({
+      name: "wrapped_home_click",
+      params: {},
+      locale: document.documentElement.lang || "",
+      viewport: window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop",
+    });
+    navigator.sendBeacon(API + "/api/events", new Blob([body], { type: "text/plain" }));
+  } catch {}
+});
 function absolutize(text) {
   if (!API) return text;
   return text

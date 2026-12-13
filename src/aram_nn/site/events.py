@@ -24,6 +24,8 @@ EVENT_PARAMS: dict[str, dict[str, frozenset[str]]] = {
     "search_scope_open": {},
     "search_scope_change": {"scope": frozenset({"champions", "all"})},
     "search_use": {"scope": frozenset({"champions", "all"})},
+    # Sent by the /wrapped page (scripts/templates/wrapped_app.html), not site.js.
+    "wrapped_home_click": {},
 }
 EVENT_LOCALES = frozenset({"zh-Hant", "zh-CN", "en"})
 EVENT_VIEWPORTS = frozenset({"mobile", "desktop"})

@@ -39,6 +39,16 @@ class NormalizeEventTests(unittest.TestCase):
         with self.assertRaises(EventValidationError):
             normalize_event({"name": "search_use", "params": {"scope": "items"}})
 
+    def test_wrapped_home_click_is_allowlisted(self) -> None:
+        event = normalize_event({
+            "name": "wrapped_home_click",
+            "params": {"q": "name#tag"},
+            "locale": "zh-Hant",
+            "viewport": "desktop",
+        })
+        self.assertEqual(event["name"], "wrapped_home_click")
+        self.assertEqual(event["params"], "{}")
+
     def test_unknown_context_is_blanked(self) -> None:
         event = normalize_event({"name": "search_scope_open", "locale": "fr", "viewport": 3})
         self.assertEqual((event["locale"], event["viewport"]), ("", ""))
