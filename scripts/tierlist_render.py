@@ -15,6 +15,9 @@ ADSENSE_CLIENT_ID = "ca-pub-8593280194977470"
 ADSENSE_PUBLISHER_ID = "pub-8593280194977470"
 ADSENSE_CERTIFICATION_AUTHORITY_ID = "f08c47fec0942fa0"
 ADSENSE_FOOTER_SLOT_ID = "7274412715"
+# In-content banner: home tier list (after the first two tiers) and champion
+# pages (under the hero).  Mounted by site.js only while its view is visible.
+ADSENSE_INLINE_SLOT_ID = "3421989110"
 SKILL_SCALING_SNAPSHOT = (
     Path(__file__).resolve().parent / "site_data" / "champ_skill_scaling.json"
 )
@@ -4276,10 +4279,16 @@ def render_html(
         parts.pop()
 
     # Thin-patch disclosure.  Champion win rates are shrunk toward the previous
+    rendered_tiers = 0
     for tier in TIER_ORDER:
         entries = by_tier[tier]
         if not entries:
             continue
+        if rendered_tiers == 2:
+            # Empty host; site.js mounts the in-content ad here when the list
+            # view is visible (a hidden <ins> cannot be filled).
+            parts.append("<div class='site-ad-inline-host' data-ad-host='home' data-nosnippet></div>")
+        rendered_tiers += 1
         entries.sort(key=lambda d: -d["bayes_wr"])
         color = TIER_COLOR[tier]
         bg = TIER_LABEL_BG[tier]
@@ -4690,6 +4699,8 @@ def render_html(
         "totalGames": f"{total_games:,}",
         "championCores": table_core_items,
     }
+    if (site_url or "").strip().rstrip("/") == ADSENSE_SITE_ORIGIN:
+        build_config["adInline"] = {"client": ADSENSE_CLIENT_ID, "slot": ADSENSE_INLINE_SLOT_ID}
     build_config_script = (
         "<script>window.__ARAM_BUILD__="
         + json.dumps(build_config, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")

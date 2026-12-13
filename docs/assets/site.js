@@ -11075,7 +11075,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             document.querySelectorAll('.view[data-view]').forEach(v => {
                 v.classList.toggle('is-active', v.getAttribute('data-view') === name);
             });
-            if (isList) syncChampionListChrome();
+            if (isList) { syncChampionListChrome(); mountHomeAd(); }
             columnArticle = null;
             if (name === 'champ') {
                 renderChampPage(sub || '');
@@ -11733,14 +11733,84 @@ const feedbackFab = document.querySelector('.feedback-fab');
         champPageSlugNow = '';
         const host = document.getElementById('champ-page-host');
         if (host) host.innerHTML = '';
+        champAdNode = null;
+        champAdCid = '';
         closeChampSearchResults();
     }
+    // ---- In-content AdSense unit ---------------------------------------------------
+    // Production shells carry __BUILD.adInline; previews and other hosts get none.
+    // A unit is only pushed once it is laid out (a display:none <ins> cannot be
+    // filled), and the champion-page unit survives same-champion re-renders
+    // (secondary data, language) so those never request a second ad.
+    var AD_INLINE = (__BUILD && __BUILD.adInline) || null;
+    var champAdNode = null;
+    var champAdCid = '';
+    function buildInlineAd(extraClass) {
+        const aside = document.createElement('aside');
+        aside.className = `site-ad-slot site-ad-slot--inline ${extraClass || ''}`.trim();
+        aside.setAttribute('aria-label', 'Advertisement');
+        aside.setAttribute('data-nosnippet', '');
+        const label = document.createElement('span');
+        label.className = 'site-ad-label';
+        label.textContent = currentLang === 'en' ? 'Advertisement' : (currentLang === 'zh-CN' ? '广告' : '廣告');
+        const ins = document.createElement('ins');
+        ins.className = 'adsbygoogle';
+        ins.style.display = 'block';
+        ins.setAttribute('data-ad-client', AD_INLINE.client);
+        ins.setAttribute('data-ad-slot', AD_INLINE.slot);
+        ins.setAttribute('data-ad-format', 'horizontal');
+        // Stay inside the framed slot: full-width mode bleeds past it on phones.
+        ins.setAttribute('data-full-width-responsive', 'false');
+        aside.append(label, ins);
+        return aside;
+    }
+    function pushInlineAd(aside) {
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); }
+        catch (err) { console.warn('ad push failed', err); aside.remove(); }
+    }
+    function mountHomeAd() {
+        if (!AD_INLINE) return;
+        let slot = document.querySelector('#view-home .site-ad-inline-host');
+        if (!slot) {
+            // Lightweight shells (e.g. champion pages) ship the list without the
+            // host; put it before the third tier like the full home shell does.
+            const third = document.querySelectorAll('#view-home .main-col > .tier-block')[2];
+            if (!third) return;
+            slot = document.createElement('div');
+            slot.className = 'site-ad-inline-host';
+            slot.setAttribute('data-ad-host', 'home');
+            slot.setAttribute('data-nosnippet', '');
+            third.before(slot);
+        }
+        if (!slot || slot.firstChild || !slot.offsetWidth) return;
+        const aside = buildInlineAd();
+        slot.append(aside);
+        pushInlineAd(aside);
+    }
+    function detachChampAd(host) {
+        if (champAdNode && host.contains(champAdNode)) champAdNode.remove();
+    }
+    function placeChampAd(host, cid) {
+        if (!AD_INLINE) return;
+        const hero = host.querySelector('.champ-hero');
+        if (!hero || !hero.offsetWidth) return;
+        if (champAdNode && champAdCid === cid) {
+            hero.after(champAdNode);
+            return;
+        }
+        champAdNode = buildInlineAd('site-ad-slot--champ');
+        champAdCid = cid;
+        hero.after(champAdNode);
+        pushInlineAd(champAdNode);
+    }
+
     function renderChampPage(slug, force = false) {
         const host = document.getElementById('champ-page-host');
         if (!host) return;
         syncChampSearchChrome();
         const cid = slug ? cidForChampSlug(slug) : null;
         if (!force && champPageSlugNow === slug && host.firstChild) return;
+        detachChampAd(host);
         champPageSlugNow = slug || '';
         const token = ++champPageToken;
         renderChampRecent(cid);
@@ -11772,6 +11842,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             if (token !== champPageToken || !host.isConnected) return;
             const tab = readChampTab();
             host.innerHTML = `<div class="detail detail-page">${renderDetail(cid, { page: true, tab })}</div>`;
+            placeChampAd(host, cid);
             wireChampHero(host);
             syncChampAugTable(host);
             applySingleItemFilter(host);
