@@ -84,7 +84,7 @@ class FeedbackEntryPointTests(unittest.TestCase):
         icon = next(attrs for tag, attrs in tags if tag == "svg")
         self.assertEqual(icon["aria-hidden"], "true")
         tip = next(attrs for tag, attrs in tags if tag == "span")
-        self.assertEqual(tip["data-i18n-zh"], "許願新功能，或是回報網站的bug")
+        self.assertEqual(tip["data-i18n-zh"], "回饋")
         self.assertTrue(tip["data-i18n-zh-cn"])
         self.assertTrue(tip["data-i18n-en"])
 
