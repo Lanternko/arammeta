@@ -3790,6 +3790,9 @@ def render_html(
             _destiny_alt = _destiny.get("alt")
             if isinstance(_destiny_alt, dict) and _destiny_alt.get("item_id"):
                 _destiny_payload["alt"] = _destiny_entry(_destiny_alt)
+            _list = [_destiny_entry(r) for r in (_destiny.get("items") or []) if r.get("item_id")]
+            if _list:
+                _destiny_payload["items"] = _list
             if _destiny.get("prev"):
                 _destiny_payload["prev"] = True
             js_champs[str(cid)]["destinyItem"] = _destiny_payload
@@ -4894,17 +4897,26 @@ def _run_shell_only(
     # A frontend-only rebuild must keep the 命定武器 item picks the data lane
     # published; render_html rebuilds js_champs from scratch, so hand them back
     # explicitly instead of letting the shell drop the field.
-    champ_destiny_items = {
-        int(cid_s): {"item_id": int(c["destinyItem"]["id"]),
-                     "lift": float(c["destinyItem"]["lift"]),
-                     "prev": bool(c["destinyItem"].get("prev")),
-                     **({"alt": {"item_id": int(c["destinyItem"]["alt"]["id"]),
-                                 "lift": float(c["destinyItem"]["alt"]["lift"])}}
-                        if isinstance(c["destinyItem"].get("alt"), dict)
-                        and c["destinyItem"]["alt"].get("id") else {})}
-        for cid_s, c in champs.items()
-        if isinstance(c.get("destinyItem"), dict) and c["destinyItem"].get("id")
-    }
+    def _destiny_rec(entry: dict) -> dict:
+        # Inverse of render_html's _destiny_entry: payload keys back to engine keys.
+        rec = {"item_id": int(entry["id"]), "lift": float(entry["lift"])}
+        for src, dst in (("wr", "wr"), ("pick", "share")):
+            if entry.get(src) is not None:
+                rec[dst] = float(entry[src])
+        return rec
+
+    champ_destiny_items = {}
+    for cid_s, c in champs.items():
+        di = c.get("destinyItem")
+        if not isinstance(di, dict) or not di.get("id"):
+            continue
+        rec = {**_destiny_rec(di), "prev": bool(di.get("prev"))}
+        if isinstance(di.get("alt"), dict) and di["alt"].get("id"):
+            rec["alt"] = _destiny_rec(di["alt"])
+        listed = [_destiny_rec(e) for e in di.get("items") or () if isinstance(e, dict) and e.get("id")]
+        if listed:
+            rec["items"] = listed
+        champ_destiny_items[int(cid_s)] = rec
 
     if not og_image and site_url:
         # Shell-only reuses the og-image.png the last full build wrote; hash its

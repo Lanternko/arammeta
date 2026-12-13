@@ -243,6 +243,14 @@ DESTINY_MIN_PICK_SHARE = 0.08
 # with 95% CI overlap, this lets large-sample champions show genuinely close
 # second builds without letting wide low-sample CIs surface much weaker items.
 DESTINY_ALT_MAX_LIFT_GAP = 0.025
+# The 命定武器 page also lists what else a champion builds with 3081, so the
+# pick can be checked against the alternatives (positive and negative gains).
+# Same absolute sample floors as the pick; a lower share floor; ordered by
+# pick share nudged by the gain: share * (1 + DESTINY_LIST_LIFT_WEIGHT * lift),
+# so popularity dominates and a +5pp item moves up only modestly.
+DESTINY_LIST_MIN_PICK_SHARE = 0.03
+DESTINY_LIST_LIFT_WEIGHT = 4.0
+DESTINY_LIST_MAX = 8
 # Never recommended next to 命定武器, though they still count toward the
 # legendary-item strata: these 6000-gold upgraded items (究極九頭蛇 226668,
 # 虛空獻祭 223069, 烏莉特的法帽 228002) are not picks players can aim for.
@@ -4165,11 +4173,15 @@ def compute_champ_destiny_items(
     avoiding negative-``base`` inflation from off-meta items.
 
     Returns ``{champion_id: {"item_id", "lift", "lcb", "synergy", "synergy_lcb",
-    "share", "wr", "alt"?}}`` where ``lift``/``lcb`` are the gate and its lower bound.  ``alt``
+    "share", "wr", "alt"?, "items"}}`` where ``lift``/``lcb`` are the gate and its lower bound.  ``alt``
     (same keys) is the runner-up when its 95% CI overlaps the winner's
     (``ucb >= top["lcb"]``) and its point-estimate ``lift`` is within
     ``alt_max_lift_gap`` of the winner.  Champions with no qualifying item are
-    absent, and the site renders the augment card as before.
+    absent, and the site renders the augment card as before.  ``items`` lists
+    up to ``DESTINY_LIST_MAX`` items (``item_id``, ``lift``, ``share``, ``wr``)
+    that clear the sample floors and ``DESTINY_LIST_MIN_PICK_SHARE``, whatever
+    the sign of ``lift``, ordered by ``share * (1 + DESTINY_LIST_LIFT_WEIGHT *
+    lift)``.
 
     ``participants_json`` is streamed row by row (never materialised) because the
     patch is hundreds of thousands of games; the tally is compact int lists.
@@ -4182,6 +4194,7 @@ def compute_champ_destiny_items(
     )
 
     ranked: dict[int, list[tuple[float, dict]]] = {}
+    listed: dict[int, list[dict]] = {}
     for (cid, item_id), held in cells.items():
         if item_id in DESTINY_EXCLUDED_ITEM_IDS:
             continue
@@ -4189,14 +4202,21 @@ def compute_champ_destiny_items(
         n_tot_yes = sum(tot[4 * k + 3] for k in range(7))
         n_yes = sum(held[4 * k + 3] for k in range(7))
         n_no = sum(held[4 * k + 1] for k in range(7))
-        if (
-            n_yes < min_destiny_games
-            or n_no < min_side_games
-            or n_tot_yes <= 0
-            or (n_yes / n_tot_yes) < min_pick_share
-        ):
+        if n_yes < min_destiny_games or n_no < min_side_games or n_tot_yes <= 0:
+            continue
+        share = n_yes / n_tot_yes
+        if share < min(min_pick_share, DESTINY_LIST_MIN_PICK_SHARE):
             continue
         gate = _mh_stratified_diff(tot, held, 2)
+        if gate is not None and share >= DESTINY_LIST_MIN_PICK_SHARE:
+            listed.setdefault(cid, []).append({
+                "item_id": item_id,
+                "lift": gate[0],
+                "share": share,
+                "wr": sum(held[4 * k + 2] for k in range(7)) / n_yes,
+            })
+        if share < min_pick_share:
+            continue
         base = _mh_stratified_diff(tot, held, 0)
         if gate is None or base is None:
             continue
@@ -4232,6 +4252,11 @@ def compute_champ_destiny_items(
             alt_ucb, alt_rec = recs[1]
             if alt_ucb >= top["lcb"] and (top["lift"] - alt_rec["lift"]) <= alt_max_lift_gap:
                 top["alt"] = dict(alt_rec)
+        items = sorted(
+            listed.get(cid, ()),
+            key=lambda r: (-r["share"] * (1 + DESTINY_LIST_LIFT_WEIGHT * r["lift"]), r["item_id"]),
+        )
+        top["items"] = items[:DESTINY_LIST_MAX]
         best[cid] = top
     return best
 

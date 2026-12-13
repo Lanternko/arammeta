@@ -114,6 +114,24 @@ class DestinyItemSelectionTests(unittest.TestCase):
         self.assertAlmostEqual(rec["synergy"], 0.20, places=6)  # base is 0
         self.assertLess(rec["synergy_lcb"], rec["synergy"])
 
+    def test_items_list_ranks_by_pick_share_with_a_win_rate_bonus(self) -> None:
+        # Item 1 wins more (70%); item 2 is held more (400 vs 300 games) but wins
+        # 50%.  The list carries both, recommended pick or not, scored as
+        # share * (1 + 4 * gain), so the more popular item can still come first.
+        players = (
+            _both(1, (1,), 300, 210, 100, 50)
+            + _both(1, (2,), 400, 200, 100, 50)
+        )
+        rec = self._recs(players, legendary=(1, 2))[1]
+        self.assertEqual(rec["item_id"], 1)
+        listed = rec["items"]
+        self.assertEqual({r["item_id"] for r in listed}, {1, 2})
+        for r in listed:
+            self.assertEqual(set(r), {"item_id", "lift", "share", "wr"})
+        score = [r["share"] * (1 + engine.DESTINY_LIST_LIFT_WEIGHT * r["lift"]) for r in listed]
+        self.assertEqual(score, sorted(score, reverse=True))
+        self.assertLessEqual(len(listed), engine.DESTINY_LIST_MAX)
+
     def test_big_boost_but_losing_with_the_augment_is_not_recommended(self) -> None:
         # The 巨蛇鋒牙 shape: item 1 gains +20pp from 3081 (45% vs 25% without),
         # so the old with-minus-without delta picks it, yet among 3081 holders it

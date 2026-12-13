@@ -48,8 +48,21 @@
     .dw-crumb a:hover { color: var(--text); }
     .dw-head { display: flex; align-items: center; gap: 14px; }
     .dw-head h1 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.25; }
-    .dw-aug { width: 48px; height: 48px; flex: none; border-radius: var(--r-sm); }
+    .dw-aug { width: 48px; height: 48px; flex: none; border-radius: var(--r-sm); background: var(--augment-icon-surface); }
     .dw-lede { max-width: 62ch; margin: 12px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.8; }
+    .dw-slots { margin-top: 20px; }
+    .dw-slots h2 { margin: 0 0 8px; color: var(--text-muted); font-size: 12px; font-weight: 500; }
+    .dw-slot-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .dw-slot {
+        display: flex; align-items: baseline; gap: 8px; padding: 6px 12px;
+        border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface);
+        font-size: 13px; font-variant-numeric: tabular-nums;
+    }
+    .dw-slot-all { border-color: var(--border-strong); }
+    .dw-slot-k { color: var(--text-muted); font-size: 12px; }
+    .dw-slot-v { color: var(--text); font-weight: 600; }
+    .dw-slot-d { margin-left: 4px; color: var(--wr-positive); font-size: 12px; font-weight: 500; }
+    .dw-slot-neg .dw-slot-d { color: var(--wr-negative); }
     .dw-common { margin-top: 28px; }
     .dw-common h2 { margin: 0 0 10px; color: var(--text-muted); font-size: 12px; font-weight: 500; }
     .dw-common ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -72,7 +85,7 @@
     .dw-legend, .dw-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; }
     .dw-list { align-items: start; margin: 0; padding: 0; list-style: none; }
     .dw-legend-cell, .dw-sum {
-        display: grid; grid-template-columns: 52px 44px 36px minmax(0, 1fr) 44px 14px;
+        display: grid; grid-template-columns: 52px 44px 44px minmax(0, 1fr) 44px 14px;
         align-items: center; column-gap: 12px;
     }
     .dw-legend-cell { padding: 0 6px 8px; border-bottom: 1px solid var(--border-strong); color: var(--text-muted); font-size: 12px; white-space: nowrap; }
@@ -89,7 +102,7 @@
     .dw-champ { display: block; width: 52px; height: 52px; overflow: hidden; border-radius: 10px; }
     .dw-sum .dw-champ img { width: 114%; height: 114%; max-width: none; margin: -7%; object-fit: cover; }
     .dw-best .dw-ico { border-radius: 8px; }
-    .dw-alt .dw-ico { border-radius: 7px; }
+    .dw-alt .dw-ico { border-radius: 8px; filter: grayscale(1); opacity: .75; }
     .dw-wr { display: flex; flex-direction: column; align-items: flex-end; color: var(--text); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.25; }
     .dw-lift { color: var(--accent-soft); font-size: 12px; font-weight: 500; }
     .dw-pick { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
@@ -101,14 +114,47 @@
     .dw-more-champ { color: var(--text); font-weight: 600; text-decoration: none; }
     a.dw-more-champ:hover { color: var(--accent-soft); }
     .dw-prev { color: var(--text-dim); font-size: 11px; }
-    .dw-more-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; }
-    .dw-more-list dt { color: var(--text-muted); }
-    .dw-more-list dd { display: flex; justify-content: space-between; gap: 8px; min-width: 0; margin: 0; }
-    .dw-more-num { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .dw-build { align-items: center; justify-content: flex-start !important; gap: 4px !important; }
-    .dw-build .dw-ico { border-radius: 5px; }
-    .dw-arrow { color: var(--text-dim); }
+    .dw-sec { margin: 12px 0 6px; color: var(--text-muted); font-size: 12px; }
+    /* Item table: icon | name | win rate (+gain) | pick-rate bar. */
+    .dw-items { margin: 0; padding: 0; list-style: none; }
+    .dw-it { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 92px; align-items: center; column-gap: 10px; padding: 4px 0; }
+    .dw-it-head { padding: 0 0 4px; color: var(--text-dim); font-size: 11px; }
+    .dw-it-head span:nth-child(n+3) { text-align: right; }
+    .dw-it-name { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-muted); white-space: nowrap; }
+    .dw-it-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .dw-it.is-rec .dw-it-name { color: var(--text); font-weight: 600; }
+    .dw-tag { flex: none; padding: 0 5px; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent-soft); font-size: 10px; font-weight: 500; line-height: 16px; }
+    .dw-c-wr { display: flex; align-items: baseline; justify-content: flex-end; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .dw-c-wr b { color: var(--text); font-weight: 600; }
+    .dw-c-wr .dw-lift { font-size: 11px; }
+    .dw-c-pick { display: grid; grid-template-columns: minmax(0, 1fr) 38px; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+    .dw-bar { height: 6px; overflow: hidden; border-radius: 3px; background: var(--border); }
+    .dw-bar i { display: block; height: 100%; border-radius: 3px; background: var(--text-dim); }
+    .dw-it.is-rec .dw-bar i { background: var(--accent); }
+    .dw-lift.is-pos { color: var(--wr-positive); }
+    .dw-lift.is-neg { color: var(--wr-negative); }
+    @media (max-width: 720px) { .dw-it { grid-template-columns: 28px minmax(0, 1fr) auto 72px; column-gap: 8px; } .dw-c-pick { grid-template-columns: minmax(0, 1fr) 34px; gap: 4px; } }
+    /* Build order: numbered steps under each icon instead of arrows. */
+    .dw-build { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; }
+    .dw-build li { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
     .dw-empty { margin: 24px 0 0; color: var(--text-muted); }
+    .dw-faq { max-width: 72ch; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--border); }
+    .dw-faq h2 { margin: 0 0 12px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+    .dw-faq-item { border-bottom: 1px solid var(--border); }
+    .dw-faq-item summary {
+        padding: 12px 0; color: var(--text); font-size: 14px; font-weight: 600;
+        cursor: pointer; list-style: none;
+    }
+    .dw-faq-item summary::-webkit-details-marker { display: none; }
+    .dw-faq-item summary:hover { color: var(--accent-soft); }
+    .dw-faq-item summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .dw-faq-item p { margin: 0 0 14px; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
+    .dw-footer { margin-top: 48px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12px; }
+    .dw-footer .page-footer-inner { max-width: 1320px; margin: 0 auto; padding: 24px 24px 48px; }
+    .dw-footer nav { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+    .dw-footer nav a { color: var(--text-muted); text-decoration: none; }
+    .dw-footer nav a:hover { color: var(--text); }
+    .dw-footer p { max-width: 90ch; margin: 14px 0 0; color: var(--text-dim); line-height: 1.6; }
     @media (max-width: 1080px) {
         .dw-legend, .dw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .dw-legend-cell:nth-child(3) { display: none; }
@@ -122,6 +168,12 @@
         .dw-legend-cell:nth-child(2) { display: none; }
     }
 
+    /* Riot item art (64px, no larger source) has a ~3px dark rim baked in.
+       object-view-box crops the picture itself, so rings, borders and filters
+       on the <img> stay intact; browsers without it show the rim as before. */
+    @supports (object-view-box: inset(3px)) {
+        img[src*="/img/item/"], img[src*="/classic-items/"] { object-view-box: inset(3px); }
+    }
     /* ===== Theme tokens.  Dark is the default; [data-theme="light"] flips
        the palette.  New chrome (header, nav, views, settings, column) is
        authored entirely against these vars so both themes are correct.  The

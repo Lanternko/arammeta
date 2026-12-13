@@ -22,9 +22,10 @@ DESTINY_AUGMENT_ID = "3081"
 DESTINY_SLUG = "augments/weapon-of-destiny"
 ADSENSE_SITE_ORIGIN = "https://arammeta.com"
 ADSENSE_CLIENT_ID = "ca-pub-8593280194977470"
+_CF_ANALYTICS_TOKEN = "483cb89af9ee4d1da31ce69cee310b49"
 _COPY = {
     "zh-Hant": {
-        "more": "展開", "m_best": "第一件", "m_alt": "或", "m_build": "出裝路線", "m_page": "英雄頁",
+        "more": "展開", "m_best": "第一件", "m_alt": "或", "m_build": "出裝順序", "m_page": "英雄頁", "h1": "命定武器", "m_list": "拿命定武器時常出的裝備", "m_item": "裝備", "m_rec": "推薦",
         "prefix": "", "language": "語言", "theme": "切換主題",
         "crumb": "增幅", "title": "命定武器推薦裝備",
         "page_title": "命定武器推薦裝備：每隻英雄第一件出什麼",
@@ -38,10 +39,15 @@ _COPY = {
         "t_build": "命定武器裝備，接著這隻英雄最常見的核心出裝",
         "common": "最多英雄適合", "champs": "隻英雄", "search": "搜尋英雄名稱（中 / 英）",
         "role_group": "依職業篩選",
+        "slots_title": "各回合拿到時的勝率", "overall": "整體", "slot_fmt": "第 {n} 回合",
+        "faq_title": "常見問題",
+        "nav_home": "英雄排行", "nav_augments": "增幅排行", "nav_pools": "增幅池", "nav_about": "關於", "nav_privacy": "隱私權",
+        "footer_nav": "站務連結",
+        "disclaimer": "arammeta 並未獲 Riot Games 認可，也不代表 Riot Games 或任何正式參與管理 Riot Games 相關資產者的觀點。Riot Games 及所有相關資產皆為 Riot Games, Inc. 的商標或註冊商標。",
         "or": "或", "prev": "上版資料", "version": "版本", "empty": "找不到這隻英雄",
     },
     "zh-Hans": {
-        "more": "展开", "m_best": "第一件", "m_alt": "或", "m_build": "出装路线", "m_page": "英雄页",
+        "more": "展开", "m_best": "第一件", "m_alt": "或", "m_build": "出装顺序", "m_page": "英雄页", "h1": "命定武器", "m_list": "拿命定武器时常出的装备", "m_item": "装备", "m_rec": "推荐",
         "prefix": "/zh-cn", "language": "语言", "theme": "切换主题",
         "crumb": "海克斯", "title": "命定武器推荐装备",
         "page_title": "命定武器推荐装备：每个英雄第一件出什么",
@@ -55,10 +61,15 @@ _COPY = {
         "t_build": "命定武器装备，接着这个英雄最常见的核心出装",
         "common": "最多英雄适合", "champs": "个英雄", "search": "搜索英雄名称（中 / 英）",
         "role_group": "按职业筛选",
+        "slots_title": "各回合拿到时的胜率", "overall": "整体", "slot_fmt": "第 {n} 回合",
+        "faq_title": "常见问题",
+        "nav_home": "英雄排行", "nav_augments": "海克斯排行", "nav_pools": "海克斯池", "nav_about": "关于", "nav_privacy": "隐私权",
+        "footer_nav": "站务链接",
+        "disclaimer": "arammeta 并未获 Riot Games 认可，也不代表 Riot Games 或任何正式参与管理 Riot Games 相关资产者的观点。Riot Games 及所有相关资产皆为 Riot Games, Inc. 的商标或注册商标。",
         "or": "或", "prev": "上版数据", "version": "版本", "empty": "找不到这个英雄",
     },
     "en": {
-        "more": "Details", "m_best": "First item", "m_alt": "Or", "m_build": "Build path", "m_page": "Champion page",
+        "more": "Details", "m_best": "First item", "m_alt": "Or", "m_build": "Build order", "m_page": "Champion page", "h1": "Weapon of Destiny", "m_list": "Common items with Weapon of Destiny", "m_item": "Item", "m_rec": "Pick",
         "prefix": "/en", "language": "Language", "theme": "Toggle theme",
         "crumb": "Augments", "title": "Weapon of Destiny: Best Item",
         "page_title": "Weapon of Destiny: Best First Item for Every Champion",
@@ -72,6 +83,11 @@ _COPY = {
         "t_build": "Destiny item, then this champion's most common core build",
         "common": "Fits the most champions", "champs": "champions", "search": "Search champion (EN / ZH)",
         "role_group": "Filter by role",
+        "slots_title": "Win rate by augment round", "overall": "Overall", "slot_fmt": "Round {n}",
+        "faq_title": "FAQ",
+        "nav_home": "Tier List", "nav_augments": "Augments", "nav_pools": "Augment Pools", "nav_about": "About", "nav_privacy": "Privacy",
+        "footer_nav": "Site links",
+        "disclaimer": "This site isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing League of Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc. League of Legends © Riot Games, Inc.",
         "or": "or", "prev": "previous patch", "version": "Patch", "empty": "No champion found",
     },
 }
@@ -97,6 +113,19 @@ def _display_patch(patch_prefix: str) -> str:
     """Riot's public numbering: internal 16.23 is patch 26.23."""
     major, _, minor = str(patch_prefix or "").partition(".")
     return f"{int(major) + 10}.{minor}" if major.isdigit() and minor else str(patch_prefix or "")
+
+
+def _cloudflare_beacon_tag() -> str:
+    """Return the canonical Cloudflare Web Analytics beacon script."""
+    try:
+        from aram_nn.site.analytics import cloudflare_beacon_tag
+        return cloudflare_beacon_tag()
+    except ImportError:
+        cf_config = html.escape(json.dumps({"token": _CF_ANALYTICS_TOKEN}), quote=True)
+        return (
+            "<script defer src='https://static.cloudflareinsights.com/beacon.min.js' "
+            f"data-cf-beacon='{cf_config}'></script>"
+        )
 
 
 def render_destiny_adsense_tag(*, site_url: str = "", include_adsense: bool = False) -> str:
@@ -436,6 +465,12 @@ def destiny_rows(
         )
         alt_item = item(destiny["alt"]) if (destiny.get("alt") or {}).get("id") else None
         detail = (details or {}).get(str(cid)) or {}
+        listed = [x for x in (item(e) for e in destiny.get("items") or () if isinstance(e, dict) and e.get("id")) if x]
+        # The engine's picks always appear in the table, even when the
+        # popularity-led list cut them.
+        for rec in (best, alt_item):
+            if rec and all(x["id"] != rec["id"] for x in listed):
+                listed.append(rec)
         build = [best]
         for bid in detail.get("build") or []:
             if bid != best["id"] and len(build) < 3:
@@ -446,7 +481,7 @@ def destiny_rows(
             "cid": str(cid), "image": str(champ.get("image") or ""), "name": name or names[1],
             "keys": keys, "tags": tags, "champ_wr": _safe_float(champ.get("wr")),
             "slug": slug if champion_slugs is None or slug in champion_slugs else "",
-            "best": best, "alt": alt_item,
+            "best": best, "alt": alt_item, "listed": listed,
             "item_ids": [best["id"], *([alt_item["id"]] if alt_item else [])],
             "prev": bool(destiny.get("prev")),
             # Item-level win rate when the payload has it; older payloads only
@@ -499,16 +534,13 @@ def render_destiny_page(
             f"alt='{esc(it['name'], quote=True)}' title='{esc(it['name'], quote=True)}'></span>"
         )
 
-    def stat_text(it: dict) -> str:
-        parts = [f"{_pct(it['wr'])} ({_signed(it['lift'])})" if it["wr"] is not None else _signed(it["lift"])]
-        if it["pick"] is not None:
-            parts.append(f"{copy['h_pick']} {_pct(it['pick'])}")
-        return " · ".join(parts)
+    def lift_cls(v: float) -> str:
+        return "is-pos" if v > 0.0005 else "is-neg" if v < -0.0005 else ""
 
     def row_html(r: dict) -> str:
         name = esc(r["name"])
         alt = (
-            f"<span class='dw-alt'>{item_img(r['alt'], 36)}</span>" if r["alt"]
+            f"<span class='dw-alt'>{item_img(r['alt'], 44)}</span>" if r["alt"]
             else "<span class='dw-alt' aria-hidden='true'></span>"
         )
         wr = _pct(r["win_rate"]) if r.get("win_rate") is not None else ""
@@ -521,7 +553,7 @@ def render_destiny_page(
             f"src='/assets/champ-icons/{esc(r['cid'], quote=True)}.webp' alt='{name}' "
             f"onerror=\"this.onerror=null;this.src='{esc(r['image'], quote=True)}'\"></span>"
             f"<span class='dw-best'>{item_img(r['best'], 44)}</span>{alt}"
-            f"<span class='dw-wr'>{wr}<span class='dw-lift'>({_signed(r['best']['lift'])})</span></span>"
+            f"<span class='dw-wr'>{wr}<span class='dw-lift {lift_cls(r['best']['lift'])}'>({_signed(r['best']['lift'])})</span></span>"
             f"<span class='dw-pick'>{pick}</span>"
             "<span class='dw-chev' aria-hidden='true'></span></summary>"
         )
@@ -530,23 +562,37 @@ def render_destiny_page(
             if r["slug"] else f"<span class='dw-more-champ'>{name}</span>"
         )
         prev = f"<span class='dw-prev'>{copy['prev']}</span>" if r["prev"] else ""
+        rec_ids = {r["best"]["id"], *([r["alt"]["id"]] if r["alt"] else [])}
+
+        def list_row(it: dict) -> str:
+            rec = it["id"] in rec_ids
+            tag = f"<span class='dw-tag'>{copy['m_rec']}</span>" if rec else ""
+            wr_cell = (
+                f"<span class='dw-c-wr'><b>{_pct(it['wr'])}</b>" if it["wr"] is not None
+                else "<span class='dw-c-wr'>"
+            ) + f"<span class='dw-lift {lift_cls(it['lift'])}'>({_signed(it['lift'])})</span></span>"
+            pick_cell = (
+                f"<span class='dw-c-pick'><span class='dw-bar'><i style='width:{max(0.0, min(1.0, it['pick'])) * 100:.1f}%'></i></span>"
+                f"<span>{_pct(it['pick'])}</span></span>" if it["pick"] is not None else "<span class='dw-c-pick'></span>"
+            )
+            return (
+                f"<li class='dw-it{' is-rec' if rec else ''}'>{item_img(it, 28)}"
+                f"<span class='dw-it-name'><span class='dw-it-n'>{esc(it['name'])}</span>{tag}</span>{wr_cell}{pick_cell}</li>"
+            )
+
         lines = [
             f"<div class='dw-more-head'>{champ_line}{prev}</div>",
-            f"<dl class='dw-more-list'><dt>{copy['m_best']}</dt><dd>{esc(r['best']['name'])}"
-            f"<span class='dw-more-num'>{stat_text(r['best'])}</span></dd>",
+            f"<div class='dw-sec'>{copy['m_list']}</div>",
+            f"<div class='dw-it dw-it-head' aria-hidden='true'><span></span><span>{copy['m_item']}</span>"
+            f"<span title='{esc(copy['t_wr'], quote=True)}'>{copy['h_wr']}</span>"
+            f"<span title='{esc(copy['t_pick'], quote=True)}'>{copy['h_pick']}</span></div>",
+            f"<ol class='dw-items'>{''.join(list_row(it) for it in r['listed'])}</ol>",
         ]
-        if r["alt"]:
-            lines.append(
-                f"<dt>{copy['m_alt']}</dt><dd>{esc(r['alt']['name'])}"
-                f"<span class='dw-more-num'>{stat_text(r['alt'])}</span></dd>"
-            )
         if r.get("build"):
-            path = "".join(
-                (f"<span class='dw-arrow' aria-hidden='true'>›</span>" if i else "") + item_img(it, 28)
-                for i, it in enumerate(r["build"])
+            steps = "".join(
+                f"<li>{item_img(it, 36)}<span>{i}</span></li>" for i, it in enumerate(r["build"], 1)
             )
-            lines.append(f"<dt>{copy['m_build']}</dt><dd class='dw-build'>{path}</dd>")
-        lines.append("</dl>")
+            lines.append(f"<div class='dw-sec'>{copy['m_build']}</div><ol class='dw-build'>{steps}</ol>")
         return (
             f"<li class='dw-row' data-k='{esc(r['keys'], quote=True)}' "
             f"data-tags='{esc(' '.join(r['tags']), quote=True)}' "
@@ -571,7 +617,54 @@ def render_destiny_page(
     crumbs = json.dumps(seo["breadcrumb_ld"], ensure_ascii=False)
     faq_ld = json.dumps(seo["faq_ld"], ensure_ascii=False)
     adsense_tag = render_destiny_adsense_tag(site_url=site_url, include_adsense=include_adsense)
+    beacon_tag = _cloudflare_beacon_tag()
     og_locale = {"zh-Hant": "zh_TW", "zh-Hans": "zh_CN", "en": "en_US"}[locale]
+
+    slot_cells: list[str] = []
+    if summary.get("win_rate") is not None and summary.get("lift") is not None:
+        neg = " dw-slot-neg" if summary["lift"] < 0 else ""
+        slot_cells.append(
+            f"<div class='dw-slot dw-slot-all{neg}'><span class='dw-slot-k'>{esc(copy['overall'])}</span>"
+            f"<span class='dw-slot-v'>{_pct(summary['win_rate'])}"
+            f"<span class='dw-slot-d'>({_signed(summary['lift'])})</span></span></div>"
+        )
+    for slot in summary.get("slots") or []:
+        neg = " dw-slot-neg" if not slot["positive"] else ""
+        label = copy["slot_fmt"].format(n=slot["slot"])
+        slot_cells.append(
+            f"<div class='dw-slot{neg}'><span class='dw-slot-k'>{esc(label)}</span>"
+            f"<span class='dw-slot-v'>{_pct(slot['win_rate'])}"
+            f"<span class='dw-slot-d'>({_signed(slot['lift'])})</span></span></div>"
+        )
+    slots_section = (
+        f"<section class='dw-slots' aria-label='{esc(copy['slots_title'], quote=True)}'>"
+        f"<h2>{esc(copy['slots_title'])}</h2><div class='dw-slot-grid'>{''.join(slot_cells)}</div></section>"
+        if slot_cells else ""
+    )
+
+    faq_items = "".join(
+        f"<details class='dw-faq-item'><summary>{esc(item['question'])}</summary>"
+        f"<p>{esc(item['answer'])}</p></details>"
+        for item in vm["faqs"]
+    )
+    faq_section = (
+        f"<section class='dw-faq' aria-label='{esc(copy['faq_title'], quote=True)}'>"
+        f"<h2>{esc(copy['faq_title'])}</h2>{faq_items}</section>"
+        if faq_items else ""
+    )
+
+    footer_html = (
+        "<footer class='page-footer dw-footer'><div class='page-footer-inner'>"
+        f"<nav aria-label='{esc(copy['footer_nav'], quote=True)}'>"
+        f"<a href='{prefix}/'>{esc(copy['nav_home'])}</a>"
+        f"<a href='{prefix}/augments/'>{esc(copy['nav_augments'])}</a>"
+        f"<a href='{prefix}/augments/pools/'>{esc(copy['nav_pools'])}</a>"
+        f"<a href='/about/'>{esc(copy['nav_about'])}</a>"
+        f"<a href='/privacy/'>{esc(copy['nav_privacy'])}</a>"
+        "</nav>"
+        f"<p>{esc(copy['disclaimer'])}</p>"
+        "</div></footer>"
+    )
     role_labels = ROLE_LABELS[locale]
     role_buttons = "".join(
         f"<button type='button' class='chip role-seg{' active' if not role else ''}' "
@@ -619,12 +712,14 @@ def render_destiny_page(
 {adsense_tag}
 <script type='application/ld+json'>{crumbs}</script>
 <script type='application/ld+json'>{faq_ld}</script>
+{beacon_tag}
 </head><body class='{body_class}'>
 {header}
 <main class='site-main dw-main'>
 <p class='dw-crumb'><a href='{prefix}/augments/'>{copy['crumb']}</a><span aria-hidden='true'>›</span>{copy['version']} {esc(patch)}</p>
-<div class='dw-head'>{icon}<h1>{esc(copy['title'])}</h1></div>
+<div class='dw-head'>{icon}<h1>{esc(copy['h1'])}</h1></div>
 <p class='dw-lede'>{esc(copy['lede'])}</p>
+{slots_section}
 <section class='dw-common' aria-label='{copy['common']}'><h2>{copy['common']}</h2><ul>{common}</ul></section>
 <div class='filter-bar dw-toolbar'>
 <div class='role-chips'>
@@ -635,7 +730,9 @@ def render_destiny_page(
 </div>
 <div class='dw-table'>{thead}<ul class='dw-list'>{''.join(row_html(r) for r in rows)}</ul></div>
 <p class='dw-empty' hidden>{copy['empty']}</p>
+{faq_section}
 </main>
+{footer_html}
 <script>(()=>{{const t=document.querySelector('[data-theme-toggle],.classic-status-theme');if(t)t.addEventListener('click',()=>{{const theme=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=theme;try{{localStorage.setItem('aram-mayhem-site-theme',theme)}}catch{{}}}});const paths={{zh:'/{DESTINY_SLUG}/','zh-CN':'/zh-cn/{DESTINY_SLUG}/',en:'/en/{DESTINY_SLUG}/'}};for(const b of document.querySelectorAll('.site-header [data-lang]'))b.addEventListener('click',()=>{{try{{localStorage.setItem('aram-mayhem-site-lang',b.dataset.lang)}}catch{{}}location.assign(paths[b.dataset.lang]||paths.zh)}});const close=e=>{{for(const m of document.querySelectorAll('.site-header details[open]'))if(e.type==='keydown'?e.key==='Escape':!m.contains(e.target))m.open=false}};document.addEventListener('click',close);document.addEventListener('keydown',close)}})();
 (()=>{{const norm=v=>{{let t=String(v||'');try{{t=t.normalize('NFKC')}}catch{{}}t=t.toLocaleLowerCase();try{{t=t.normalize('NFD')}}catch{{}}return t.replace(/[\\u0300-\\u036f]/g,'').replace(/[\\u200b-\\u200d\\ufeff]/g,'')}};const compact=v=>norm(v).replace(/[^a-z0-9\\u3400-\\u9fff]+/g,'');const tokens=v=>norm(v).replace(/[^a-z0-9\\u3400-\\u9fff]+/g,' ').split(/\\s+/).filter(Boolean);const subseq=(q,c)=>{{let at=0;for(const ch of c){{if(ch===q[at])at+=1;if(at===q.length)return true}}return false}};const editWithin=(a,b,lim)=>{{if(Math.abs(a.length-b.length)>lim)return lim+1;let prev=Array.from({{length:b.length+1}},(_,i)=>i),pp=null;for(let i=1;i<=a.length;i+=1){{const next=[i];for(let j=1;j<=b.length;j+=1){{const cost=a[i-1]===b[j-1]?0:1;let val=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+cost);if(pp&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])val=Math.min(val,pp[j-2]+1);next.push(val)}}pp=prev;prev=next}}return prev[b.length]}};const tokMatch=(q,c)=>{{if(!q||!c)return false;if(c.includes(q))return true;const min=/[\\u3400-\\u9fff]/.test(q)?4:5;if(q.length<min)return false;if(subseq(q,c))return true;const max=1;if(c.length>=Math.max(3,q.length-max))for(let s=0;s+q.length<=c.length;s+=1)if(editWithin(q,c.slice(s,s+q.length),max)<=max)return true;return c.length>=3&&Math.abs(c.length-q.length)<=max&&editWithin(q,c,max)<=max}};const matchesText=(h,q)=>{{const nq=norm(String(q||'').trim());if(!nq)return false;const nt=norm(h);if(nt.includes(nq))return true;const cq=compact(nq);if(cq&&compact(nt).includes(cq))return true;const qt=tokens(nq),tt=tokens(nt);return Boolean(qt.length&&tt.length&&qt.every(t=>tt.some(c=>tokMatch(t,c))))}};const hasExact=(h,q)=>{{const cq=compact(String(q||'').trim());return Boolean(cq&&tokens(h).includes(cq))}};const q=document.querySelector('.dw-search'),rows=[...document.querySelectorAll('.dw-row')],btns=[...document.querySelectorAll('.dw-common-btn')],roleBtns=[...document.querySelectorAll('.dw-toolbar .role-seg')],shownEl=document.getElementById('dw-shown-n'),empty=document.querySelector('.dw-empty');let activeItem='',activeRole='';const apply=()=>{{const query=q.value.trim();const exact=query?new Set(rows.filter(r=>hasExact(r.dataset.k||'',query))):null;let n=0;for(const r of rows){{const tags=(r.dataset.tags||'').split(' ');const hit=(!activeItem||r.dataset.item===activeItem)&&(!activeRole||tags.includes(activeRole))&&(!query||(exact.size?exact.has(r):matchesText(r.dataset.k||'',query)));r.hidden=!hit;if(hit)n++}}if(shownEl)shownEl.textContent=String(n);empty.hidden=n>0}};q.addEventListener('input',apply);for(const b of btns){{b.addEventListener('click',()=>{{activeItem=activeItem===b.dataset.item?'':b.dataset.item;for(const o of btns)o.setAttribute('aria-pressed',String(o.dataset.item===activeItem));apply()}})}}for(const rb of roleBtns){{rb.addEventListener('click',()=>{{activeRole=rb.dataset.role||'';for(const o of roleBtns){{const on=(o.dataset.role||'')===activeRole;o.classList.toggle('active',on);o.setAttribute('aria-pressed',String(on))}}apply()}})}}}})();</script>
 </body></html>
