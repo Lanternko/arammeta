@@ -747,6 +747,36 @@ def build_classic_page(
     return {"built": True, "reason": "ok", "recent_patches": recent_patches}
 
 
+def upload_champion_og_cards(*, dry_run: bool = False) -> dict[str, Any]:
+    """Sync rendered champion OG cards to Cloudflare Pages (og.arammeta.com).
+
+    Non-fatal: only runs when CLOUDFLARE_API_TOKEN is configured and not dry_run.
+    Any upload failure is logged to stderr and never blocks the static site publish.
+    """
+    if dry_run:
+        return {"uploaded": False, "reason": "dry-run"}
+    if not os.environ.get("CLOUDFLARE_API_TOKEN", "").strip():
+        return {"uploaded": False, "reason": "CLOUDFLARE_API_TOKEN not set"}
+    try:
+        from .og_upload import deploy_og_cards_pages
+
+        res = deploy_og_cards_pages(dry_run=False)
+    except Exception as exc:
+        print(f"[static-site] WARN: champion OG upload error: {exc}", file=sys.stderr)
+        return {"uploaded": False, "reason": str(exc)}
+    if not res.ok:
+        detail = (res.skipped_reason or res.stderr.strip() or res.stdout.strip())[:500]
+        print(f"[static-site] WARN: champion OG upload skipped/failed: {detail}", file=sys.stderr)
+        return {"uploaded": False, "reason": detail, "card_count": res.card_count}
+    return {
+        "uploaded": True,
+        "reason": "ok",
+        "card_count": res.card_count,
+        "uploaded_count": res.uploaded_count,
+        "deployment_url": res.deployment_url,
+    }
+
+
 @guarded_pipeline
 def publish_static_site_once(
     *,
@@ -874,6 +904,9 @@ def publish_static_site_once(
     # The Classic page reads only the DB, not tier-list.json, but it rides the same
     # commit so it stays current.  Non-fatal, like the two artifacts above.
     classic = build_classic_page(runner=runner, db=db)
+    # Sync any newly redrawn champion OG cards to Cloudflare Pages (og.arammeta.com).
+    # Strictly non-fatal: runs only when CLOUDFLARE_API_TOKEN is set and never blocks publish.
+    og_upload = upload_champion_og_cards(dry_run=dry_run)
 
     changed = docs_have_diff(runner, DEFAULT_DOC_PATHS)
     if not changed:

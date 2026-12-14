@@ -2746,6 +2746,9 @@ def write_spa_path_shells(
     patch_prefix: str | None = None,
     champion_records=(),
     write_analysis_json: bool = False,
+    generate_og_cards: bool = False,
+    og_base_url: str = "",
+    og_cards_dir: Path | None = None,
 ) -> list[Path]:
     """Write deep-link shells + 404.html for clean path URLs on GH Pages.
 
@@ -2920,6 +2923,8 @@ def write_spa_path_shells(
         str(record["champion_id"]): {**record, "rank": index + 1, "rank_total": len(ranked)}
         for index, record in enumerate(ranked)
     }
+    champion_og_urls: dict[tuple[str, str], str] = {}
+    og_written: list[Path] = []
     if champion_routes:
         assets = root / "assets"
         assets.mkdir(parents=True, exist_ok=True)
@@ -2934,6 +2939,22 @@ def write_spa_path_shells(
         embed_path = root / "embed" / "champion" / "index.html"
         embed_path.parent.mkdir(parents=True, exist_ok=True)
         embed_path.write_text(_champion_embed_html(full_shell), encoding="utf-8")
+        try:
+            from aram_nn.site.champion_og import write_champion_og_cards
+
+            champion_og_urls, og_written = write_champion_og_cards(
+                root,
+                champion_routes,
+                api_dir=root / "api",
+                total_games=total_games,
+                patch=str(patch_prefix or ""),
+                site_url=site_url,
+                og_base_url=og_base_url,
+                cards_dir=og_cards_dir,
+                generate=generate_og_cards,
+            )
+        except Exception:
+            champion_og_urls, og_written = {}, []
     written: list[Path] = []
     for dest, cpath, title, desc, html_lang in route_specs:
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -2957,6 +2978,7 @@ def write_spa_path_shells(
                     # The champion detail shards + name tables this build already
                     # published; read-only, used for the crawlable rankings.
                     api_dir=root / "api",
+                    og_image=champion_og_urls.get((slug, html_lang), ""),
                 )
         else:
             body = _spa_deep_link_stub(
@@ -2971,6 +2993,7 @@ def write_spa_path_shells(
         written.append(dest)
     if champion_routes:
         written.extend([shell_path, loader_path, embed_path])
+        written.extend(og_written)
         # Data file (api/), so only data builds write it; shell-only builds must
         # leave the published snapshot byte-identical.
         if write_analysis_json:

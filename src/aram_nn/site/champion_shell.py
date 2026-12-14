@@ -375,9 +375,41 @@ def _append_description(html_src: str, names: list[str], language: str) -> str:
     return _META_TAG_RE.sub(repl, html_src)
 
 
+_OG_IMAGE_META_RE = re.compile(
+    r"<meta\s+(?:property|name)=['\"](?:og:image|twitter:image)(?::[^'\"]+)?['\"][^>]*>",
+    re.I,
+)
+_TWITTER_CARD_RE = re.compile(
+    r"(<meta\s+name=['\"]twitter:card['\"]\s+content=)['\"][^'\"]*['\"]",
+    re.I,
+)
+
+
+def _replace_og_image(head: str, og_image: str, *, alt: str) -> str:
+    """Replace inherited site-wide OG image tags with a 1200x630 champion card."""
+    if not og_image:
+        return head
+    out = _OG_IMAGE_META_RE.sub("", head)
+    out = _TWITTER_CARD_RE.sub(r"\1'summary_large_image'", out, count=1)
+    esc_url = html.escape(og_image, quote=True)
+    esc_alt = html.escape(alt, quote=True)
+    tags = (
+        f"<meta property='og:image' content='{esc_url}'>"
+        "<meta property='og:image:type' content='image/jpeg'>"
+        "<meta property='og:image:width' content='1200'>"
+        "<meta property='og:image:height' content='630'>"
+        f"<meta property='og:image:alt' content='{esc_alt}'>"
+        f"<meta name='twitter:image' content='{esc_url}'>"
+        f"<meta name='twitter:image:alt' content='{esc_alt}'>"
+    )
+    out, closed = re.subn(r"</head>", lambda m: tags + m[0], out, count=1, flags=re.I)
+    return out if closed else out + tags
+
+
 def champion_shell_html(
     localized_html: str, *, route: dict, record: dict, language: str,
     shell_url: str, loader_url: str, api_dir: Path | None = None,
+    og_image: str = "",
 ) -> str:
     """Keep the route's head and meaningful snapshot text, without redirecting."""
     match = _BUILD_RE.search(localized_html)
@@ -431,6 +463,8 @@ def champion_shell_html(
     if not closed:
         head += shell_preload
     head = _append_description(head, prismatic, language)
+    if og_image:
+        head = _replace_og_image(head, og_image, alt=f"{route[names[language]]} · arammeta")
     from aram_nn.site.champion_analysis import analysis_html, champion_analysis
 
     analysis = analysis_html(champion_analysis(
