@@ -83,8 +83,8 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert "class='search-wrap dw-search-wrap'" in zh
     assert "data-tags='Mage'" in zh
     assert "火女" in zh  # nickname alias included in search keys
-    # Column order: champion > first item > alternative > gain > win rate > build path.
-    assert "<span>英雄</span><span>第一件</span><span>或</span>" in zh and "出裝順序" in zh
+    # Column order: champion > first item > alternative > win rate > pick rate.
+    assert "<span>英雄</span><span></span><span></span>" in zh and "<div class='dw-sec'>出裝</div>" in zh
     kayle = zh[zh.rindex("<li class='dw-row'", 0, zh.index("href='/champions/kayle/'")):]
     kayle = kayle[:kayle.index("</details>")]
     # Visible summary is icons in priority order; names and build path sit in the dropdown.
@@ -231,11 +231,13 @@ def test_destiny_page_renders_slots_visible_faq_footer_and_beacon(tmp_path):
     assert "static.cloudflareinsights.com/beacon.min.js" in en
     # 4. Round 1-4 slot strength strip (no raw game counts)
     assert "<section class='dw-slots'" in en
-    assert "Round 1" in en and "52.7%" in en
-    assert "dw-slot-neg" in en and "Round 4" in en and "-0.6%" in en
+    assert ">R1<" in en and "52.7%" in en
+    assert "dw-slot-neg" in en and ">R4<" in en and "-0.6%" in en
     assert "3255020" not in en and "1881807" not in en
 
     zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "static.cloudflareinsights.com/beacon.min.js" in zh
-    assert "第 1 回合" in zh and "第 4 回合" in zh and "常見問題" in zh
+    assert "第1回合" in zh and "第4回合" in zh and "常見問題" in zh
     assert "<footer class='page-footer dw-footer'>" in zh
+    assert "每隻英雄第一件該出什麼" not in zh
+    assert "<span>第一件</span>" not in zh and "<span>或</span>" not in zh
