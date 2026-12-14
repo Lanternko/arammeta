@@ -84,6 +84,9 @@ DEFAULT_DOC_PATHS = (
     # assets/covers/<file>; must be committed alongside the HTML or the live site
     # 404s on any article that sets cover_image_*.
     Path("docs/assets/covers"),
+    # Fixed 1200x630 share cards (main tabs, articles, 命定武器) referenced by
+    # og:image ?v=<hash>; redrawn only when their copy changes, shipped with the HTML.
+    Path("docs/og"),
     # The site's app script, emitted as an external cacheable asset (stable
     # filename, content-hash ?v= in the HTML).  A NEW required file: if a deploy
     # omits it the freshly published index.html loads a stale script (or 404s on

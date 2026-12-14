@@ -1555,6 +1555,15 @@ def write_site_info_pages(
             for loc, key in (("zh-Hant", "zh"), ("zh-Hans", "zh-CN"), ("en", "en"))
         },
     ))
+    # Fixed share cards for the main tabs, articles and 命定武器.  Runs last:
+    # it rewrites og:image on HTML the index/shell/article writers already
+    # produced, and redraws a card only when its copy or layout changed.
+    from aram_nn.site.static_og import apply_static_og_cards
+    og_written = apply_static_og_cards(
+        root, site_url=site_url,
+        articles=column_pages(site_url=site_url, api_dir=api_dir if api_dir.is_dir() else None),
+    )
+    written.extend(p for p in og_written if p.suffix != ".html")
     return written
 
 
