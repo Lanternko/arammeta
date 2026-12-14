@@ -76,11 +76,11 @@
                 if (search) {
                     const isEnglish = pendingBootLang === 'en';
                     search.placeholder = isEnglish
-                        ? 'Search champion names (ZH / EN)'
-                        : '搜索英雄名称（中 / 英）';
+                        ? 'Search champions'
+                        : '搜索英雄';
                     search.setAttribute('aria-label', isEnglish
-                        ? 'Search champion names'
-                        : '搜索英雄名称');
+                        ? 'Search champions'
+                        : '搜索英雄');
                 }
                 const scopeValue = document.getElementById('search-scope-value');
                 if (scopeValue && pendingBootLang === 'en') scopeValue.textContent = 'Champions';
@@ -1246,13 +1246,13 @@
         zh: {
             htmlLang: 'zh-Hant',
             subtitle: () => (SHORT_PATCH_ZH === 'all patches' ? '全版本' : `版本 ${SHORT_PATCH_ZH}`),
-            searchPlaceholderDesktop: '搜尋英雄名稱（中 / 英）',
-            searchPlaceholderMobile: '搜尋英雄名稱（中 / 英）',
+            searchPlaceholderDesktop: '搜尋英雄',
+            searchPlaceholderMobile: '搜尋英雄',
             searchPlaceholderAllDesktop: '搜尋英雄、裝備、增幅',
             searchPlaceholderAllMobile: '搜尋英雄、裝備、增幅',
-            draftSearchPlaceholderMobile: '搜尋英雄（中 / 英）',
+            draftSearchPlaceholderMobile: '搜尋英雄',
             draftSearchAria: '搜尋英雄',
-            searchAriaChampion: '搜尋英雄名稱',
+            searchAriaChampion: '搜尋英雄',
             searchAriaAll: '搜尋英雄、裝備、增幅',
             searchScopeLabel: '搜尋範圍',
             searchScopeChampions: '英雄',
@@ -1595,13 +1595,13 @@
         en: {
             htmlLang: 'en',
             subtitle: () => (SHORT_PATCH_ZH === 'all patches' ? 'All patches' : `Patch ${SHORT_PATCH_ZH}`),
-            searchPlaceholderDesktop: 'Search champion names (ZH / EN)',
-            searchPlaceholderMobile: 'Search champion names (ZH / EN)',
+            searchPlaceholderDesktop: 'Search champions',
+            searchPlaceholderMobile: 'Search champions',
             searchPlaceholderAllDesktop: 'Search champions, items, augments',
             searchPlaceholderAllMobile: 'Search champions, items, augments',
-            draftSearchPlaceholderMobile: 'Search champions (ZH / EN)',
+            draftSearchPlaceholderMobile: 'Search champions',
             draftSearchAria: 'Search champions',
-            searchAriaChampion: 'Search champion names',
+            searchAriaChampion: 'Search champions',
             searchAriaAll: 'Search champions, items, augments',
             searchScopeLabel: 'Search scope',
             searchScopeChampions: 'Champions',
@@ -4518,7 +4518,7 @@
             + `<div class="apool-picker">`
             + `<label class="apool-picker-label" for="apool-search">${escHtml(pickLang("選擇英雄", "Choose a champion"))}</label>`
             + `<input class="apool-search" id="apool-search" type="search" autocomplete="off" `
-            + `placeholder="${escHtml(pickLang('搜尋英雄（中 / 英）', 'Search champions'))}" aria-label="${escHtml(searchLbl)}">`
+            + `placeholder="${escHtml(pickLang('搜尋英雄', 'Search champions'))}" aria-label="${escHtml(searchLbl)}">`
             + apoolRoleBarHtml()
             + `<div class="apool-champs" id="apool-champs" role="group" aria-label="${escHtml(pickLang('英雄', 'Champions'))}">`
             + apoolChampListHtml(d)
@@ -13171,8 +13171,8 @@
         toggle?.setAttribute('aria-label', toggleLabel);
         const input = document.getElementById('header-champ-search');
         if (input) {
-            input.placeholder = pick('搜尋英雄名稱（中 / 英）', 'Search champion (EN / 中文)');
-            input.setAttribute('aria-label', pick('搜尋英雄名稱', 'Search champion name'));
+            input.placeholder = pick('搜尋英雄', 'Search champions');
+            input.setAttribute('aria-label', pick('搜尋英雄', 'Search champions'));
         }
         headerSearch.querySelector('.role-seg-bar')
             ?.setAttribute('aria-label', pick('依職業列出英雄', 'List champions by class'));

@@ -810,8 +810,8 @@ def _header_role_search_html() -> str:
         f"{filter_icon}</summary>"
         "<div class='header-search-panel'>"
         "<input class='header-search-input' id='header-champ-search' type='search' "
-        "placeholder='搜尋英雄名稱（中 / 英）' autocomplete='off' spellcheck='false' "
-        "aria-label='搜尋英雄名稱'>"
+        "placeholder='搜尋英雄' autocomplete='off' spellcheck='false' "
+        "aria-label='搜尋英雄'>"
         "<div class='role-seg-bar' role='group' aria-label='依職業列出英雄'>"
         f"{''.join(segs)}</div>"
         "<div class='header-role-grid' id='header-role-grid' hidden></div>"
@@ -4240,8 +4240,8 @@ def render_html(
         "<label class='search-wrap'>"
         f"{search_icon}"
         '<input class="search" id="champ-search" type="search" '
-        'placeholder="搜尋英雄名稱（中 / 英）" autocomplete="off" '
-        'aria-label="搜尋英雄名稱" aria-describedby="search-scope-hint">'
+        'placeholder="搜尋英雄" autocomplete="off" '
+        'aria-label="搜尋英雄" aria-describedby="search-scope-hint">'
         "</label>"
     )
     parts.append("<span class='sr-only' id='search-scope-hint'>搜尋英雄中／英文名稱與別名</span>")
@@ -4553,7 +4553,7 @@ def render_html(
         "<label class='draft-search-wrap'>"
         f"{search_icon}"
         "<input class='search draft-search' id='draft-search' type='search' "
-        "placeholder='搜尋英雄（中 / 英）' autocomplete='off' "
+        "placeholder='搜尋英雄' autocomplete='off' "
         "aria-label='搜尋英雄'>"
         "</label>"
         "<div class='draft-role-chips' id='draft-role-chips'></div>"
