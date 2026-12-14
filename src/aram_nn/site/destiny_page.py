@@ -547,11 +547,10 @@ def render_destiny_page(
         pick = _pct(r["best"]["pick"]) if r["best"]["pick"] is not None else ""
         summary = (
             f"<summary class='dw-sum' title='{name}'>"
-            # Site's own HD crop (scripts/build_champion_icons.py); DDragon's square,
-            # whose edge carries a dark frame, is only the fallback.
+            # Same DDragon portrait as the tier list; CSS crops its dark frame the
+            # same way (.champ-portrait: 114%, -7%).
             f"<span class='dw-champ'><img loading='lazy' width='52' height='52' "
-            f"src='/assets/champ-icons/{esc(r['cid'], quote=True)}.webp' alt='{name}' "
-            f"onerror=\"this.onerror=null;this.src='{esc(r['image'], quote=True)}'\"></span>"
+            f"src='{esc(r['image'], quote=True)}' alt='{name}'></span>"
             f"<span class='dw-best'>{item_img(r['best'], 44)}</span>{alt}"
             f"<span class='dw-wr'>{wr}<span class='dw-lift {lift_cls(r['best']['lift'])}'>({_signed(r['best']['lift'])})</span></span>"
             f"<span class='dw-pick'>{pick}</span>"

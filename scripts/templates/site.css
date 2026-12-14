@@ -102,7 +102,7 @@
     .dw-champ { display: block; width: 52px; height: 52px; overflow: hidden; border-radius: 10px; }
     .dw-sum .dw-champ img { width: 114%; height: 114%; max-width: none; margin: -7%; object-fit: cover; }
     .dw-best .dw-ico { border-radius: 8px; }
-    .dw-alt .dw-ico { border-radius: 8px; filter: grayscale(1); opacity: .75; }
+    .dw-alt .dw-ico { border-radius: 8px; filter: saturate(.45); }
     .dw-wr { display: flex; flex-direction: column; align-items: flex-end; color: var(--text); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.25; }
     .dw-lift { color: var(--accent-soft); font-size: 12px; font-weight: 500; }
     .dw-pick { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
