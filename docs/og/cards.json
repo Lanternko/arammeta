@@ -1,0 +1,158 @@
+{
+"augments": {
+"hash": "552d2d34cb",
+"key": "98257fad616e8c81"
+},
+"augments-en": {
+"hash": "dd43be44e5",
+"key": "8c44c747bf08fd71"
+},
+"augments-zh-cn": {
+"hash": "165987f5a2",
+"key": "4c34afb51382e869"
+},
+"champions": {
+"hash": "d4c3412a55",
+"key": "4a0ee14b60ab4b79"
+},
+"champions-en": {
+"hash": "13036d7660",
+"key": "84de5f7357d16dc3"
+},
+"champions-zh-cn": {
+"hash": "ac70c1c05d",
+"key": "b0981d08ad6dba71"
+},
+"changes": {
+"hash": "a0f87279b4",
+"key": "ae0ec6b522ecc551"
+},
+"changes-en": {
+"hash": "89ababb4fd",
+"key": "ae4b8f2c3e35580d"
+},
+"changes-zh-cn": {
+"hash": "2f683482c0",
+"key": "d616694268cd78ea"
+},
+"column": {
+"hash": "a5b6c816e3",
+"key": "b42e75b09f69df5c"
+},
+"column-draw-your-sword": {
+"hash": "14e5253876",
+"key": "f4d816b59e1d3281"
+},
+"column-draw-your-sword-en": {
+"hash": "61063f6e0b",
+"key": "228ecc419623853d"
+},
+"column-draw-your-sword-zh-cn": {
+"hash": "6952dcd656",
+"key": "0720a37888378dde"
+},
+"column-en": {
+"hash": "e89eb24760",
+"key": "625eeddaa08e9c01"
+},
+"column-how-to-read": {
+"hash": "c3e3ddae77",
+"key": "1fd3e4bed52352f7"
+},
+"column-how-to-read-en": {
+"hash": "f0ceb1ecf5",
+"key": "ddccc820444b7f51"
+},
+"column-how-to-read-zh-cn": {
+"hash": "7cead6f92a",
+"key": "2d6e54d6cb7dcc0d"
+},
+"column-scaling-snowball": {
+"hash": "0a6d9b72f0",
+"key": "2944278ee2ce65ca"
+},
+"column-scaling-snowball-en": {
+"hash": "da28f7efd2",
+"key": "e5bc674918a5034a"
+},
+"column-scaling-snowball-zh-cn": {
+"hash": "2678dbff41",
+"key": "8f3c2ec483b3775b"
+},
+"column-skill-scaling": {
+"hash": "7f97819e59",
+"key": "02889177814677ae"
+},
+"column-skill-scaling-en": {
+"hash": "504b389a62",
+"key": "ab6be06ba165d374"
+},
+"column-skill-scaling-zh-cn": {
+"hash": "cbf78de6f9",
+"key": "7a4d742b205c6e2a"
+},
+"column-sprees-not-snowball": {
+"hash": "4ace30e76c",
+"key": "5bb2e3ae10767211"
+},
+"column-sprees-not-snowball-en": {
+"hash": "65d495b72b",
+"key": "75a9469f4d97516b"
+},
+"column-sprees-not-snowball-zh-cn": {
+"hash": "29ad534da9",
+"key": "2f308cd42e322db6"
+},
+"column-zh-cn": {
+"hash": "da85bde455",
+"key": "492bf48b8e40c027"
+},
+"destiny": {
+"hash": "3eca9205b1",
+"key": "140ce10a58fe78d2"
+},
+"destiny-en": {
+"hash": "77a7214d48",
+"key": "489c86db19d5e7ed"
+},
+"destiny-zh-cn": {
+"hash": "9828fd16fe",
+"key": "721b548997bf9f92"
+},
+"draft": {
+"hash": "1b6ef1094c",
+"key": "dad0e21b68bc78d5"
+},
+"draft-en": {
+"hash": "38c54a0c71",
+"key": "0d876c3b996194e6"
+},
+"draft-zh-cn": {
+"hash": "31d56e163a",
+"key": "ca62e0181f26a09e"
+},
+"game": {
+"hash": "50420fd358",
+"key": "aea9fd0f569dcbcc"
+},
+"game-en": {
+"hash": "f5058362a7",
+"key": "63fc95c832f2be5a"
+},
+"game-zh-cn": {
+"hash": "f7dc91f31c",
+"key": "74be5632e0bd8d6b"
+},
+"pools": {
+"hash": "a5244d6067",
+"key": "1117a6b8097faed4"
+},
+"pools-en": {
+"hash": "b3e073d1e4",
+"key": "8334e1b0b54e23d4"
+},
+"pools-zh-cn": {
+"hash": "deea44506a",
+"key": "60aa1d605cf9c348"
+}
+}
