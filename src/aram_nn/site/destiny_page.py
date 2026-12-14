@@ -23,6 +23,8 @@ DESTINY_SLUG = "augments/weapon-of-destiny"
 ADSENSE_SITE_ORIGIN = "https://arammeta.com"
 ADSENSE_CLIENT_ID = "ca-pub-8593280194977470"
 _CF_ANALYTICS_TOKEN = "483cb89af9ee4d1da31ce69cee310b49"
+HEAT_MID = 0.30
+HEAT_HIGH = 0.60
 _COPY = {
     "zh-Hant": {
         "more": "展開", "m_best": "推薦", "m_alt": "", "m_build": "出裝", "m_page": "英雄頁", "h1": "命定武器", "m_list": "常用裝備", "m_item": "裝備", "m_rec": "推薦",
@@ -537,14 +539,27 @@ def render_destiny_page(
     def lift_cls(v: float) -> str:
         return "is-pos" if v > 0.0005 else "is-neg" if v < -0.0005 else ""
 
+    def heat_level(share: float) -> int:
+        # Pick-rate thirds: in the 16.23 data the recommended item's share splits
+        # into roughly equal groups at 30% and 60%.
+        return 1 if share < HEAT_MID else 2 if share < HEAT_HIGH else 3
+
     def row_html(r: dict) -> str:
         name = esc(r["name"])
         alt = (
             f"<span class='dw-alt'>{item_img(r['alt'], 44)}</span>" if r["alt"]
             else "<span class='dw-alt' aria-hidden='true'></span>"
         )
-        wr = _pct(r["win_rate"]) if r.get("win_rate") is not None else ""
-        pick = _pct(r["best"]["pick"]) if r["best"]["pick"] is not None else ""
+        pick_v = r["best"]["pick"]
+        if pick_v is None:
+            heat = "<span class='dw-heat' aria-hidden='true'></span>"
+        else:
+            level = heat_level(pick_v)
+            label = esc(f"{copy['h_pick']} {_pct(pick_v)}", quote=True)
+            heat = (
+                f"<span class='dw-heat' data-lv='{level}' title='{label}' role='img' "
+                f"aria-label='{label}'><i></i><i></i><i></i></span>"
+            )
         summary = (
             f"<summary class='dw-sum' title='{name}'>"
             # Same DDragon portrait as the tier list; CSS crops its dark frame the
@@ -552,8 +567,8 @@ def render_destiny_page(
             f"<span class='dw-champ'><img loading='lazy' width='52' height='52' "
             f"src='{esc(r['image'], quote=True)}' alt='{name}'></span>"
             f"<span class='dw-best'>{item_img(r['best'], 44)}</span>{alt}"
-            f"<span class='dw-wr'>{wr}<span class='dw-lift {lift_cls(r['best']['lift'])}'>({_signed(r['best']['lift'])})</span></span>"
-            f"<span class='dw-pick'>{pick}</span>"
+            f"<span class='dw-gain {lift_cls(r['best']['lift'])}'>{_signed(r['best']['lift'])}</span>"
+            f"{heat}"
             "<span class='dw-chev' aria-hidden='true'></span></summary>"
         )
         champ_line = (
@@ -602,8 +617,8 @@ def render_destiny_page(
     legend_one = (
         "<div class='dw-legend-cell'>"
         f"<span>{copy['h_champ']}</span><span>{copy['h_best']}</span><span>{copy['h_alt']}</span>"
-        f"<span class='dw-th-num' title='{esc(copy['t_wr'], quote=True)}'>{copy['h_wr']}</span>"
-        f"<span class='dw-th-num' title='{esc(copy['t_pick'], quote=True)}'>{copy['h_pick']}</span><span></span></div>"
+        f"<span class='dw-th-num' title='{esc(copy['t_lift'], quote=True)}'>{copy['h_lift']}</span>"
+        f"<span class='dw-th-heat' title='{esc(copy['t_pick'], quote=True)}'>{copy['h_pick']}</span><span></span></div>"
     )
     thead = f"<div class='dw-legend' aria-hidden='true'>{legend_one * 3}</div>"
 

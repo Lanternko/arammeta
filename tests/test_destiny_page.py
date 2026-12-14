@@ -83,16 +83,17 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert "class='search-wrap dw-search-wrap'" in zh
     assert "data-tags='Mage'" in zh
     assert "火女" in zh  # nickname alias included in search keys
-    # Column order: champion > first item > alternative > win rate > pick rate.
+    # Column order: champion > first item > alternative > gain > pick-rate meter.
     assert "<span>英雄</span><span></span><span></span>" in zh and "<div class='dw-sec'>出裝</div>" in zh
     kayle = zh[zh.rindex("<li class='dw-row'", 0, zh.index("href='/champions/kayle/'")):]
     kayle = kayle[:kayle.index("</details>")]
     # Visible summary is icons in priority order; names and build path sit in the dropdown.
     summary, more = kayle.split("</summary>", 1)
-    order = [summary.index(c) for c in ("dw-champ", "dw-best", "dw-alt", "dw-wr", "dw-lift", "dw-pick")]
+    order = [summary.index(c) for c in ("dw-champ", "dw-best", "dw-alt", "dw-gain", "dw-heat")]
     assert order == sorted(order)
     assert "dw-build" not in summary and "dw-build" in more and "class='dw-more'" in more
-    assert "61.2%" in kayle and "58.3%" not in kayle and "999" not in kayle
+    assert "61.2%" not in summary and "61.2%" in more  # full win rate only when opened
+    assert "58.3%" not in kayle and "999" not in kayle
     build = more[more.index("<ol class='dw-build'>"):]
     assert build[:build.index("</ol>")].count("<li>") == 2  # 3032 then 3089, best not repeated
     cn = (tmp_path / "zh-cn/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
@@ -198,9 +199,11 @@ def test_destiny_rows_show_item_win_rate_with_gain_and_pick_rate(tmp_path):
     (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
     write_destiny_pages(tmp_path)
     zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
-    assert "<span class='dw-wr'>61.2%<span class='dw-lift is-pos'>(+6.6%)</span></span>" in zh
-    assert "<span class='dw-pick'>25.4%</span>" in zh
-    assert "<span class='dw-pick'></span>" in zh  # row without pick data stays blank
+    # Collapsed row: one colored gain number plus a 3-step pick-rate meter
+    # (25.4% is under the 30% cut, so one bar lights); exact rate in the tooltip.
+    assert "<span class='dw-gain is-pos'>+6.6%</span>" in zh
+    assert "<span class='dw-heat' data-lv='1' title='使用率 25.4%'" in zh
+    assert "<span class='dw-heat' aria-hidden='true'></span>" in zh  # no pick data: empty meter
     # Dropdown item table, in payload order; the engine's picks are tagged and the
     # pick-rate bar is drawn to scale.
     kayle = zh[zh.index("data-item='3032'><details>"):]
