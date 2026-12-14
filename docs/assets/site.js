@@ -11091,6 +11091,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 document.title = BASE_TITLE;
             }
             syncRouteIntro();
+            syncFooterAd(name);
             if (name === 'draft') {
                 renderDraft();
             }
@@ -11745,9 +11746,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
     var AD_INLINE = (__BUILD && __BUILD.adInline) || null;
     var champAdNode = null;
     var champAdCid = '';
-    function buildInlineAd(extraClass) {
+    function buildInlineAd(extraClass, slotId) {
         const aside = document.createElement('aside');
-        aside.className = `site-ad-slot site-ad-slot--inline ${extraClass || ''}`.trim();
+        aside.className = `site-ad-slot ${extraClass == null ? 'site-ad-slot--inline' : extraClass}`.trim();
         aside.setAttribute('aria-label', 'Advertisement');
         aside.setAttribute('data-nosnippet', '');
         const label = document.createElement('span');
@@ -11757,7 +11758,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         ins.className = 'adsbygoogle';
         ins.style.display = 'block';
         ins.setAttribute('data-ad-client', AD_INLINE.client);
-        ins.setAttribute('data-ad-slot', AD_INLINE.slot);
+        ins.setAttribute('data-ad-slot', slotId || AD_INLINE.slot);
         ins.setAttribute('data-ad-format', 'horizontal');
         // Stay inside the framed slot: full-width mode bleeds past it on phones.
         ins.setAttribute('data-full-width-responsive', 'false');
@@ -11767,6 +11768,19 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function pushInlineAd(aside) {
         try { (window.adsbygoogle = window.adsbygoogle || []).push({}); }
         catch (err) { console.warn('ad push failed', err); aside.remove(); }
+    }
+    // Footer unit only on views that have no in-content unit, so the list and
+    // champion pages show one ad.  Once pushed it is only hidden, never
+    // re-requested, when the reader moves to one of those views.
+    function syncFooterAd(view) {
+        const host = document.querySelector('.site-ad-footer-host');
+        if (!host || !AD_INLINE || !AD_INLINE.footerSlot) return;
+        const quiet = view === 'home' || view === 'champions' || view === 'champ';
+        host.hidden = quiet;
+        if (quiet || host.firstChild || !host.offsetWidth) return;
+        const aside = buildInlineAd('', AD_INLINE.footerSlot);
+        host.append(aside);
+        pushInlineAd(aside);
     }
     function mountHomeAd() {
         if (!AD_INLINE) return;
@@ -11798,7 +11812,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             hero.after(champAdNode);
             return;
         }
-        champAdNode = buildInlineAd('site-ad-slot--champ');
+        champAdNode = buildInlineAd('site-ad-slot--inline site-ad-slot--champ');
         champAdCid = cid;
         hero.after(champAdNode);
         pushInlineAd(champAdNode);

@@ -4688,10 +4688,10 @@ def render_html(
     # Each route's own explanation sits under the active view.
     from aram_nn.site.route_intro import route_intro_html
     parts.append(route_intro_html())
-    if not player_history_route:
-        ad_unit = render_adsense_display_unit(site_url=site_url)
-        if ad_unit:
-            parts.append(ad_unit)
+    if not player_history_route and (site_url or "").strip().rstrip("/") == ADSENSE_SITE_ORIGIN:
+        # Footer unit host: site.js mounts it only on views without the
+        # in-content unit (list and champion pages carry one ad, not two).
+        parts.append("<div class='site-ad-footer-host' data-nosnippet></div>")
     parts.append("</main>")
 
     js = _read_site_template("site.js")
@@ -4713,7 +4713,8 @@ def render_html(
         "championCores": table_core_items,
     }
     if (site_url or "").strip().rstrip("/") == ADSENSE_SITE_ORIGIN:
-        build_config["adInline"] = {"client": ADSENSE_CLIENT_ID, "slot": ADSENSE_INLINE_SLOT_ID}
+        build_config["adInline"] = {"client": ADSENSE_CLIENT_ID, "slot": ADSENSE_INLINE_SLOT_ID,
+                                     "footerSlot": ADSENSE_FOOTER_SLOT_ID}
     build_config_script = (
         "<script>window.__ARAM_BUILD__="
         + json.dumps(build_config, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
