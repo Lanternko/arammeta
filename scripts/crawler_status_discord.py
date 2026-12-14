@@ -330,15 +330,57 @@ PATCH_QUEUE_LABELS: tuple[tuple[int, str], ...] = (
 )
 
 
+# Safety margin (rows) subtracted from the binary-searched lower bound so minor
+# out-of-order timestamps around the window cutoff (concurrent producers, batch
+# commits) are still included in the tail scan.
+_ROWID_JITTER_MARGIN = 2000
+
+
+def _lower_bound_id(
+    con: sqlite3.Connection,
+    table: str,
+    id_col: str,
+    ts_col: str,
+    cutoff: str,
+) -> tuple[int | None, int | None, int | None]:
+    """Return ``(min_id, max_id, first_id_at_or_after_cutoff)`` in O(log N).
+
+    ``games.captured_at`` and ``crawl_queue.enqueued_at`` are append-ordered
+    ISO-8601 timestamps without dedicated indexes.  Scanning all 19M rows of a
+    473 GB DB takes hours; binary-searching the integer primary key B-tree
+    locates the window boundary in ~25 lookups (<300 ms).
+
+    MIN and MAX are issued as separate queries because SQLite only optimizes a
+    single MIN/MAX aggregate per SELECT to an O(log N) B-tree lookup.
+    """
+    min_id = con.execute(f"select min({id_col}) from {table}").fetchone()[0]
+    if min_id is None:
+        return None, None, None
+    max_id = con.execute(f"select max({id_col}) from {table}").fetchone()[0]
+    lo, hi = int(min_id), int(max_id)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        row = con.execute(
+            f"select {id_col}, {ts_col} from {table} "
+            f"where {id_col} >= ? order by {id_col} asc limit 1",
+            (mid,),
+        ).fetchone()
+        if row is None or str(row[1] or "") >= cutoff:
+            hi = mid
+        else:
+            lo = min(hi, int(row[0]) + 1)
+    return int(min_id), int(max_id), lo
+
+
 def current_patch_stats(db: Path) -> dict[str, Any]:
     """Mayhem and classic games on the patch currently being collected.
 
-    Covered by idx_games_queue_patch_created, so this is a sub-second index scan
-    even against the 64 GB DB -- cheap enough to run every digest.  The live
-    patch is the one holding the newest Mayhem game rather than the highest
-    version string, so a hotfix build landing out of order cannot mislabel it,
-    and string ordering gets it wrong on its own terms anyway ('16.9' sorts
-    above '16.17').
+    Reads the recent table tail by rowid to identify the live minor patch, then
+    queries only that minor patch's slice of ``idx_games_queue_patch_created``.
+    Scanning every historical patch across 19M+ index entries took >60s; bounding
+    to the live minor keeps this to a few seconds while preserving the rule that
+    the live patch is the one holding the newest Mayhem game rather than the
+    highest version string ('16.9' sorts above '16.17').
     """
     out: dict[str, Any] = {"ok": False, "patch": None, "by_queue": {}}
     if not db.exists():
@@ -351,12 +393,45 @@ def current_patch_stats(db: Path) -> dict[str, Any]:
             con.execute("pragma query_only=on")
         except sqlite3.Error:
             pass
-        rows = con.execute(
-            "select queue_id, patch, count(*), max(created_ms) from games "
-            "where queue_id in (?, ?) group by queue_id, patch",
-            (MAYHEM_QUEUE_ID, CLASSIC_QUEUE_ID),
-        ).fetchall()
-        con.close()
+        try:
+            tail = con.execute(
+                "select queue_id, patch, created_ms from games order by rowid desc limit 2000"
+            ).fetchall()
+            mayhem_tail = [r for r in tail if int(r[0]) == MAYHEM_QUEUE_ID]
+            if not mayhem_tail:
+                fallback = con.execute(
+                    "select queue_id, patch, created_ms from games "
+                    "where +queue_id = ? order by rowid desc limit 1",
+                    (MAYHEM_QUEUE_ID,),
+                ).fetchone()
+                if fallback is not None:
+                    mayhem_tail = [fallback]
+            if not mayhem_tail:
+                out["error"] = "no mayhem rows"
+                return out
+
+            tail_patch = max(mayhem_tail, key=lambda r: (r[2] or 0))[1]
+            patch_short = short_patch(tail_patch)
+            prefix_lo = f"{patch_short}."
+            prefix_hi = f"{patch_short}/"
+            rows: list[tuple[Any, ...]] = []
+            for qid in (MAYHEM_QUEUE_ID, CLASSIC_QUEUE_ID):
+                rows.extend(
+                    con.execute(
+                        "select queue_id, patch, count(*), max(created_ms) from games "
+                        "where queue_id = ? and patch >= ? and patch < ? group by patch",
+                        (qid, prefix_lo, prefix_hi),
+                    ).fetchall()
+                )
+                rows.extend(
+                    con.execute(
+                        "select queue_id, patch, count(*), max(created_ms) from games "
+                        "where queue_id = ? and patch = ? group by patch",
+                        (qid, patch_short),
+                    ).fetchall()
+                )
+        finally:
+            con.close()
     except Exception as exc:  # noqa: BLE001 — status probe must never crash the report
         out["error"] = f"{type(exc).__name__}: {exc}"
         return out
@@ -409,12 +484,21 @@ def frontier_intake(db: Path, window_hours: float) -> dict[str, Any]:
             con.execute("pragma query_only=on")
         except sqlite3.Error:
             pass
-        rows = con.execute(
-            "select seed_family, count(*) from crawl_queue where enqueued_at >= ?"
-            " group by seed_family",
-            (cutoff,),
-        ).fetchall()
-        con.close()
+        try:
+            min_q, _, lo_q = _lower_bound_id(
+                con, "crawl_queue", "queue_idx", "enqueued_at", cutoff
+            )
+            if min_q is None or lo_q is None:
+                rows = []
+            else:
+                start_q = max(min_q, lo_q - _ROWID_JITTER_MARGIN)
+                rows = con.execute(
+                    "select seed_family, count(*) from crawl_queue "
+                    "where queue_idx >= ? and enqueued_at >= ? group by seed_family",
+                    (start_q, cutoff),
+                ).fetchall()
+        finally:
+            con.close()
     except Exception as exc:  # noqa: BLE001 — status probe must never crash the report
         out["error"] = f"{type(exc).__name__}: {exc}"
         return out
@@ -428,6 +512,19 @@ def frontier_intake(db: Path, window_hours: float) -> dict[str, Any]:
 
 
 def db_stats(db: Path, window_hours: int) -> dict[str, Any]:
+    """Recent Mayhem save count and latest capture timestamp via rowid tail scan.
+
+    ``games`` carries no index on ``captured_at``; a naive
+    ``WHERE queue_id=2400 AND captured_at >= ?`` or ``MAX(captured_at)`` scans
+    all 19M+ rows of the 473 GB DB (taking 5+ hours, reading >100 GB, and
+    pinning the WAL).  Instead, binary-search ``rowid`` to locate the window
+    start and scan only the tail using ``+queue_id = 2400`` so SQLite uses the
+    ``INTEGER PRIMARY KEY`` range scan rather than ``idx_games_queue_patch_created``.
+
+    ``total_mayhem`` is left ``None``: nothing in the digest renders lifetime
+    totals, and counting 19M index entries adds tens of seconds of I/O for an
+    unused field.
+    """
     out: dict[str, Any] = {
         "ok": False,
         "total_mayhem": None,
@@ -447,23 +544,44 @@ def db_stats(db: Path, window_hours: int) -> dict[str, Any]:
             con.execute("pragma query_only=on")
         except sqlite3.Error:
             pass
-        total = con.execute("select count(*) from games where queue_id=2400").fetchone()[0]
-        latest = con.execute(
-            "select max(captured_at) from games where queue_id=2400"
-        ).fetchone()[0]
-        # captured_at is ISO text; lexical compare works for zero-padded ISO-8601.
-        cutoff = (utc_now() - dt.timedelta(hours=window_hours)).isoformat()
-        window = con.execute(
-            "select count(*) from games where queue_id=2400 and captured_at >= ?",
-            (cutoff,),
-        ).fetchone()[0]
-        con.close()
+        try:
+            # captured_at is ISO text; lexical compare works for zero-padded ISO-8601.
+            cutoff = (utc_now() - dt.timedelta(hours=window_hours)).isoformat()
+            min_id, _, lo_id = _lower_bound_id(con, "games", "rowid", "captured_at", cutoff)
+            if min_id is None or lo_id is None:
+                window = 0
+                latest = None
+            else:
+                start_rowid = max(min_id, lo_id - _ROWID_JITTER_MARGIN)
+                window, latest = con.execute(
+                    "select count(*), max(captured_at) from games "
+                    "where rowid >= ? and +queue_id = ? and captured_at >= ?",
+                    (start_rowid, MAYHEM_QUEUE_ID, cutoff),
+                ).fetchone()
+                if latest is None:
+                    # Zero Mayhem saves inside the window (e.g. prolonged stall):
+                    # walk backward from the table tail to get the latest capture.
+                    tail = con.execute(
+                        "select captured_at, queue_id from games order by rowid desc limit 500"
+                    ).fetchall()
+                    latest = max(
+                        (r[0] for r in tail if int(r[1]) == MAYHEM_QUEUE_ID),
+                        default=None,
+                    )
+                    if latest is None:
+                        row = con.execute(
+                            "select captured_at from games "
+                            "where +queue_id = ? order by rowid desc limit 1",
+                            (MAYHEM_QUEUE_ID,),
+                        ).fetchone()
+                        latest = row[0] if row else None
+        finally:
+            con.close()
     except Exception as exc:  # noqa: BLE001 — status probe must never crash the report
         out["error"] = f"{type(exc).__name__}: {exc}"
         return out
 
     out["ok"] = True
-    out["total_mayhem"] = int(total)
     out["window_saves"] = int(window)
     out["latest_captured_at"] = latest
     latest_ts = parse_iso(str(latest) if latest else None)

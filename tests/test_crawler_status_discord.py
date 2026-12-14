@@ -711,3 +711,96 @@ def test_memory_alert_fires_once_reminds_later_and_reports_recovery(monkeypatch,
     assert "✅" in posted[2][1]["embeds"][0]["title"]
     tick(565, waiting(555) + [(base + 555 * 60 + 40, "admitted", job, 7)])
     assert len(posted) == 3
+
+
+def _games_db(tmp_path: Path, rows: list[tuple[int, str, str]]) -> Path:
+    """Create a games DB with idx_games_queue_patch_created.
+
+    rows: (queue_id, patch, captured_at).
+    """
+    db = tmp_path / "games.db"
+    con = sqlite3.connect(db)
+    con.execute(
+        "create table games (game_id text primary key, queue_id integer not null,"
+        " patch text not null, blue_champs text not null, red_champs text not null,"
+        " blue_wins integer not null, duration_sec integer not null,"
+        " created_ms integer not null, captured_at text not null)"
+    )
+    con.execute(
+        "create index idx_games_queue_patch_created on games(queue_id, patch, created_ms)"
+    )
+    for i, (qid, patch, captured_at) in enumerate(rows, start=1):
+        con.execute(
+            "insert into games values (?,?,?,?,?,?,?,?,?)",
+            (f"g{i}", qid, patch, "[]", "[]", 1, 900, i * 1000, captured_at),
+        )
+    con.commit()
+    con.close()
+    return db
+
+
+def test_db_stats_counts_window_via_rowid_and_ignores_other_queues(monkeypatch, tmp_path: Path) -> None:
+    now = dt.datetime(2026, 12, 14, 6, 0, tzinfo=dt.timezone.utc)
+    monkeypatch.setattr(STATUS, "utc_now", lambda: now)
+    old = (now - dt.timedelta(hours=10)).isoformat()
+    recent_1 = (now - dt.timedelta(hours=2)).isoformat()
+    recent_2 = (now - dt.timedelta(minutes=5)).isoformat()
+    db = _games_db(
+        tmp_path,
+        [
+            (2400, "16.24.845", old),
+            (2400, "16.24.845", old),
+            (450, "16.24.846", recent_1),
+            (2400, "16.24.846", recent_1),
+            (4310, "16.24.846", recent_2),
+            (2400, "16.24.846", recent_2),
+        ],
+    )
+    stats = STATUS.db_stats(db, window_hours=6)
+    assert stats["ok"] is True
+    assert stats["window_saves"] == 2
+    assert stats["latest_captured_at"] == recent_2
+    assert stats["latest_age_min"] == 5.0
+
+
+def test_db_stats_finds_latest_capture_when_window_is_empty(monkeypatch, tmp_path: Path) -> None:
+    """A prolonged stall leaves 0 saves in the window; latest_captured_at must still resolve."""
+    now = dt.datetime(2026, 12, 14, 6, 0, tzinfo=dt.timezone.utc)
+    monkeypatch.setattr(STATUS, "utc_now", lambda: now)
+    old = (now - dt.timedelta(hours=12)).isoformat()
+    # Put >500 non-Mayhem rows after the last Mayhem game to exercise the fallback path.
+    rows = [(2400, "16.24.845", old)] + [(450, "16.24.846", (now - dt.timedelta(hours=8)).isoformat())] * 505
+    db = _games_db(tmp_path, rows)
+    stats = STATUS.db_stats(db, window_hours=6)
+    assert stats["ok"] is True
+    assert stats["window_saves"] == 0
+    assert stats["latest_captured_at"] == old
+    assert stats["latest_age_min"] == 720.0
+
+
+def test_db_stats_handles_empty_games_table(tmp_path: Path) -> None:
+    db = _games_db(tmp_path, [])
+    stats = STATUS.db_stats(db, window_hours=6)
+    assert stats["ok"] is True
+    assert stats["window_saves"] == 0
+    assert stats["latest_captured_at"] is None
+    assert stats["latest_age_min"] is None
+
+
+def test_db_stats_tail_query_uses_rowid_not_queue_index(tmp_path: Path) -> None:
+    """Guard against SQLite picking idx_games_queue_patch_created and full-scanning 19M rows."""
+    db = _games_db(tmp_path, [(2400, "16.24.846", "2026-12-14T00:00:00+00:00")])
+    con = sqlite3.connect(db)
+    try:
+        plan = " ".join(
+            str(r[3])
+            for r in con.execute(
+                "EXPLAIN QUERY PLAN select count(*), max(captured_at) from games "
+                "where rowid >= ? and +queue_id = ? and captured_at >= ?",
+                (1, 2400, "2026-12-14T00:00:00+00:00"),
+            ).fetchall()
+        )
+    finally:
+        con.close()
+    assert "INTEGER PRIMARY KEY" in plan
+    assert "idx_games_queue_patch_created" not in plan

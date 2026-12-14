@@ -4,50 +4,161 @@
     {
       "name": "open-slide-ethereal",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "documents/open-slide-ethereal-items", "--", "--port", "5173"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "documents/open-slide-ethereal-items",
+        "--",
+        "--port",
+        "5173"
+      ],
       "port": 5173,
       "autoPort": false
     },
     {
       "name": "ethereal-dist",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5180", "--directory", "documents/open-slide-ethereal-items/dist"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5180",
+        "--directory",
+        "documents/open-slide-ethereal-items/dist"
+      ],
       "port": 5180,
       "autoPort": false
     },
     {
       "name": "open-slide-final-project",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "documents/open-slide-final-project", "--", "--port", "5174"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "documents/open-slide-final-project",
+        "--",
+        "--port",
+        "5174"
+      ],
       "port": 5174,
       "autoPort": false
     },
     {
       "name": "tier-list-docs",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8099", "--directory", "docs"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8099",
+        "--directory",
+        "docs"
+      ],
       "port": 8099,
       "autoPort": false
     },
     {
       "name": "tier-list-docs-alt",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8201", "--directory", "docs"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8201",
+        "--directory",
+        "docs"
+      ],
       "port": 8201,
       "autoPort": false
     },
     {
       "name": "tier-list-preview",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8778", "--directory", "outputs"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8778",
+        "--directory",
+        "outputs"
+      ],
       "port": 8778,
       "autoPort": false
     },
     {
       "name": "repo-root",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8790", "--directory", "."],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8790",
+        "--directory",
+        "."
+      ],
       "port": 8790,
+      "autoPort": false
+    },
+    {
+      "name": "wrapped-preview",
+      "runtimeExecutable": "D:/Projects/CODING/aram-winrate-nn/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "D:/Projects/CODING/aram-winrate-nn-workspace/worktrees/player-history/scripts/run_wrapped_api.py",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8792"
+      ],
+      "port": 8792,
+      "autoPort": false
+    },
+    {
+      "name": "orchid-docs",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8315",
+        "--directory",
+        "D:/Projects/CODING/aram-winrate-nn-workspace/worktrees/orchid-theme/docs"
+      ],
+      "port": 8315,
+      "autoPort": false
+    },
+    {
+      "name": "wrapped-names-docs",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8317",
+        "--directory",
+        "D:/Projects/CODING/aram-winrate-nn-workspace/worktrees/wrapped-names/docs"
+      ],
+      "port": 8317,
+      "autoPort": false
+    },
+    {
+      "name": "manual-ad-slots-docs",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8321",
+        "--directory",
+        "D:/Projects/CODING/aram-winrate-nn-workspace/worktrees/manual-ad-slots/docs"
+      ],
+      "port": 8321,
+      "autoPort": false
+    },
+    {
+      "name": "wrapped-i18n-docs",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8323",
+        "--directory",
+        "D:/Projects/CODING/aram-winrate-nn-workspace/worktrees/wrapped-i18n/docs"
+      ],
+      "port": 8323,
       "autoPort": false
     }
   ]
