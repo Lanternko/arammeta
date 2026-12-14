@@ -12112,7 +12112,7 @@
             ? `${champName(info, cid)} ARAM Mayhem Augments & Build · arammeta`
             : (currentLang === 'zh-CN'
                 ? `${champName(info, cid)} 大乱斗海克斯与出装 · arammeta`
-                : `${champName(info, cid)} ARAM 大亂鬥增幅與出裝 · arammeta`);
+                : `${champName(info, cid)} 海克斯大亂鬥增幅與出裝 · arammeta`);
         host.innerHTML = `<div class="detail detail-page detail-loading"><div class="detail-skeleton" aria-hidden="true"></div></div>`;
         if (!force) {
             pushRecentChamp(cid);

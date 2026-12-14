@@ -19,9 +19,11 @@ def _shell_page() -> str:
     return (
         "<!doctype html><html lang='zh-Hant'><head><title>app</title>"
         "<link rel='canonical' href='https://arammeta.com/champions/aatrox/'>"
-        "<meta name='description' content='厄薩斯 ARAM 大亂鬥增幅排行、出裝與召喚師技能'>"
-        "<meta property='og:description' content='厄薩斯 ARAM 大亂鬥增幅排行、出裝與召喚師技能'>"
-        "<meta name='twitter:description' content='厄薩斯 ARAM 大亂鬥增幅排行、出裝與召喚師技能'>"
+        "<meta name='description' content='厄薩斯 海克斯大亂鬥增幅排行、出裝與召喚師技能'>"
+        "<meta property='og:title' content='厄薩斯 海克斯大亂鬥增幅與出裝 · arammeta'>"
+        "<meta property='og:description' content='厄薩斯 海克斯大亂鬥增幅排行、出裝與召喚師技能'>"
+        "<meta name='twitter:title' content='厄薩斯 海克斯大亂鬥增幅與出裝 · arammeta'>"
+        "<meta name='twitter:description' content='厄薩斯 海克斯大亂鬥增幅排行、出裝與召喚師技能'>"
         f"<script>window.__ARAM_BUILD__={build}</script></head>"
         "<body>FULL_SPA_SHELL</body></html>"
     )
@@ -122,18 +124,28 @@ def test_three_locales_carry_rankings_and_headings(tmp_path):
 
 def test_description_metas_gain_top_prismatic_names(tmp_path):
     api = _write_api(tmp_path)
-    for language, expected in (
-        ("zh-Hant", "究極九頭蛇、巨人、小丑學院"),
-        ("zh-Hans", "究极九头蛇、歌利亚巨人、小丑学院"),
-        ("en", "Ultra Hydra, Goliath, Clown College"),
-    ):
+    cases = (
+        ("zh-Hant", "厄薩斯 · 海克斯大亂鬥", "熱門稜彩：究極九頭蛇、巨人、小丑學院"),
+        ("zh-Hans", "厄薩斯 · 海克斯大乱斗", "热门棱彩：究极九头蛇、歌利亚巨人、小丑学院"),
+        ("en", "Aatrox · ARAM Mayhem", "Top prismatic: Ultra Hydra, Goliath, Clown College"),
+    )
+    for language, share_title, expected in cases:
         page = _render(api, language)
-        metas = re.findall(r"<meta[^>]*description[^>]*>", page, flags=re.I)
-        assert len(metas) == 3
-        for tag in metas:
-            assert expected in tag
-            content = re.search(r"content='(.*?)'", tag)
-            assert content and len(content[1]) <= 160
+        seo_desc = re.search(r"<meta name='description' content='(.*?)'>", page)
+        og_desc = re.search(r"<meta property='og:description' content='(.*?)'>", page)
+        tw_desc = re.search(r"<meta name='twitter:description' content='(.*?)'>", page)
+        og_title = re.search(r"<meta property='og:title' content='(.*?)'>", page)
+        tw_title = re.search(r"<meta name='twitter:title' content='(.*?)'>", page)
+        assert seo_desc and og_desc and tw_desc and og_title and tw_title
+        # SEO description keeps the full search snippet + labeled top prismatic augments.
+        assert seo_desc[1].startswith("厄薩斯 海克斯大亂鬥增幅排行、出裝與召喚師技能 · ")
+        assert expected in seo_desc[1]
+        assert len(seo_desc[1]) <= 160
+        # Social share tags stay concise so they complement the OG card image.
+        assert og_title[1] == share_title
+        assert tw_title[1] == share_title
+        assert og_desc[1] == expected
+        assert tw_desc[1] == expected
 
 
 def test_empty_data_omits_whole_sections(tmp_path):
@@ -149,8 +161,12 @@ def test_empty_data_omits_whole_sections(tmp_path):
     assert "<h2" not in page
     # No injected summary either, and the snapshot copy is still there.
     assert "正在載入增幅與出裝…" in page
-    # Missing descriptions keep their original text (no names to append).
-    assert "厄薩斯 ARAM 大亂鬥增幅排行、出裝與召喚師技能'" in page
+    # SEO description keeps its original text when no prismatic augments exist;
+    # share description falls back to concise copy.
+    assert "<meta name='description' content='厄薩斯 海克斯大亂鬥增幅排行、出裝與召喚師技能'>" in page
+    assert "<meta property='og:title' content='厄薩斯 · 海克斯大亂鬥'>" in page
+    assert "<meta property='og:description' content='增幅排行與出裝數據'>" in page
+    assert "<meta name='twitter:description' content='增幅排行與出裝數據'>" in page
 
 
 def test_missing_shard_keeps_page_intact(tmp_path):

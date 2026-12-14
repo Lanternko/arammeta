@@ -2315,7 +2315,7 @@ _HOME_H1_RE = re.compile(r"<h1 (id='champion-list-title' class='sr-only'>[^<]*)<
 
 # Champion page titles are "<name><suffix> · arammeta"; breadcrumbs want the name alone.
 _CHAMP_TITLE_SUFFIX = {
-    "zh-Hant": " ARAM 大亂鬥增幅與出裝",
+    "zh-Hant": " 海克斯大亂鬥增幅與出裝",
     "en": " ARAM Mayhem Augments & Build",
     "zh-Hans": " 大乱斗海克斯与出装",
 }
@@ -2716,7 +2716,7 @@ def _champion_route_specs(root: Path, routes) -> list[tuple[Path, str, str, str,
             root / "champions" / slug / "index.html",
             f"/champions/{slug}/",
             f"{zh}{_CHAMP_TITLE_SUFFIX['zh-Hant']} · arammeta",
-            f"{zh}（{en}）ARAM 大亂鬥增幅排行、出裝與召喚師技能",
+            f"{zh}（{en}）海克斯大亂鬥增幅排行、出裝與召喚師技能",
             "zh-Hant",
         ))
         specs.append((

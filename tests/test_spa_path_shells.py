@@ -315,6 +315,9 @@ class SpaPathShellTests(unittest.TestCase):
             index = root / "index.html"
             index.write_text(
                 "<!doctype html><html lang='zh-Hant'><head><title>app</title>"
+                "<meta name='description' content='d'>"
+                "<meta property='og:title' content='t'>"
+                "<meta property='og:description' content='d'>"
                 "<link rel='canonical' href='https://arammeta.com/'></head>"
                 "<body>FULL_SPA_SHELL</body></html>",
                 encoding="utf-8",
@@ -349,14 +352,18 @@ class SpaPathShellTests(unittest.TestCase):
                 self.assertIn("20%", body)
                 self.assertIn("hreflang='en'", body)
             self.assertIn("href='https://arammeta.com/champions/jinx/'", zh)
-            self.assertIn("吉孃 ARAM 大亂鬥增幅與出裝", zh)
+            self.assertIn("吉孃 海克斯大亂鬥增幅與出裝", zh)
+            self.assertIn('property=\'og:title\' content="吉孃 · 海克斯大亂鬥"', zh)
+            self.assertIn('property=\'og:description\' content="增幅排行與出裝數據"', zh)
             self.assertIn("lang='en'", en)
             self.assertIn("Jinx ARAM Mayhem Augments &amp; Build", en)
+            self.assertIn('property=\'og:title\' content="Jinx · ARAM Mayhem"', en)
             self.assertIn('"inLanguage": "en"', en)
             self.assertIn('"@type": "BreadcrumbList"', en)
             self.assertIn('"name": "Jinx", "item": "https://arammeta.com/en/champions/jinx/"', en)
             self.assertIn("lang='zh-Hans'", cn)
             self.assertIn("金克丝 大乱斗海克斯与出装", cn)
+            self.assertIn('property=\'og:title\' content="金克丝 · 海克斯大乱斗"', cn)
             self.assertIn('"name": "金克丝", "item": "https://arammeta.com/zh-cn/champions/jinx/"', cn)
             self.assertIn('"inLanguage": "zh-Hans"', cn)
             self.assertIn("FULL_SPA_SHELL", (root / "assets/app-shell.html").read_text())

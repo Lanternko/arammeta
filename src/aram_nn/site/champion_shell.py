@@ -36,6 +36,9 @@ _COPY: dict[str, dict] = {
         "summary_core": "核心出裝為 {items}",
         "summary_join": "；",
         "summary_end": "。",
+        "prismatic_prefix": "熱門稜彩：",
+        "share_title": "{name} · 海克斯大亂鬥",
+        "share_desc_fallback": "增幅排行與出裝數據",
     },
     "zh-Hans": {
         "rarity": {"kPrismatic": "棱彩海克斯", "kGold": "金色海克斯", "kSilver": "银色海克斯"},
@@ -50,6 +53,9 @@ _COPY: dict[str, dict] = {
         "summary_core": "核心出装为 {items}",
         "summary_join": "；",
         "summary_end": "。",
+        "prismatic_prefix": "热门棱彩：",
+        "share_title": "{name} · 海克斯大乱斗",
+        "share_desc_fallback": "海克斯排行与出装数据",
     },
     "en": {
         "rarity": {"kPrismatic": "prismatic", "kGold": "gold", "kSilver": "silver"},
@@ -64,10 +70,15 @@ _COPY: dict[str, dict] = {
         "summary_core": "core build: {items}",
         "summary_join": "; ",
         "summary_end": ".",
+        "prismatic_prefix": "Top prismatic: ",
+        "share_title": "{name} · ARAM Mayhem",
+        "share_desc_fallback": "Augment rankings & item builds",
     },
 }
 
-_DESC_KEYS = {"description", "og:description", "twitter:description"}
+_SEO_DESC_KEYS = {"description"}
+_SHARE_TITLE_KEYS = {"og:title", "twitter:title"}
+_SHARE_DESC_KEYS = {"og:description", "twitter:description"}
 _META_TAG_RE = re.compile(r"<meta\b[^>]*>", re.I)
 _META_KEY_RE = re.compile(r"""(?:name|property)\s*=\s*(['"])([^'"]+)\1""", re.I)
 _META_CONTENT_RE = re.compile(r"""content\s*=\s*(['"])(.*?)\1""", re.I | re.S)
@@ -338,24 +349,29 @@ def _static_markup(
     return markup, prismatic, core_names
 
 
-def _append_description(html_src: str, names: list[str], language: str) -> str:
-    """Append the top prismatic augment names to description/og/twitter metas."""
+def _format_prismatic_list(names: list[str], language: str, *, max_len: int) -> str:
+    """Format '<prefix><top prismatic names>' within max_len, shrinking 3 -> 2 -> 1."""
     if not names:
-        return html_src
-    sep = _COPY[language]["list_sep"]
-    suffix = ""
+        return ""
+    copy = _COPY[language]
+    prefix = copy["prismatic_prefix"]
+    sep = copy["list_sep"]
     for keep in (3, 2, 1):
-        candidate = sep.join(names[:keep])
-        if len(candidate) <= _DESC_LIMIT:
-            suffix = candidate
-            break
-    if not suffix:
+        candidate = prefix + sep.join(names[:keep])
+        if len(candidate) <= max_len:
+            return candidate
+    return ""
+
+
+def _append_description(html_src: str, names: list[str], language: str) -> str:
+    """Append top prismatic augment names to the SEO <meta name='description'>."""
+    if not names:
         return html_src
 
     def repl(match: re.Match) -> str:
         tag = match.group(0)
         key = _META_KEY_RE.search(tag)
-        if not key or key.group(2).strip().lower() not in _DESC_KEYS:
+        if not key or key.group(2).strip().lower() not in _SEO_DESC_KEYS:
             return tag
         content = _META_CONTENT_RE.search(tag)
         if not content:
@@ -363,9 +379,11 @@ def _append_description(html_src: str, names: list[str], language: str) -> str:
         base = html.unescape(content.group(2)).strip()
         if not base:
             return tag
-        combined = f"{base} · {suffix}"
-        if len(combined) > _DESC_LIMIT:
+        budget = _DESC_LIMIT - len(base) - len(" · ")
+        suffix = _format_prismatic_list(names, language, max_len=budget)
+        if not suffix:
             return tag
+        combined = f"{base} · {suffix}"
         return (
             tag[: content.start(2)]
             + html.escape(combined, quote=True)
@@ -373,6 +391,32 @@ def _append_description(html_src: str, names: list[str], language: str) -> str:
         )
 
     return _META_TAG_RE.sub(repl, html_src)
+
+
+def _set_share_meta(head: str, *, title: str, description: str) -> str:
+    """Use concise OG/Twitter title and description tailored to the share card."""
+    def repl(match: re.Match) -> str:
+        tag = match.group(0)
+        key = _META_KEY_RE.search(tag)
+        if not key:
+            return tag
+        name = key.group(2).strip().lower()
+        if name in _SHARE_TITLE_KEYS:
+            value = title
+        elif name in _SHARE_DESC_KEYS:
+            value = description
+        else:
+            return tag
+        content = _META_CONTENT_RE.search(tag)
+        if not content:
+            return tag
+        return (
+            tag[: content.start(2)]
+            + html.escape(value, quote=True)
+            + tag[content.end(2):]
+        )
+
+    return _META_TAG_RE.sub(repl, head)
 
 
 _OG_IMAGE_META_RE = re.compile(
@@ -439,7 +483,7 @@ def champion_shell_html(
         if previous >= .1:
             stats += f"<p class='section-sub'>{copy[6]}: {previous * 100:.0f}%</p>"
     h1_suffix = {
-        "zh-Hant": " ARAM 大亂鬥增幅與出裝",
+        "zh-Hant": " 海克斯大亂鬥增幅與出裝",
         "zh-Hans": " 大乱斗海克斯与出装",
         "en": " ARAM Mayhem Augments &amp; Build",
     }[language]
@@ -463,6 +507,13 @@ def champion_shell_html(
     if not closed:
         head += shell_preload
     head = _append_description(head, prismatic, language)
+    locale_copy = _COPY[language]
+    share_title = locale_copy["share_title"].format(name=str(route[names[language]]))
+    share_desc = (
+        _format_prismatic_list(prismatic, language, max_len=_DESC_LIMIT)
+        or locale_copy["share_desc_fallback"]
+    )
+    head = _set_share_meta(head, title=share_title, description=share_desc)
     if og_image:
         head = _replace_og_image(head, og_image, alt=f"{route[names[language]]} · arammeta")
     from aram_nn.site.champion_analysis import analysis_html, champion_analysis
