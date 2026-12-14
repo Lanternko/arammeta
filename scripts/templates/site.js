@@ -76,11 +76,11 @@
                 if (search) {
                     const isEnglish = pendingBootLang === 'en';
                     search.placeholder = isEnglish
-                        ? 'Search champion names (ZH / EN)'
-                        : '搜索英雄名称（中 / 英）';
+                        ? 'Search champions'
+                        : '搜索英雄';
                     search.setAttribute('aria-label', isEnglish
-                        ? 'Search champion names'
-                        : '搜索英雄名称');
+                        ? 'Search champions'
+                        : '搜索英雄');
                 }
                 const scopeValue = document.getElementById('search-scope-value');
                 if (scopeValue && pendingBootLang === 'en') scopeValue.textContent = 'Champions';
@@ -1224,7 +1224,7 @@
     // USAGE_EVENTS also go to the site API's anonymous counter (POST
     // /api/events; server-side allowlist in aram_nn.site.events).  text/plain
     // keeps the beacon a CORS simple request, so there is no preflight.
-    const USAGE_EVENTS = new Set(['search_scope_open', 'search_scope_change', 'search_use']);
+    const USAGE_EVENTS = new Set(['search_scope_open', 'search_scope_change', 'search_use', 'champion_search_select']);
     function trackEvent(name, params = {}) {
         if (typeof gtag === 'function') {
             gtag('event', name, params);
@@ -1246,13 +1246,13 @@
         zh: {
             htmlLang: 'zh-Hant',
             subtitle: () => (SHORT_PATCH_ZH === 'all patches' ? '全版本' : `版本 ${SHORT_PATCH_ZH}`),
-            searchPlaceholderDesktop: '搜尋英雄名稱（中 / 英）',
-            searchPlaceholderMobile: '搜尋英雄名稱（中 / 英）',
+            searchPlaceholderDesktop: '搜尋英雄',
+            searchPlaceholderMobile: '搜尋英雄',
             searchPlaceholderAllDesktop: '搜尋英雄、裝備、增幅',
             searchPlaceholderAllMobile: '搜尋英雄、裝備、增幅',
-            draftSearchPlaceholderMobile: '搜尋英雄（中 / 英）',
+            draftSearchPlaceholderMobile: '搜尋英雄',
             draftSearchAria: '搜尋英雄',
-            searchAriaChampion: '搜尋英雄名稱',
+            searchAriaChampion: '搜尋英雄',
             searchAriaAll: '搜尋英雄、裝備、增幅',
             searchScopeLabel: '搜尋範圍',
             searchScopeChampions: '英雄',
@@ -1595,13 +1595,13 @@
         en: {
             htmlLang: 'en',
             subtitle: () => (SHORT_PATCH_ZH === 'all patches' ? 'All patches' : `Patch ${SHORT_PATCH_ZH}`),
-            searchPlaceholderDesktop: 'Search champion names (ZH / EN)',
-            searchPlaceholderMobile: 'Search champion names (ZH / EN)',
+            searchPlaceholderDesktop: 'Search champions',
+            searchPlaceholderMobile: 'Search champions',
             searchPlaceholderAllDesktop: 'Search champions, items, augments',
             searchPlaceholderAllMobile: 'Search champions, items, augments',
-            draftSearchPlaceholderMobile: 'Search champions (ZH / EN)',
+            draftSearchPlaceholderMobile: 'Search champions',
             draftSearchAria: 'Search champions',
-            searchAriaChampion: 'Search champion names',
+            searchAriaChampion: 'Search champions',
             searchAriaAll: 'Search champions, items, augments',
             searchScopeLabel: 'Search scope',
             searchScopeChampions: 'Champions',
@@ -2162,15 +2162,116 @@
         }
     }
 
+    const SEARCH_HINT_INTERVAL_MS = 10000;
+    let searchHintPool = [];
+    let searchHintIdx = -1;
+    let activeSearchHintCid = null;
+    let searchHintTimer = null;
+
+    function prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function shuffleCopy(items) {
+        const out = items.slice();
+        for (let i = out.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [out[i], out[j]] = [out[j], out[i]];
+        }
+        return out;
+    }
+
+    function buildSearchHintPool() {
+        const champs = DATA && DATA.champs ? DATA.champs : {};
+        const entries = Object.entries(champs).filter(([, info]) => info && (info.name || info.name_en || info.alias));
+        if (!entries.length) return [];
+        const picked = new Set();
+        const takeUnique = (cids, limit) => {
+            const out = [];
+            for (const cid of shuffleCopy(cids)) {
+                const key = String(cid);
+                if (!champs[key] || picked.has(key)) continue;
+                picked.add(key);
+                out.push(key);
+                if (out.length >= limit) break;
+            }
+            return out;
+        };
+        // Cold-start rotation pool: popular picks + high-skill/complex + recent patch movers.
+        const popularCids = entries
+            .slice()
+            .sort((a, b) => (Number(b[1].g) || 0) - (Number(a[1].g) || 0))
+            .slice(0, 24)
+            .map(([cid]) => cid);
+        const complexCids = entries
+            .filter(([, info]) => info.skillScaling && (Number(info.skillScaling.g) || 0) >= 1000 && Number(info.skillScaling.pp) > 0)
+            .sort((a, b) => (Number(b[1].skillScaling.pp) || 0) - (Number(a[1].skillScaling.pp) || 0))
+            .slice(0, 24)
+            .map(([cid]) => cid);
+        const changes = DATA && DATA.patchChanges ? DATA.patchChanges : {};
+        const moverCids = []
+            .concat(Array.isArray(changes.heroRisers) ? changes.heroRisers : [])
+            .concat(Array.isArray(changes.heroFallers) ? changes.heroFallers : [])
+            .map(row => (row && row.id != null ? String(row.id) : ''))
+            .filter(Boolean);
+        return shuffleCopy([
+            ...takeUnique(popularCids, 8),
+            ...takeUnique(complexCids, 5),
+            ...takeUnique(moverCids, 5),
+        ]);
+    }
+
+    function formatSearchHintPlaceholder(cid) {
+        if (!cid || !DATA || !DATA.champs || !DATA.champs[cid]) return '';
+        const name = champName(DATA.champs[cid], cid);
+        if (!name) return '';
+        if (currentLang === 'en') return `Search e.g. ${name}`;
+        if (currentLang === 'zh-CN') return `搜索英雄（例：${name}）`;
+        return `搜尋英雄（例：${name}）`;
+    }
+
+    function trackChampionSearchSelect(cid, source) {
+        const key = cid != null ? String(cid) : '';
+        if (!/^[1-9]\d{0,3}$/.test(key)) return;
+        const hintMatch = (activeSearchHintCid && key === activeSearchHintCid) ? '1' : '0';
+        trackEvent('champion_search_select', { cid: key, source, hint_match: hintMatch });
+    }
+
     function isMobileViewport() {
         return window.matchMedia('(max-width: 700px)').matches;
     }
 
     function searchPlaceholderFor(copy, scope = filterState.scope) {
         const all = scope === 'all';
+        if (!all && activeSearchHintCid && !prefersReducedMotion()) {
+            const hint = formatSearchHintPlaceholder(activeSearchHintCid);
+            if (hint) return hint;
+        }
         return isMobileViewport()
             ? (all ? copy.searchPlaceholderAllMobile : copy.searchPlaceholderMobile)
             : (all ? copy.searchPlaceholderAllDesktop : copy.searchPlaceholderDesktop);
+    }
+
+    function startSearchHintRotation() {
+        const searchEl = document.getElementById('champ-search');
+        if (!searchEl || prefersReducedMotion()) return;
+        if (!searchHintPool.length) searchHintPool = buildSearchHintPool();
+        if (!searchHintPool.length) return;
+        if (searchHintIdx < 0) {
+            searchHintIdx = 0;
+            activeSearchHintCid = searchHintPool[0];
+            updateSearchPlaceholder();
+        }
+        if (searchHintTimer) return;
+        searchHintTimer = setInterval(() => {
+            if (document.hidden || prefersReducedMotion()) return;
+            if (filterState.scope === 'all') return;
+            if (document.activeElement === searchEl || (searchEl.value || '').trim()) return;
+            if (!searchHintPool.length) return;
+            searchHintIdx = (searchHintIdx + 1) % searchHintPool.length;
+            activeSearchHintCid = searchHintPool[searchHintIdx];
+            updateSearchPlaceholder();
+        }, SEARCH_HINT_INTERVAL_MS);
     }
 
     function updateSearchPlaceholder() {
@@ -4518,7 +4619,7 @@
             + `<div class="apool-picker">`
             + `<label class="apool-picker-label" for="apool-search">${escHtml(pickLang("選擇英雄", "Choose a champion"))}</label>`
             + `<input class="apool-search" id="apool-search" type="search" autocomplete="off" `
-            + `placeholder="${escHtml(pickLang('搜尋英雄（中 / 英）', 'Search champions'))}" aria-label="${escHtml(searchLbl)}">`
+            + `placeholder="${escHtml(pickLang('搜尋英雄', 'Search champions'))}" aria-label="${escHtml(searchLbl)}">`
             + apoolRoleBarHtml()
             + `<div class="apool-champs" id="apool-champs" role="group" aria-label="${escHtml(pickLang('英雄', 'Champions'))}">`
             + apoolChampListHtml(d)
@@ -11953,6 +12054,14 @@
         const info = DATA.champs && DATA.champs[cid];
         return info ? champPageSlug(info.alias) : '';
     }
+    function champCidForSlug(slug) {
+        if (!slug || !DATA || !DATA.champs) return '';
+        const target = String(slug).toLowerCase();
+        for (const [cid, info] of Object.entries(DATA.champs)) {
+            if (info && champPageSlug(info.alias) === target) return cid;
+        }
+        return '';
+    }
     function readChampTab() {
         try {
             const key = localStorage.getItem(CHAMP_TAB_KEY);
@@ -12238,8 +12347,10 @@
             const pick = opts[Math.max(0, champSearchActive)] || opts[0];
             if (!pick) return;
             ev.preventDefault();
+            const slug = pick.getAttribute('data-champ-page');
             trackEvent('champion_page_search', { query_len: input.value.trim().length });
-            openChampPage(pick.getAttribute('data-champ-page'));
+            trackChampionSearchSelect(champCidForSlug(slug), 'champ_page');
+            openChampPage(slug);
             input.blur();
         } else if (ev.key === 'Escape') {
             input.value = '';
@@ -12289,8 +12400,10 @@
         if (ev.button > 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();
         const from = link.closest('.detail-inline') ? 'home_detail' : (link.closest('.champion-table') ? 'champions_table' : (link.classList.contains('champ-page-chip') ? 'recent' : 'search'));
+        const slug = link.getAttribute('data-champ-page');
         trackEvent('champion_page_link', { from });
-        openChampPage(link.getAttribute('data-champ-page'));
+        if (from === 'search') trackChampionSearchSelect(champCidForSlug(slug), 'champ_page');
+        openChampPage(slug);
     });
 
     function toggleTeamPick(cid) {
@@ -12648,11 +12761,14 @@
         const champCid = champ.getAttribute('data-cid');
         const champSlug = champSlugForCid(champCid);
         if (!champSlug) return;
+        const onHome = !!champ.closest('.view-home[data-view="home"]');
         trackEvent('champion_card_click', { champion_id: champCid });
+        if (onHome && (filterState.q || '').trim()) {
+            trackChampionSearchSelect(champCid, 'home');
+        }
         // Cards are real links: modified clicks open a tab via the href.
         if (ev.button > 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();
-        const onHome = !!champ.closest('.view-home[data-view="home"]');
         if (onHome) openHomeDetail(champ);
         else openChampPage(champSlug);
     });
@@ -13120,10 +13236,14 @@
             }
             const pick = ev.target.closest('[data-hdr-cid]');
             if (pick) {
+                const hdrCid = pick.getAttribute('data-hdr-cid');
+                if (headerInput && (headerInput.value || '').trim()) {
+                    trackChampionSearchSelect(hdrCid, 'header');
+                }
                 if (ev.button > 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
                 ev.preventDefault();
                 headerSearch.open = false;
-                openChampByCid(pick.getAttribute('data-hdr-cid'));
+                openChampByCid(hdrCid);
                 return;
             }
             if (headerSearch.open && !headerSearch.contains(ev.target)) headerSearch.open = false;
@@ -13146,7 +13266,11 @@
                 // Enter on a name opens the top hit; on a blank box it just closes.
                 const first = headerInput.value.trim() && document.querySelector('#header-role-grid [data-hdr-cid]');
                 headerSearch.open = false;
-                if (first) openChampByCid(first.getAttribute('data-hdr-cid'));
+                if (first) {
+                    const hdrCid = first.getAttribute('data-hdr-cid');
+                    trackChampionSearchSelect(hdrCid, 'header');
+                    openChampByCid(hdrCid);
+                }
             }
         });
     }
@@ -13171,8 +13295,8 @@
         toggle?.setAttribute('aria-label', toggleLabel);
         const input = document.getElementById('header-champ-search');
         if (input) {
-            input.placeholder = pick('搜尋英雄名稱（中 / 英）', 'Search champion (EN / 中文)');
-            input.setAttribute('aria-label', pick('搜尋英雄名稱', 'Search champion name'));
+            input.placeholder = pick('搜尋英雄', 'Search champions');
+            input.setAttribute('aria-label', pick('搜尋英雄', 'Search champions'));
         }
         headerSearch.querySelector('.role-seg-bar')
             ?.setAttribute('aria-label', pick('依職業列出英雄', 'List champions by class'));
@@ -13380,6 +13504,7 @@
                 searchEl.blur();
             }
         });
+        startSearchHintRotation();
     }
 
     // Ctrl+F / Cmd+F is left to the browser's native find on every view.
