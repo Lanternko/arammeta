@@ -7,6 +7,7 @@ import math
 import time
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import tierlist_engine as _eng  # noqa: E402,F401
+from aram_nn.site.analytics import cloudflare_beacon_tag, tracked_page  # noqa: E402
 globals().update({_k: _v for _k, _v in vars(_eng).items() if not _k.startswith('__')})
 
 
@@ -15,6 +16,9 @@ ADSENSE_CLIENT_ID = "ca-pub-8593280194977470"
 ADSENSE_PUBLISHER_ID = "pub-8593280194977470"
 ADSENSE_CERTIFICATION_AUTHORITY_ID = "f08c47fec0942fa0"
 ADSENSE_FOOTER_SLOT_ID = "7274412715"
+# In-content banner: home tier list (after the first two tiers) and champion
+# pages (under the hero).  Mounted by site.js only while its view is visible.
+ADSENSE_INLINE_SLOT_ID = "3421989110"
 SKILL_SCALING_SNAPSHOT = (
     Path(__file__).resolve().parent / "site_data" / "champ_skill_scaling.json"
 )
@@ -128,6 +132,20 @@ def render_adsense_display_unit(
 
 
 
+def warn_pages_missing_beacon(docs_root: Path, *, label: str) -> None:
+    """Loud, non-fatal: a page without the beacon is invisible in Cloudflare WA."""
+    from aram_nn.site.analytics import pages_missing_beacon
+
+    missing = [p.relative_to(docs_root).as_posix() for p in pages_missing_beacon(docs_root)]
+    if missing:
+        shown = ", ".join(missing[:10]) + (" ..." if len(missing) > 10 else "")
+        click.echo(
+            f"[{label}] WARNING: {len(missing)} page(s) lack the Cloudflare analytics beacon "
+            f"(build them via aram_nn.site.analytics): {shown}",
+            err=True,
+        )
+
+
 def render_analytics_tags(
     *,
     cloudflare_token: str = "",
@@ -138,11 +156,7 @@ def render_analytics_tags(
     ga_measurement_id = ga_measurement_id.strip()
 
     if cloudflare_token:
-        cf_config = html.escape(json.dumps({"token": cloudflare_token}), quote=True)
-        tags.append(
-            "<script defer src='https://static.cloudflareinsights.com/beacon.min.js' "
-            f"data-cf-beacon='{cf_config}'></script>"
-        )
+        tags.append(cloudflare_beacon_tag(cloudflare_token))
 
     if ga_measurement_id:
         ga_id = html.escape(ga_measurement_id, quote=True)
@@ -980,6 +994,7 @@ def static_site_header_html(locale: str, *, active_id: str = "") -> str:
     return header
 
 
+@tracked_page
 def _feedback_page_html(*, title: str, description: str, body_html: str,
                         site_url: str, html_lang: str, canonical_path: str,
                         head_extra_html: str) -> str:
@@ -1005,6 +1020,7 @@ def _feedback_page_html(*, title: str, description: str, body_html: str,
         f"<script>{page_js}</script></body></html>\n")
 
 
+@tracked_page
 def _info_page_html(
     *,
     slug: str,
@@ -4301,10 +4317,16 @@ def render_html(
         parts.pop()
 
     # Thin-patch disclosure.  Champion win rates are shrunk toward the previous
+    rendered_tiers = 0
     for tier in TIER_ORDER:
         entries = by_tier[tier]
         if not entries:
             continue
+        if rendered_tiers == 2:
+            # Empty host; site.js mounts the in-content ad here when the list
+            # view is visible (a hidden <ins> cannot be filled).
+            parts.append("<div class='site-ad-inline-host' data-ad-host='home' data-nosnippet></div>")
+        rendered_tiers += 1
         entries.sort(key=lambda d: -d["bayes_wr"])
         color = TIER_COLOR[tier]
         bg = TIER_LABEL_BG[tier]
@@ -4691,10 +4713,10 @@ def render_html(
     # Each route's own explanation sits under the active view.
     from aram_nn.site.route_intro import route_intro_html
     parts.append(route_intro_html())
-    if not player_history_route:
-        ad_unit = render_adsense_display_unit(site_url=site_url)
-        if ad_unit:
-            parts.append(ad_unit)
+    if not player_history_route and (site_url or "").strip().rstrip("/") == ADSENSE_SITE_ORIGIN:
+        # Footer unit host: site.js mounts it only on views without the
+        # in-content unit (list and champion pages carry one ad, not two).
+        parts.append("<div class='site-ad-footer-host' data-nosnippet></div>")
     parts.append("</main>")
 
     js = _read_site_template("site.js")
@@ -4715,6 +4737,9 @@ def render_html(
         "totalGames": f"{total_games:,}",
         "championCores": table_core_items,
     }
+    if (site_url or "").strip().rstrip("/") == ADSENSE_SITE_ORIGIN:
+        build_config["adInline"] = {"client": ADSENSE_CLIENT_ID, "slot": ADSENSE_INLINE_SLOT_ID,
+                                     "footerSlot": ADSENSE_FOOTER_SLOT_ID}
     build_config_script = (
         "<script>window.__ARAM_BUILD__="
         + json.dumps(build_config, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -5015,3 +5040,4 @@ def _run_shell_only(
         )
     if info_pages:
         click.echo(f"[shell-only] wrote {len(info_pages)} site information file(s)")
+    warn_pages_missing_beacon(Path(out_path).parent, label="shell-only")

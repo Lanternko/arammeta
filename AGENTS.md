@@ -1,4 +1,4 @@
-<!-- lines: 118 -->
+<!-- lines: 119 -->
 # aram-winrate-nn — Mayhem 資料、勝率推估、推薦與公開產品，Python / PyTorch
 
 ## Why
@@ -98,6 +98,7 @@ Mayhem 是產品與研究預設。ARAM（450）是歷史路徑；2450／4310 目
 - Never rank low-sample cells by raw win rate without uncertainty control；這會把 sampling noise 包裝成推薦。
 - Never settle the current patch or freeze derived win rates；只保存已結束 patch 的 raw counters，讓方法可重算。
 - Never edit generated `docs/` as source or publish a partial generated set；改 template／renderer，deploy 使用 atomic allowlist。
+- Never ship a public HTML page without the Cloudflare Web Analytics beacon；新頁一律經 `aram_nn.site.analytics`（`cloudflare_beacon_tag`／`@tracked_page`／`with_beacon`），`tests/test_site_analytics_coverage.py` 掃 `docs/` 擋漏裝，因為 /wrapped 曾無 beacon 上線一週、流量完全看不到。
 - Never put new shared logic in another script；共用 code 進 `src/aram_nn/`，避免 script-to-script dependency 擴散。
 - Never pull／rebase／merge／switch／remove a dirty worktree automatically；先盤點 tracked、staged 與 untracked ownership，避免覆蓋使用者 WIP。
 - Never use `git add .`／`git add -A` or force-push；只 stage 已 review 的明確 path，已發布 history 以 merge 保留，因為工作樹常含 unrelated WIP。

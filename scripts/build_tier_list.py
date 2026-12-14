@@ -880,6 +880,7 @@ def main(
     )
     if info_pages:
         click.echo(f"[tierlist] wrote {len(info_pages)} site information file(s)")
+    warn_pages_missing_beacon(Path(out_path).parent, label="tierlist")
 
     from aram_nn.site.search_discovery import write_search_discovery
     discovery = write_search_discovery(

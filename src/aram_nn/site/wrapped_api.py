@@ -724,7 +724,7 @@ def create_wrapped_app(
 
     def _render_app_html() -> str:
         css = extract_card_css(card_tpl)
-        return app_tpl.read_text(encoding="utf-8").replace("{{CARD_CSS}}", css).replace("{{WRAPPED_API}}", "")
+        return app_tpl.read_text(encoding="utf-8").replace("{{CARD_CSS}}", css).replace("{{WRAPPED_API}}", "").replace("{{ANALYTICS}}", "")
 
     @app.get("/", response_class=HTMLResponse)
     @app.get("/index.html", response_class=HTMLResponse)

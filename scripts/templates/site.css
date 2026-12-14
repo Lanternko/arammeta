@@ -4025,6 +4025,9 @@
         box-sizing: border-box;
     }
     .site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+    /* In-content unit: between the first tiers on the list, under the champion hero. */
+    .site-ad-slot.site-ad-slot--inline { margin: 4px auto 20px; }
+    .site-ad-slot.site-ad-slot--champ { margin: 16px auto; }
     .site-ad-label {
         display: block;
         margin-bottom: 8px;

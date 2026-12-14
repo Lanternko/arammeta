@@ -9,10 +9,14 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import click
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from aram_nn.site.analytics import with_beacon  # noqa: E402
 
 try:
     from champion_roles import ROLE_LABELS, ROLE_ORDER, role_definitions_payload, role_tags_for_alias
@@ -1801,7 +1805,7 @@ def write_role_definitions_json(out: Path, payload: dict[str, Any]) -> Path:
 def main(score_csv: Path, ability_json: Path, skill_debug_csv: Path, out: Path) -> None:
     payload = load_scores(score_csv, ability_json, skill_debug_csv)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page_html(payload), encoding="utf-8")
+    out.write_text(with_beacon(page_html(payload)), encoding="utf-8")
     role_path = write_role_definitions_json(out, payload)
     click.echo(f"[semantic-review] wrote {out}")
     click.echo(f"[semantic-review] wrote {role_path}")
