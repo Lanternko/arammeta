@@ -1,158 +1,158 @@
 {
 "augments": {
 "hash": "552d2d34cb",
-"key": "98257fad616e8c81"
+"key": "c672e93eccb79c0f"
 },
 "augments-en": {
 "hash": "dd43be44e5",
-"key": "8c44c747bf08fd71"
+"key": "23436257bf03ece3"
 },
 "augments-zh-cn": {
 "hash": "165987f5a2",
-"key": "4c34afb51382e869"
+"key": "d942c669569abf1b"
 },
 "champions": {
 "hash": "d4c3412a55",
-"key": "4a0ee14b60ab4b79"
+"key": "9b6c43e9843a93f1"
 },
 "champions-en": {
-"hash": "13036d7660",
-"key": "84de5f7357d16dc3"
+"hash": "2ed05d5a62",
+"key": "c4f3895951adca82"
 },
 "champions-zh-cn": {
 "hash": "ac70c1c05d",
-"key": "b0981d08ad6dba71"
+"key": "cc99d1e93ac5bfa3"
 },
 "changes": {
 "hash": "a0f87279b4",
-"key": "ae0ec6b522ecc551"
+"key": "ba40ffb83b920989"
 },
 "changes-en": {
 "hash": "89ababb4fd",
-"key": "ae4b8f2c3e35580d"
+"key": "7526500f3ae1d3eb"
 },
 "changes-zh-cn": {
 "hash": "2f683482c0",
-"key": "d616694268cd78ea"
+"key": "5b53f7d978088491"
 },
 "column": {
 "hash": "a5b6c816e3",
-"key": "b42e75b09f69df5c"
+"key": "9bbd5049f90da114"
 },
 "column-draw-your-sword": {
 "hash": "14e5253876",
-"key": "f4d816b59e1d3281"
+"key": "da735c650fc77bc4"
 },
 "column-draw-your-sword-en": {
 "hash": "61063f6e0b",
-"key": "228ecc419623853d"
+"key": "47c9084f5e9a79b5"
 },
 "column-draw-your-sword-zh-cn": {
 "hash": "6952dcd656",
-"key": "0720a37888378dde"
+"key": "9b05b84eec279f3a"
 },
 "column-en": {
 "hash": "e89eb24760",
-"key": "625eeddaa08e9c01"
+"key": "7a30a1deb6c6844a"
 },
 "column-how-to-read": {
 "hash": "c3e3ddae77",
-"key": "1fd3e4bed52352f7"
+"key": "a287eb4489971f7c"
 },
 "column-how-to-read-en": {
 "hash": "f0ceb1ecf5",
-"key": "ddccc820444b7f51"
+"key": "b64c179881abe574"
 },
 "column-how-to-read-zh-cn": {
 "hash": "7cead6f92a",
-"key": "2d6e54d6cb7dcc0d"
+"key": "16aa61a8a1d0ed58"
 },
 "column-scaling-snowball": {
 "hash": "0a6d9b72f0",
-"key": "2944278ee2ce65ca"
+"key": "d1c69c5cc81fb5af"
 },
 "column-scaling-snowball-en": {
 "hash": "da28f7efd2",
-"key": "e5bc674918a5034a"
+"key": "566f434a34062c5f"
 },
 "column-scaling-snowball-zh-cn": {
 "hash": "2678dbff41",
-"key": "8f3c2ec483b3775b"
+"key": "c404d399ea14424e"
 },
 "column-skill-scaling": {
 "hash": "7f97819e59",
-"key": "02889177814677ae"
+"key": "bc92d9526453b7f6"
 },
 "column-skill-scaling-en": {
 "hash": "504b389a62",
-"key": "ab6be06ba165d374"
+"key": "abc03ff713163998"
 },
 "column-skill-scaling-zh-cn": {
 "hash": "cbf78de6f9",
-"key": "7a4d742b205c6e2a"
+"key": "8e45c4380c805980"
 },
 "column-sprees-not-snowball": {
 "hash": "4ace30e76c",
-"key": "5bb2e3ae10767211"
+"key": "a544f718015d443e"
 },
 "column-sprees-not-snowball-en": {
 "hash": "65d495b72b",
-"key": "75a9469f4d97516b"
+"key": "da3d8605982cf229"
 },
 "column-sprees-not-snowball-zh-cn": {
 "hash": "29ad534da9",
-"key": "2f308cd42e322db6"
+"key": "45d9da254670c619"
 },
 "column-zh-cn": {
 "hash": "da85bde455",
-"key": "492bf48b8e40c027"
+"key": "48d0188e4a88a807"
 },
 "destiny": {
 "hash": "3eca9205b1",
-"key": "140ce10a58fe78d2"
+"key": "88561aac77926e0c"
 },
 "destiny-en": {
-"hash": "77a7214d48",
-"key": "489c86db19d5e7ed"
+"hash": "a1c066502c",
+"key": "47a30232f417c3b7"
 },
 "destiny-zh-cn": {
 "hash": "9828fd16fe",
-"key": "721b548997bf9f92"
+"key": "502d8d340b8f4efb"
 },
 "draft": {
 "hash": "1b6ef1094c",
-"key": "dad0e21b68bc78d5"
+"key": "c259fa135473f883"
 },
 "draft-en": {
 "hash": "38c54a0c71",
-"key": "0d876c3b996194e6"
+"key": "23f11483ae542795"
 },
 "draft-zh-cn": {
 "hash": "31d56e163a",
-"key": "ca62e0181f26a09e"
+"key": "89e6473b383816a4"
 },
 "game": {
 "hash": "50420fd358",
-"key": "aea9fd0f569dcbcc"
+"key": "e9538b7f2eebcf9a"
 },
 "game-en": {
 "hash": "f5058362a7",
-"key": "63fc95c832f2be5a"
+"key": "b60500f3f0c3260b"
 },
 "game-zh-cn": {
 "hash": "f7dc91f31c",
-"key": "74be5632e0bd8d6b"
+"key": "201e308f78f2cf50"
 },
 "pools": {
 "hash": "a5244d6067",
-"key": "1117a6b8097faed4"
+"key": "0ecfe0e8e9d3b88f"
 },
 "pools-en": {
 "hash": "b3e073d1e4",
-"key": "8334e1b0b54e23d4"
+"key": "ef1c319df36900b4"
 },
 "pools-zh-cn": {
-"hash": "deea44506a",
-"key": "60aa1d605cf9c348"
+"hash": "ef8936c7e8",
+"key": "aface2f6545a6ad8"
 }
 }

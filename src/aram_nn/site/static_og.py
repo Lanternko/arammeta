@@ -27,7 +27,7 @@ from .champion_og import (
 
 log = logging.getLogger(__name__)
 
-RENDER_VERSION = 1
+RENDER_VERSION = 2
 OG_DIR = "og"
 MANIFEST_NAME = "cards.json"
 # Item icons come from DDragon; pin the version so a patch bump does not
@@ -300,7 +300,7 @@ def render_card(spec: dict, docs: Path, fetch: Callable[[str], object] = fetch_i
     sub_lines = _wrap(draw, spec.get("sub") or "", sub_font, text_w, 2) or []
 
     title_lines: list[str] = []
-    attempts = [(size, 1) for size in range(96, 67, -4)] + [(size, 2) for size in range(88, 47, -4)]
+    attempts = [(size, 1) for size in range(96, 59, -4)] + [(size, 2) for size in range(88, 47, -4)]
     for size, max_lines in attempts:
         title_font = _font(size, "black", lang=lang)
         wrapped = _wrap(draw, spec["title"], title_font, text_w, max_lines)
