@@ -11,7 +11,9 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import re
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -19,11 +21,29 @@ from typing import Any
 DEFAULT_EVENTS_DB = Path(os.environ.get("ARAM_EVENTS_DB", "data/site/events.db"))
 DEFAULT_EVENTS_RATE_LIMIT_PER_HOUR = 240
 
-# event name -> {param name -> allowed values}
-EVENT_PARAMS: dict[str, dict[str, frozenset[str]]] = {
+_CHAMPION_ID_RE = re.compile(r"[1-9]\d{0,3}")
+
+
+def _validate_champion_id(value: Any) -> str | None:
+    """Accept only a positive integer Riot champion id (1..9999), never raw query text."""
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        return None
+    text = str(value)
+    return text if _CHAMPION_ID_RE.fullmatch(text) else None
+
+
+ParamRule = frozenset[str] | Callable[[Any], str | None]
+
+# event name -> {param name -> allowed values or strict normalizer}
+EVENT_PARAMS: dict[str, dict[str, ParamRule]] = {
     "search_scope_open": {},
     "search_scope_change": {"scope": frozenset({"champions", "all"})},
     "search_use": {"scope": frozenset({"champions", "all"})},
+    "champion_search_select": {
+        "cid": _validate_champion_id,
+        "source": frozenset({"home", "header", "champ_page"}),
+        "hint_match": frozenset({"0", "1"}),
+    },
     # Sent by the /wrapped page (scripts/templates/wrapped_app.html), not site.js.
     "wrapped_home_click": {},
 }
@@ -73,11 +93,17 @@ def normalize_event(payload: Any) -> dict[str, str]:
     if not isinstance(raw_params, dict):
         raise EventValidationError("params must be an object")
     params: dict[str, str] = {}
-    for key, allowed in EVENT_PARAMS[name].items():
+    for key, rule in EVENT_PARAMS[name].items():
         value = raw_params.get(key)
-        if value not in allowed:
-            raise EventValidationError(f"invalid {key}")
-        params[key] = value
+        if callable(rule):
+            normalized = rule(value)
+            if normalized is None:
+                raise EventValidationError(f"invalid {key}")
+            params[key] = normalized
+        else:
+            if value not in rule:
+                raise EventValidationError(f"invalid {key}")
+            params[key] = value
     locale = payload.get("locale")
     viewport = payload.get("viewport")
     return {

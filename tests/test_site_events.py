@@ -49,6 +49,36 @@ class NormalizeEventTests(unittest.TestCase):
         self.assertEqual(event["name"], "wrapped_home_click")
         self.assertEqual(event["params"], "{}")
 
+    def test_champion_search_select_accepts_valid_cid_and_rejects_query_text(self) -> None:
+        event = normalize_event({
+            "name": "champion_search_select",
+            "params": {"cid": 103, "source": "home", "hint_match": "1", "query": "ahri"},
+            "locale": "zh-Hant",
+            "viewport": "desktop",
+        })
+        self.assertEqual(event, {
+            "name": "champion_search_select",
+            "params": '{"cid":"103","hint_match":"1","source":"home"}',
+            "locale": "zh-Hant",
+            "viewport": "desktop",
+        })
+        for bad_cid in ("ahri", "0", "-5", "10000", "103 ", True, None, ""):
+            with self.assertRaises(EventValidationError, msg=f"cid={bad_cid!r} should fail"):
+                normalize_event({
+                    "name": "champion_search_select",
+                    "params": {"cid": bad_cid, "source": "home", "hint_match": "0"},
+                })
+        with self.assertRaises(EventValidationError):
+            normalize_event({
+                "name": "champion_search_select",
+                "params": {"cid": "103", "source": "draft", "hint_match": "0"},
+            })
+        with self.assertRaises(EventValidationError):
+            normalize_event({
+                "name": "champion_search_select",
+                "params": {"cid": "103", "source": "header", "hint_match": "yes"},
+            })
+
     def test_unknown_context_is_blanked(self) -> None:
         event = normalize_event({"name": "search_scope_open", "locale": "fr", "viewport": 3})
         self.assertEqual((event["locale"], event["viewport"]), ("", ""))
