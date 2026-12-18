@@ -168,18 +168,22 @@ def check_documents_structure(paths: Iterable[str]) -> list[str]:
     return problems
 
 
-def _mentions(index_text: str, rel: str) -> bool:
-    return re.search(rf"(?<![\w./-]){re.escape(rel)}(?![\w-])", index_text) is not None
+def _index_targets(markdown: str) -> set[str]:
+    # Temporary handoff links must not mask missing permanent index entries.
+    index = re.sub(r"(?ms)^## Handoff[ \t]*\r?$.*?(?=^## |\Z)", "", markdown)
+    return {target.removeprefix('./') for target in extract_relative_links(index)}
 
 
 def check_indexed(paths: Iterable[str], documents_index: str, runbooks_index: str) -> list[str]:
+    documents = _index_targets(documents_index)
+    runbooks = _index_targets(runbooks_index)
     problems = []
     for p in sorted(set(paths)):
         if p.startswith("documents/") and p.endswith(".md") and p != "documents/README.md":
-            if not _mentions(documents_index, p[len("documents/"):]):
+            if p[len("documents/"):] not in documents:
                 problems.append(f"{p}: not listed in documents/README.md")
         elif p.startswith("runbooks/") and p.endswith(".md") and p.count("/") == 1 and p != "runbooks/README.md":
-            if not _mentions(runbooks_index, p[len("runbooks/"):]):
+            if p[len("runbooks/"):] not in runbooks:
                 problems.append(f"{p}: not listed in runbooks/README.md")
     return problems
 

@@ -29,7 +29,7 @@ def _git_available() -> bool:
 needs_git = pytest.mark.skipif(not _git_available(), reason="not a Git checkout or git unavailable")
 
 BASELINE = {"a.py", "b.py"}
-INDEX_DOCS = "see architecture/x.md and reports/2026-01-02-slug.md"
+INDEX_DOCS = "[x](architecture/x.md) and [report](reports/2026-01-02-slug.md)"
 
 
 # --------------------------------------------------------------- real repo
@@ -131,7 +131,15 @@ def test_t6_index_must_list_documents_and_runbooks():
     assert missing == ["documents/guides/new.md: not listed in documents/README.md"]
     assert ra.check_indexed(["runbooks/b.md"], INDEX_DOCS, "[a](a.md)")
     # a path that only appears as the tail of a different path does not count
-    assert ra.check_indexed(["documents/archive/x.md"], "see architecture/x.md", "")
+    assert ra.check_indexed(["documents/archive/x.md"], "[x](architecture/x.md)", "")
+
+
+def test_t6_handoff_and_plain_text_cannot_replace_index_links():
+    path = "documents/guides/destiny-page-upgrade.md"
+    link = "[guide](guides/destiny-page-upgrade.md)"
+    index = f"## Handoff\n{link}\n## Guides\n`guides/destiny-page-upgrade.md`\n"
+    assert ra.check_indexed([path], index, "")
+    assert not ra.check_indexed([path], index + link, "")
 
 
 def test_t7_link_extraction_ignores_code_urls_and_anchors():

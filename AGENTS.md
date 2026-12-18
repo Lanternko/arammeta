@@ -1,4 +1,4 @@
-<!-- lines: 119 -->
+<!-- lines: 120 -->
 # aram-winrate-nn — Mayhem 資料、勝率推估、推薦與公開產品，Python / PyTorch
 
 ## Why
@@ -38,7 +38,7 @@ Mayhem 是產品與研究預設。ARAM（450）是歷史路徑；2450／4310 目
 - **Stable semantics** — 英雄集合按 `championId` 升序；4310 Jade ID 先正規化；稀疏 participant stat 缺鍵視 schema 定義處理，不用分表或任意補值改變意義。
 - **Freshness and completeness** — LCU 只留最近約 20 場，漏收無法完整回補；新 patch 的低樣本、seed-family selection bias 與 late-arriving tail 都要在解讀中揭露。
 - **Privacy** — PUUID、Riot ID、summoner name 與 private frontier 永不進 public payload；網站只發布去識別化聚合統計。例外（2026-12-04 使用者核可）：單人查詢服務（`/wrapped`）可依使用者輸入的完整 Riot ID 回傳該玩家本人的資料，但不得提供玩家名單、名稱自動完成或批次輸出，且必須有每 IP 查詢次數上限。
-- **Statistical reliability** — 小樣本不可直接按 raw win rate 排名。公開數字使用 sample floor、Bayesian/empirical-Bayes shrinkage、confidence-aware ordering；版本要標，樣本數不放在公開主畫面（使用者判例 A2，2026-11-24），只用在排序與研究報告。
+- **Statistical reliability** — 小樣本不可直接按 raw win rate 排名。公開數字使用 sample floor、Bayesian/empirical-Bayes shrinkage、confidence-aware ordering；版本要標，樣本數不放在公開主畫面（[判例 A2](PRODUCT.md#a2)，2026-11-24），只用在排序與研究報告。
 
 細部 dataset contract、實驗 manifest 與驗收流程見 `documents/guides/experiments-and-data.md`。
 
@@ -104,6 +104,7 @@ Mayhem 是產品與研究預設。ARAM（450）是歷史路徑；2450／4310 目
 - Never use `git add .`／`git add -A` or force-push；只 stage 已 review 的明確 path，已發布 history 以 merge 保留，因為工作樹常含 unrelated WIP。
 
 ## Scoped Rules
+- 接續工作先查 [現況交接](documents/README.md#handoff)，查產品例外或舊判例先看 [決策索引](PRODUCT.md#decisions)，避免拿歷史報告當現行規則。
 - `documents/guides/experiments-and-data.md` — dataset contract、變因控制、統計與 promotion checklist。
 - `MODEL.md` — 現行研究問題、資料 contract、baseline ladder、模型不變量與 promotion gate。
 - `DESIGN.md` — 品牌字標、product hierarchy、頁數、顯示模式、CSS token、美學、responsive、a11y、performance 與 visual QA。

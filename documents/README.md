@@ -6,12 +6,31 @@ Current owners：產品決策在 [`../PRODUCT.md`](../PRODUCT.md)，網站設計
 
 新增、搬移或歸檔文件時，在同一個 commit 更新本索引；`tests/test_repo_layout.py` 會檢查每個文件都有列在這裡。
 
+## Handoff
+
+接續工作先看本節。每個進行中項目保留日期、已確認的版本或證據、阻塞、下一步與待驗項。只更新自己負責的列，完成後移除或轉入報告。這裡不追蹤每次資料刷新，也不取代即時狀態。
+
+| 範圍與確認日期 | 已確認 | 阻塞與下一步 |
+|---|---|---|
+| 命定武器，2026-12-18 | [12 月 14 日指南](guides/destiny-page-upgrade.md)含當時的 SEO 觀察和提案。現況以 [renderer](../src/aram_nn/site/destiny_page.py) 和 [測試](../tests/test_destiny_page.py) 為準。 | 指南不代表已發布或已授權投放廣告。接續時先比對提案與現行頁面，再依 [A2](../PRODUCT.md#a2) 驗收。 |
+| 正式環境，2026-12-18 | 檢查基準為 02b28a91a9。主 checkout、發布 worktree、Meta Pick 和年度回顧的程式來源可能不同。 | 未驗證執行中版本。接手故障時先查 [操作手冊](../OPERATIONS.md) 的程序、快照與 log，再決定是否需要變更。 |
+| 推薦研究，2026-12-18 | [SYNERGY-01](../MODEL.md#推薦排序的負結果) 保留現有 ML 排序。 | 舊跨版輸出尚未核實。只有符合重開條件才用新時間窗評估。 |
+
+交接前查 `git status --short --branch`、`git worktree list --porcelain` 和目標分支最近變更。不要把其他工作樹當成自己的進度。文件新增或搬移後，在交付前執行 `python -m pytest -q tests/test_repo_layout.py -k 't6 or t7'`，確認索引與相對連結測試有執行且通過。
+
+## 常用查詢
+
+- 英雄搜尋提示與分享按鈕見 [設計規範](../DESIGN.md)，樣本數與追蹤例外見 [產品判例](../PRODUCT.md#decisions)。
+- 固定 OG 圖卡由 [renderer](../scripts/tierlist_render.py) 呼叫 [apply_static_og_cards](../src/aram_nn/site/static_og.py)。檢查[卡片測試](../tests/test_static_og.py)和 [DEFAULT_DOC_PATHS](../src/aram_nn/site/static_publish.py)，是否發布依[操作手冊](../runbooks/site-deploy.md)。
+- 年度回顧漏計流量先查 [build_wrapped_page](../scripts/build_wrapped_page.py) 的 beacon 注入和[覆蓋測試](../tests/test_site_analytics_coverage.py)。查詢失敗另查 API 執行版本。
+
 ## Architecture
 
 - [`architecture/backend-frontend.md`](architecture/backend-frontend.md) — 公開站、private collector、optional backend 與 privacy boundary。
 
 ## Guides
 
+- [`guides/destiny-page-upgrade.md`](guides/destiny-page-upgrade.md) — 命定武器資料、SEO 與 UI 的歷史交接提案，現況見上方 Handoff。
 - [`guides/experiments-and-data.md`](guides/experiments-and-data.md) — 實驗 manifest、變因控制、evaluation 與 promotion gate 的執行模板。
 
 ## Reports
