@@ -2755,6 +2755,7 @@ def write_spa_path_shells(
     patch_prefix: str | None = None,
     champion_records=(),
     write_analysis_json: bool = False,
+    champion_heads: dict[Path, str] | None = None,
     generate_og_cards: bool = False,
     og_base_url: str = "",
     og_cards_dir: Path | None = None,
@@ -2965,13 +2966,19 @@ def write_spa_path_shells(
         except Exception:
             champion_og_urls, og_written = {}, []
     written: list[Path] = []
+    # Champion pages discard the SPA body. Localize only the head when it
+    # contains the snapshot, retaining the full path for legacy templates.
+    champion_source = full_shell
+    head, end, _ = full_shell.partition("</head>")
+    if end and "window.__ARAM_BUILD__=" in head:
+        champion_source = head + end
     for dest, cpath, title, desc, html_lang in route_specs:
         dest.parent.mkdir(parents=True, exist_ok=True)
         slug = cpath.rstrip("/").split("/")[-1]
         is_champion = "/champions/" in cpath and slug in routes_by_slug
         if cpath in SPA_FULL_SHELL_PATHS or is_champion:
             body = _localize_full_shell_html(
-                full_shell,
+                champion_source if is_champion else full_shell,
                 site_url=site_url,
                 canonical_path=cpath,
                 html_lang=html_lang,
@@ -2998,7 +3005,15 @@ def write_spa_path_shells(
                 description=desc,
                 html_lang=html_lang,
             )
-        dest.write_text(body, encoding="utf-8")
+        if is_champion and champion_heads is not None:
+            champion_heads[dest] = body.partition("</head>")[0] + "</head>"
+        # Preserve mtimes and Git's stat cache on repeated shell builds.
+        if is_champion:
+            raw = body.replace("\n", _os.linesep).encode("utf-8")
+            if not dest.is_file() or dest.stat().st_size != len(raw) or dest.read_bytes() != raw:
+                dest.write_bytes(raw)
+        else:
+            dest.write_text(body, encoding="utf-8")
         written.append(dest)
     if champion_routes:
         written.extend([shell_path, loader_path, embed_path])
@@ -4911,7 +4926,13 @@ def _run_shell_only(
     validate_draft_public_payload(payload)
     patch_prefix = payload.get("patch_prefix") or patch_prefix
     if not build_date:
-        build_date = _dt.date.today().isoformat()
+        # Data builds prefix detailVersion with YYYYMMDD. A CSS reship
+        # must not change the freshness signal on every champion page.
+        stamp = str(payload.get("detailVersion") or "").partition("-")[0]
+        try:
+            build_date = _dt.datetime.strptime(stamp, "%Y%m%d").date().isoformat()
+        except ValueError:
+            build_date = _dt.date.today().isoformat()
     # Keep the published snapshot's existing cache key on a shell-only build.
     # A frontend deploy must not make the browser fetch the data lane again.
     payload_version = str(payload.get("detailVersion") or payload_content_version(payload))
@@ -5040,8 +5061,10 @@ def _run_shell_only(
         f"[shell-only] wrote hidden player-history shell {hidden_path} "
         f"({hidden_path.stat().st_size:,} bytes)"
     )
+    champion_heads: dict[Path, str] = {}
     mirrors = write_spa_path_shells(
         out_path,
+        champion_heads=champion_heads,
         site_url=site_url,
         og_image=og_image,
         total_games=total_games,
@@ -5060,6 +5083,7 @@ def _run_shell_only(
     discovery = write_search_discovery(
         out_path.parent,
         [out_path, *mirrors, *info_pages, out_path.parent / "wrapped" / "index.html"],
+        generated_heads=champion_heads,
         site_url=site_url,
     )
     if discovery:

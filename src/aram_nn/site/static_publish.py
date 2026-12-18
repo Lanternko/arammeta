@@ -453,7 +453,11 @@ def runner_in(cwd: Path) -> CommandRunner:
     """Return a no-window command runner rooted in an isolated worktree."""
 
     def run(command: Sequence[str]) -> CommandResult:
+        started = time.perf_counter()
         completed = run_command(command, cwd=cwd)
+        if len(command) >= 2 and command[0] == "git":
+            print(f"[static-site] git {command[1]} elapsed={time.perf_counter() - started:.3f}s "
+                  f"exit={completed.returncode}", file=sys.stderr, flush=True)
         return CommandResult(completed.returncode, completed.stdout, completed.stderr)
 
     return run

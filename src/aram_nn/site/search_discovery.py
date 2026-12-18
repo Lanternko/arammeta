@@ -64,6 +64,7 @@ class _PageHead(HTMLParser):
 
 def write_search_discovery(
     out_dir: Path, pages: list[Path], *, site_url: str,
+    generated_heads: dict[Path, str] | None = None,
 ) -> list[Path]:
     """Emit a sitemap and robots.txt for indexable self-canonical HTML only.
 
@@ -85,15 +86,17 @@ def write_search_discovery(
     root = Path(out_dir).resolve()
     entries: dict[str, _PageHead] = {}
     for page in pages:
+        text = generated_heads.get(page) if generated_heads else None
         page = Path(page).resolve()
         relative = page.relative_to(root).as_posix()
         if page.suffix != ".html" or not page.is_file():
             continue
         route = relative.removesuffix("index.html") if page.name == "index.html" else relative
         expected = urljoin(base, route)
-        text = page.read_text(encoding="utf-8")
+        if text is None:
+            text = page.read_text(encoding="utf-8")
         head = _PageHead()
-        head.feed(text)
+        head.feed(text.partition("</head>")[0])
         if not head.excluded and urljoin(expected, head.canonical) == expected and head.canonical:
             head.lastmod = _page_build_date(text)
             entries[expected] = head

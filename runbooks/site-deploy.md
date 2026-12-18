@@ -29,6 +29,19 @@ Generic「deploy these changes」先看 diff：只有 template／shell UI 就用
 
 Repository-only integration 不是第四條 site lane。若 diff 只有 `AGENTS.md`、runbooks、skill adapters、tests 或內部 publish tooling，而且不改變 live shell、public payload 或 generated artifact contract，就依 `runbooks/git-workflow.md` 完成 tests→commit→push；不要為了把 source 上線而假跑 shell build 或 full data build。回報必須明示 live UI 與資料均未重建。
 
+## 發布前先看哪些檔案
+
+| 要查的問題 | 入口 |
+|---|---|
+| 版面、互動及三語頁面 | `scripts/templates/`、`scripts/tierlist_render.py` 的 `_run_shell_only` 與兩條流程共用的 `write_spa_path_shells` |
+| 資料抽取、重算及生成 | `scripts/build_tier_list.py`、`scripts/tierlist_engine.py`、`src/aram_nn/site/patch_extract.py` |
+| 哪些產物可上傳、Git 花多久 | `src/aram_nn/site/static_publish.py`，隔離工作樹的 Git 各步秒數記在 stderr，watch 模式見 `data/site/static_publish.err.log` |
+| 搜尋索引、英雄分享圖 | `src/aram_nn/site/search_discovery.py`、`champion_og.py` 與 `og_upload.py`，英雄 JPEG 走獨立 Cloudflare Pages，Direct Upload 先查缺少的內容雜湊 |
+
+Shell 從最新公開快照取 patch 和日期（`detailVersion` 的 YYYYMMDD 前綴），不需要私人 DB。不要用今天的日期覆蓋快照。相同英雄頁不重寫，仍列入 sitemap。改共用 JS 或 CSS 時三語頁首的版本引用可能一起改變，請保留這些相依變更。
+
+用 `git diff --stat -- docs` 和 `git status --short -- docs/api` 核對實際差異。Git 只推遠端缺少的物件，allowlist 不是每次傳輸的檔案清單。要量 Shell 的推送時間，在原本獲准的 push 前後用 Stopwatch 計時，不要額外推空提交。分開記錄 build、git push 和 Pages 生效時間。背景資料建置遇到遠端前進會作廢，密集改版時應盡量合併同一批已驗證的修改。
+
 ## Lane 1 — routine data publish
 
 使用者明確要求立即更新 live data 時，直接執行：

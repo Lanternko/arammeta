@@ -30,12 +30,14 @@ class ShellPayloadPreservationTests(unittest.TestCase):
             self.assertEqual(shard.read_bytes(), shard_before)
         self.assertEqual(json.dumps(payload), before)
 
+    @patch("aram_nn.site.static_og.apply_static_og_cards", new=lambda *a, **kw: [])
     def test_shell_build_does_not_read_model_or_rewrite_payload(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             api = out / "api"
             (api / "champions").mkdir(parents=True)
             snapshot = json.loads((ROOT / "docs/api/tier-list.json").read_text(encoding="utf-8"))
+            snapshot["detailVersion"] = "20260912-012345abcdef"
             (api / "tier-list.json").write_text(json.dumps(snapshot, indent=2), encoding="utf-8")
             (api / "champions/1.json").write_bytes(b'{"sentinel":true}\n')
             before = {p.relative_to(api): p.read_bytes() for p in api.rglob("*") if p.is_file()}
@@ -48,7 +50,7 @@ class ShellPayloadPreservationTests(unittest.TestCase):
                     out_path=out / "index.html", db=out / "missing.db",
                     queue_id=2400, patch_prefix="wrong-local-patch", payload_out=None,
                     payload_url="api/tier-list.json", site_url="https://arammeta.com/",
-                    og_image="", build_date="2026-09-12", cloudflare_analytics_token="",
+                    og_image="", build_date="", cloudflare_analytics_token="",
                     ga_measurement_id="", min_pair_games=5, min_synergy_games=5,
                 )
             self.assertEqual(before, {p.relative_to(api): p.read_bytes() for p in api.rglob("*") if p.is_file()})
@@ -64,6 +66,7 @@ class ShellPayloadPreservationTests(unittest.TestCase):
             self.assertNotIn("https://arammeta.com/p/player-history/", locations)
             self.assertTrue((out / "robots.txt").exists())
             index_html = (out / "index.html").read_text(encoding="utf-8")
+            self.assertIn('"buildDate":"2026-09-12"', index_html)
             site_js = (out / "assets/site.js").read_text(encoding="utf-8")
             payload_ref = f"api/tier-list.json?v={snapshot['detailVersion']}"
             # The preload and the app's fetch must name the same URL, and the
