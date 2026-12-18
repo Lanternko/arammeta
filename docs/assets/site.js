@@ -2381,11 +2381,13 @@ const feedbackFab = document.querySelector('.feedback-fab');
         </span>`;
     }
 
+    // Match destiny_page._lift_class at the displayed 0.1 percentage point.
     function liftToneClass(lift) {
-        const v = Number(lift || 0);
-        if (v > 0.005) return 'is-good';
-        if (v < -0.005) return 'is-bad';
-        return 'is-even';
+        const pp = Number((Number(lift || 0) * 100).toFixed(1));
+        if (!pp) return 'is-flat';
+        if (pp < 0) return 'is-neg';
+        if (pp < 3) return 'is-small';
+        return pp < 7 ? 'is-pos' : 'is-high';
     }
 
     // Present the existing plain-text game data without accepting source HTML or
@@ -2498,8 +2500,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const hasWinRate = opts.wr != null && opts.wr !== '';
         const hasLift = opts.lift != null && opts.lift !== '' && opts.liftLabel;
         if (hasWinRate) {
-            const strength = Math.min(100, Math.abs(Number(opts.lift) || 0) / 0.05 * 100);
-            const delta = hasLift ? `<span class="item-tip-delta ${liftToneClass(opts.lift)}" style="--tip-lift-strength:${strength.toFixed(1)}%">(${escHtml(String(opts.liftLabel))})</span>` : '';
+            const delta = hasLift ? `<span class="item-tip-delta ${liftToneClass(opts.lift)}">(${escHtml(String(opts.liftLabel))})</span>` : '';
             rows.push(`<div class="item-tip-row"><span>${escHtml(copy.itemTipWr || 'WR')}</span><b>${escHtml(String(opts.wr))}${delta}</b></div>`);
         }
         if (opts.pick != null && opts.pick !== '') {
@@ -3165,7 +3166,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 + `<path d="${hatch.join('')}"/>`
                 + `<text x="${xs(i)}" y="${BASE + 20}" text-anchor="middle">${escHtml(naWord)}</text></g>`;
         };
-        const toneOf = dev => (dev >= 0.03 ? 5 : dev >= 0.01 ? 4 : dev > -0.01 ? 3 : dev > -0.03 ? 2 : 1);
+        const toneOf = dev => wrToneTier({ lift: dev });
         const marks = pts.map((p, i) => {
             const label = pickLang(`第${i + 1}選`, `Pick ${i + 1}`);
             if (!p && notOffered[i]) return naColumn(i);
@@ -3550,27 +3551,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const tier = (typeof colorTierFn === 'function' ? colorTierFn : pickColorTier)(pick);
         return `pick-${tier}`;
     }
-    /**
-     * 5-step win-rate tone for .awr:
-     *   5 正綠 → 4 淺綠 → 3 無色 → 2 淺紅 → 1 深紅
-     * Prefer champion-relative lift when present; else WR vs 50%.
-     */
+    // Prefer relative lift; otherwise compare the absolute rate with 50%.
     function wrToneTier(entry) {
-        const liftRaw = entry && entry.lift;
-        if (liftRaw != null && Number.isFinite(Number(liftRaw))) {
-            const L = Number(liftRaw);
-            if (L >= 0.03) return 5;   // +3pp+
-            if (L >= 0.01) return 4;   // +1–3pp
-            if (L > -0.01) return 3;   // ≈ flat
-            if (L > -0.03) return 2;   // −1–3pp
-            return 1;                 // −3pp+
-        }
-        const d = Number(entry && entry.wr || 0) - 0.5;
-        if (d >= 0.05) return 5;
-        if (d >= 0.02) return 4;
-        if (d > -0.02) return 3;
-        if (d > -0.05) return 2;
-        return 1;
+        const lift = entry?.lift ?? ((entry?.wr ?? 0.5) - 0.5);
+        return { 'is-neg': 1, 'is-flat': 3, 'is-small': 4, 'is-pos': 5, 'is-high': 6 }[liftToneClass(lift)];
     }
     const RARITIES = [
         { key: 'kPrismatic', css: 'prismatic' },
@@ -4894,7 +4878,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function buildAugChampRow(r, mode) {
         const info = DATA.champs[r.cid] || {};
         const val = mode === 'lift'
-            ? `<span class="augch-val ${r.lift >= 0 ? 'up' : 'down'}">${signed(r.lift)}</span>`
+            ? `<span class="augch-val ${liftToneClass(r.lift)}">${signed(r.lift)}</span>`
             : `<span class="augch-val">${pct(r.pick)}</span>`;
         const sub = mode === 'lift'
             ? `WR ${pct(r.wr)} · n=${fmtInt(r.g)}`
@@ -10370,10 +10354,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return entity.name_zh || entity.name || entity.name_en || entity.alias || entity.id || '';
     }
 
-    function changeDeltaClass(value) {
-        return Number(value || 0) >= 0 ? 'up' : 'down';
-    }
-
     // ---- Slope ledger: every row in a tab shares ONE axis so bar length is a
     // real, comparable quantity (baseline -> current).  The reference tick is
     // 50% WR for win-rate tabs and 0 for lift tabs; the axis always includes it
@@ -10423,7 +10403,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     <span class="change-meta">${escHtml(meta)}</span>
                 </span>
                 ${changeTrack(row.baseline_wr, row.current_wr, axis)}
-                <span class="change-delta ${changeDeltaClass(row.delta)}">${signed(row.delta || 0)}</span>
+                <span class="change-delta ${liftToneClass(row.delta)}">${signed(row.delta || 0)}</span>
             </button>
         `;
     }
@@ -10441,7 +10421,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     <span class="change-meta">${escHtml(meta)}</span>
                 </span>
                 ${changeTrack(row.baseline_wr, row.current_wr, axis)}
-                <span class="change-delta ${changeDeltaClass(row.delta)}">${signed(row.delta || 0)}</span>
+                <span class="change-delta ${liftToneClass(row.delta)}">${signed(row.delta || 0)}</span>
             </div>
         `;
     }
@@ -10465,7 +10445,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     <span class="change-meta">${escHtml(meta)}</span>
                 </span>
                 ${changeTrack(row.baseline_lift, row.current_lift, axis)}
-                <span class="change-delta ${changeDeltaClass(row.delta)}">${signed(row.delta || 0)}</span>
+                <span class="change-delta ${liftToneClass(row.delta)}">${signed(row.delta || 0)}</span>
             </button>
         `;
     }
@@ -10489,7 +10469,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     <span class="change-meta">${escHtml(meta)}</span>
                 </span>
                 ${changeTrack(row.baseline_lift, row.current_lift, axis)}
-                <span class="change-delta ${changeDeltaClass(row.delta)}">${signed(row.delta || 0)}</span>
+                <span class="change-delta ${liftToneClass(row.delta)}">${signed(row.delta || 0)}</span>
             </button>
         `;
     }

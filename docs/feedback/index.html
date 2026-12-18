@@ -62,7 +62,6 @@
     .dw-slot-k { color: var(--text-muted); font-size: 12px; }
     .dw-slot-v { color: var(--text); font-weight: 600; }
     .dw-slot-d { margin-left: 4px; color: var(--wr-positive); font-size: 12px; font-weight: 500; }
-    .dw-slot-neg .dw-slot-d { color: var(--wr-negative); }
     .dw-common { margin-top: 28px; }
     .dw-common h2 { margin: 0 0 10px; color: var(--text-muted); font-size: 12px; font-weight: 500; }
     .dw-common ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -72,7 +71,8 @@
         color: var(--text); font: inherit; cursor: pointer;
     }
     .dw-ico { display: block; flex: none; overflow: hidden; border-radius: 6px; }
-    .dw-ico img { display: block; width: 110%; height: 110%; max-width: none; margin: -5%; }
+    /* Keep the full equipment artwork. Only the wrapper clips its corners. */
+    .dw-main .dw-ico img { display: block; width: 100%; height: 100%; object-view-box: none; }
     .dw-common-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
     .dw-common-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .dw-common-btn[aria-pressed="true"] { border-color: var(--accent); }
@@ -85,7 +85,7 @@
     .dw-legend, .dw-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; }
     .dw-list { align-items: start; margin: 0; padding: 0; list-style: none; }
     .dw-legend-cell, .dw-sum {
-        display: grid; grid-template-columns: 52px 44px 44px minmax(0, 1fr) 48px 14px;
+        display: grid; grid-template-columns: 48px 40px 54px minmax(0, 1fr) 48px 14px;
         align-items: center; column-gap: 12px;
     }
     .dw-legend-cell { padding: 0 6px 8px; border-bottom: 1px solid var(--border-strong); color: var(--text-muted); font-size: 12px; white-space: nowrap; }
@@ -99,10 +99,16 @@
     .dw-sum:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .dw-sum img { display: block; }
     /* Same framing as the main app: the HD crop zoomed 114% inside a clipped box. */
-    .dw-champ { display: block; width: 52px; height: 52px; overflow: hidden; border-radius: 10px; }
+    .dw-champ { display: block; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; }
     .dw-sum .dw-champ img { width: 114%; height: 114%; max-width: none; margin: -7%; object-fit: cover; }
-    .dw-best .dw-ico { border-radius: 8px; }
-    .dw-alt .dw-ico { border-radius: 8px; filter: saturate(.45); }
+    .dw-best .dw-ico, .dw-alt .dw-ico { border-radius: 8px; }
+    .dw-alt { display: flex; align-items: center; }
+    .dw-or { flex: 0 0 26px; margin-left: -12px; text-align: center; font-size: 16px; font-weight: 400; color: var(--text-muted); }
+    .dw-alt .dw-ico { filter: saturate(.65) brightness(.85); }
+    @media (max-width: 359px) {
+        .dw-legend-cell, .dw-sum { grid-template-columns: 44px 40px 58px minmax(0, 1fr) 32px 12px; column-gap: 8px; }
+        .dw-or { margin-left: -8px; }
+    }
     .dw-th-heat { text-align: center; }
     /* Collapsed row: the gain is the one number; pick rate is a 3-step meter. */
     .dw-gain { justify-self: end; color: var(--text); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -140,12 +146,11 @@
     .dw-bar { height: 6px; overflow: hidden; border-radius: 3px; background: var(--border); }
     .dw-bar i { display: block; height: 100%; border-radius: 3px; background: var(--text-dim); }
     .dw-it.is-rec .dw-bar i { background: var(--accent); }
-    .dw-lift.is-pos, .dw-gain.is-pos { color: var(--wr-positive); }
-    .dw-lift.is-neg, .dw-gain.is-neg { color: var(--wr-negative); }
     @media (max-width: 720px) { .dw-it { grid-template-columns: 28px minmax(0, 1fr) auto 72px; column-gap: 8px; } .dw-c-pick { grid-template-columns: minmax(0, 1fr) 34px; gap: 4px; } }
     /* Build order: numbered steps under each icon instead of arrows. */
-    .dw-build { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; }
-    .dw-build li { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .dw-build { display: flex; margin: 0; padding: 0; list-style: none; }
+    .dw-build li { display: flex; align-items: center; }
+    .dw-build li > [aria-hidden] { width: 26px; text-align: center; color: var(--text-muted); font-size: 15px; }
     .dw-empty { margin: 24px 0 0; color: var(--text-muted); }
     .dw-faq { max-width: 72ch; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--border); }
     .dw-faq h2 { margin: 0 0 12px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
@@ -241,11 +246,12 @@
         --wr-positive: oklch(0.78 0.055 155);
         --wr-negative: oklch(0.79 0.05 18);
         --wr-neutral: var(--text-muted);
-        --wr-5: oklch(0.723 0.192 149.6);
-        --wr-4: oklch(0.871 0.136 154.4);
+        --wr-6: #a2fa80;
+        --wr-5: #53dfcf;
+        --wr-4: #95caff;
         --wr-3: var(--text-muted);
         --wr-2: oklch(0.802 0.086 11.8);
-        --wr-1: oklch(0.676 0.213 19.8);
+        --wr-1: #ff998f;
         --pick-quiet: var(--text-muted);
         --radar-grid: rgba(255, 255, 255, 0.10);
         --radar-baseline: rgba(255, 255, 255, 0.32);
@@ -309,11 +315,12 @@
         --wr-positive: oklch(0.53 0.09 155);
         --wr-negative: oklch(0.56 0.09 18);
         --wr-neutral: var(--text-muted);
-        --wr-5: oklch(0.500 0.137 150.1);
-        --wr-4: oklch(0.490 0.092 155.3);
+        --wr-6: #176519;
+        --wr-5: #006c69;
+        --wr-4: #325e98;
         --wr-3: var(--text-muted);
         --wr-2: oklch(0.530 0.126 10.2);
-        --wr-1: oklch(0.530 0.199 21.6);
+        --wr-1: #a63430;
         --pick-quiet: var(--text-muted);
         --radar-grid: rgba(26, 30, 38, 0.14);
         --radar-baseline: rgba(26, 30, 38, 0.32);
@@ -845,7 +852,7 @@
     .change-meta {
         display: block;
         margin-top: 2px;
-        color: var(--text-dim);
+        color: var(--text-muted);
         font-size: 11px;
         line-height: 1.35;
         white-space: nowrap;
@@ -909,8 +916,6 @@
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.01em;
     }
-    .change-delta.up { color: var(--wr-positive); }
-    .change-delta.down { color: var(--wr-negative); }
     /* Axis legend under the ledger: the shared scale, labelled at both ends and
        at the reference tick, aligned with the track column of each row. */
     .change-axis {
@@ -7057,16 +7062,6 @@
         color: var(--text);
         text-align: right;
     }
-    .item-tip-row > b.is-good { color: var(--wr-positive); }
-    .item-tip-row > b.is-bad { color: var(--wr-negative); }
-    .item-tip-row > b.is-even { color: var(--text); }
-    .item-tip-delta.is-good {
-        color: color-mix(in oklch, var(--wr-5) var(--tip-lift-strength, 0%), var(--wr-positive));
-    }
-    .item-tip-delta.is-bad {
-        color: color-mix(in oklch, var(--wr-1) var(--tip-lift-strength, 0%), var(--wr-negative));
-    }
-    .item-tip-delta.is-even { color: var(--wr-neutral); }
     /* 第 1-4 選 pick-order curve (inline SVG from buildAugSlotStrip): x =
        round, y = deviation from the augment's own mean across rounds (the
        dashed baseline), hue = above/below, depth = size (--slot-k). Numbers
@@ -7301,8 +7296,6 @@
         text-align: right;
         font-variant-numeric: tabular-nums;
     }
-    .augch-val.up   { color: #48b868; }
-    .augch-val.down { color: #d64545; }
     .augch-empty { padding: 6px 0; color: var(--text-dim); font-size: 12px; }
     .augch-foot {
         margin-top: 10px;
@@ -11653,6 +11646,15 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
     .feedback-main { padding-top: 28px; }
     .feedback-main h1 { font-size: 24px; }
 }
+
+    /* Default win-rate differences in percentage points. Pair with liftToneClass. */
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-flat { color: var(--wr-3); font-weight: 500; }
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-small { color: var(--wr-4); }
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-pos { color: var(--wr-5); }
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-high,
+    .aug .awr.wr-6, .aug-tip-stats b.wr-6, .wr-6:not(.aug-pt), .aug-detail-stats .wr-6 dd { color: var(--wr-6); font-weight: 700; }
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-neg { color: var(--wr-1); }
+    .aug-slots.is-tile .aug-pt.wr-6 { --slot-ink: var(--wr-6); }
 </style><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;483cb89af9ee4d1da31ce69cee310b49&quot;}'></script></head><body class='feedback-page'><header class='site-header' data-nosnippet><div class='site-header-inner'><a class='brand' data-nav-tab='home' aria-label='arammeta' href='/'><span class='brand-title' id='site-title' aria-label='arammeta'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a><nav class='nav-tabs' aria-label='主要分頁'><a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/' data-i18n-zh='年度回顧' data-i18n-zh-cn='年度回顾' data-i18n-en='Year in Review'>年度回顧</a><a class='nav-tab' id='tab-champions' data-nav-tab='champions' data-i18n-zh='英雄' data-i18n-en='Champions' href='/champions/'>英雄</a><a class='nav-tab' id='tab-augments' data-nav-tab='augments' data-i18n-zh='增幅' data-i18n-zh-cn='海克斯' data-i18n-en='Augments' href='/augments/'>增幅</a><a class='nav-tab' id='nav-destiny' href='/augments/weapon-of-destiny/' data-href-zh='/augments/weapon-of-destiny/' data-href-zh-cn='/zh-cn/augments/weapon-of-destiny/' data-href-en='/en/augments/weapon-of-destiny/' data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' data-i18n-en='Weapon of Destiny'>命定武器</a><a class='nav-tab' id='tab-changes' data-nav-tab='changes' data-i18n-zh='版本變動' data-i18n-en='Patch Changes' href='/changes/'>版本變動</a></nav><div class='header-actions'><button class='icon-btn theme-toggle' id='theme-toggle' data-theme-toggle type='button' title='切換淺色' aria-label='切換主題'><svg class='icon-sun' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'></path></svg><svg class='icon-moon' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5Z'></path></svg></button><details class='lang-menu' id='lang-menu'><summary class='icon-btn lang-toggle' id='lang-toggle' title='Language' aria-label='Language / 語言: 繁體中文'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'></circle><path d='M2 12h20'></path><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'></path></svg><span id='lang-toggle-label' lang='en'>Language</span></summary><div class='lang-menu-list' role='menu'><button type='button' role='menuitem' data-lang='zh' class='is-active' aria-current='true'>繁體中文</button><button type='button' role='menuitem' data-lang='zh-CN'>简体中文</button><button type='button' role='menuitem' data-lang='en'>English</button></div></details></div></div></header><main class='site-main feedback-main'><h1>意見回饋</h1>
 <form class="feedback-form" data-feedback-form data-endpoint="https://api.arammeta.com/api/feedback" data-locale="zh-Hant">
 <label class="feedback-field"><span class="feedback-label">內容</span>
