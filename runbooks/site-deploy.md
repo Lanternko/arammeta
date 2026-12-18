@@ -29,6 +29,19 @@ Generic「deploy these changes」先看 diff：只有 template／shell UI 就用
 
 Repository-only integration 不是第四條 site lane。若 diff 只有 `AGENTS.md`、runbooks、skill adapters、tests 或內部 publish tooling，而且不改變 live shell、public payload 或 generated artifact contract，就依 `runbooks/git-workflow.md` 完成 tests→commit→push；不要為了把 source 上線而假跑 shell build 或 full data build。回報必須明示 live UI 與資料均未重建。
 
+## 發布前先看哪些檔案
+
+| 要查的問題 | 入口 |
+|---|---|
+| 版面、互動及三語頁面 | `scripts/templates/`、`scripts/tierlist_render.py` 的 `_run_shell_only` 與兩條流程共用的 `write_spa_path_shells` |
+| 資料抽取、重算及生成 | `scripts/build_tier_list.py`、`scripts/tierlist_engine.py`、`src/aram_nn/site/patch_extract.py` |
+| 哪些產物可上傳、Git 花多久 | `src/aram_nn/site/static_publish.py`，隔離工作樹的 Git 各步秒數記在 stderr，watch 模式見 `data/site/static_publish.err.log` |
+| 搜尋索引、英雄分享圖 | `src/aram_nn/site/search_discovery.py`、`champion_og.py` 與 `og_upload.py`，英雄 JPEG 走獨立 Cloudflare Pages，Direct Upload 先查缺少的內容雜湊 |
+
+Shell 從最新公開快照取 patch 和日期（`detailVersion` 的 YYYYMMDD 前綴），不需要私人 DB。不要用今天的日期覆蓋快照。相同英雄頁不重寫，仍列入 sitemap。改共用 JS 或 CSS 時三語頁首的版本引用可能一起改變，請保留這些相依變更。
+
+用 `git diff --stat -- docs` 和 `git status --short -- docs/api` 核對實際差異。Git 只推遠端缺少的物件，allowlist 不是每次傳輸的檔案清單。要量 Shell 的推送時間，在原本獲准的 push 前後用 Stopwatch 計時，不要額外推空提交。分開記錄 build、git push 和 Pages 生效時間。背景資料建置遇到遠端前進會作廢，密集改版時應盡量合併同一批已驗證的修改。
+
 ## Lane 1 — routine data publish
 
 使用者明確要求立即更新 live data 時，直接執行：
@@ -42,6 +55,8 @@ python scripts/publish_static_site.py --once --force --patch-prefix auto
 這條 lane 不會帶入 development worktree 的 source WIP，也不會重啟任何 runtime。自動 watch 才使用 10% growth／12 小時門檻；使用者已明確要求 deploy 時，不先跑 `--check-only` 再回來詢問。
 
 ## Lane 2 — frontend shell publish
+
+若最新 `origin/main` 的來源與生成檔相符，且工作樹只有尚未提交的 `scripts/templates/site.css` 或 `site.js` 修改，先執行 `python scripts/build_site_assets.py`。它比對 HEAD 的模板及現有 bundle，沿用已發布的道具分類和 API 設定，更新共享檔、內嵌 CSS 和 HTML 的相依版本。這個入口只適用正式站，不讀資料庫、不抓道具目錄、不重算英雄頁或 sitemap。失配時使用下方完整 shell 流程。兩種方式都要審核 diff、完成相同 QA，並將來源和所有相依產物一起提交。
 
 適用於 `scripts/templates/site.css`、`site.js`、copy／layout 或只影響 HTML shell 的 renderer change。Production-safe shell build 是：
 
@@ -84,6 +99,8 @@ Data publisher 的 Git contract 維持 isolated：fetch latest remote、detached
 - Backend API code 真的需要 service restart：不屬於 Pages deploy，先切到 `OPERATIONS.md` 的 service owner，且只在使用者 scope 涵蓋 backend 時執行。
 
 ## Verification by lane
+
+推送後在有 GitHub CLI 登入的本機執行 `python scripts/site_publish_timings.py`，以本機 origin/main 的推送紀錄對應最近 100 筆 Pages builds。僅將標準提交標題 `Shell publish:` 和 `Refresh split tier list ` 歸類。三欄依序是提交到推送完成（含等待）、Pages 建置本身、推送完成到 Pages 回報完成（含建置），後兩欄不可相加。這無法證明 CDN 已刷新，仍需檢查正式網址。資料發布 stderr 的 `git push elapsed` 才是實際 Git 指令耗時。
 
 Routine data：確認 live payload patch／timestamp／row count、主要 JSON 200、首頁／英雄／augment／draft／game 可用，commit 只有 atomic allowlist。
 

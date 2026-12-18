@@ -2755,6 +2755,7 @@ def write_spa_path_shells(
     patch_prefix: str | None = None,
     champion_records=(),
     write_analysis_json: bool = False,
+    champion_heads: dict[Path, str] | None = None,
     generate_og_cards: bool = False,
     og_base_url: str = "",
     og_cards_dir: Path | None = None,
@@ -2965,13 +2966,19 @@ def write_spa_path_shells(
         except Exception:
             champion_og_urls, og_written = {}, []
     written: list[Path] = []
+    # Champion pages discard the SPA body. Localize only the head when it
+    # contains the snapshot, retaining the full path for legacy templates.
+    champion_source = full_shell
+    head, end, _ = full_shell.partition("</head>")
+    if end and "window.__ARAM_BUILD__=" in head:
+        champion_source = head + end
     for dest, cpath, title, desc, html_lang in route_specs:
         dest.parent.mkdir(parents=True, exist_ok=True)
         slug = cpath.rstrip("/").split("/")[-1]
         is_champion = "/champions/" in cpath and slug in routes_by_slug
         if cpath in SPA_FULL_SHELL_PATHS or is_champion:
             body = _localize_full_shell_html(
-                full_shell,
+                champion_source if is_champion else full_shell,
                 site_url=site_url,
                 canonical_path=cpath,
                 html_lang=html_lang,
@@ -2998,7 +3005,15 @@ def write_spa_path_shells(
                 description=desc,
                 html_lang=html_lang,
             )
-        dest.write_text(body, encoding="utf-8")
+        if is_champion and champion_heads is not None:
+            champion_heads[dest] = body.partition("</head>")[0] + "</head>"
+        # Preserve mtimes and Git's stat cache on repeated shell builds.
+        if is_champion:
+            raw = body.replace("\n", _os.linesep).encode("utf-8")
+            if not dest.is_file() or dest.stat().st_size != len(raw) or dest.read_bytes() != raw:
+                dest.write_bytes(raw)
+        else:
+            dest.write_text(body, encoding="utf-8")
         written.append(dest)
     if champion_routes:
         written.extend([shell_path, loader_path, embed_path])
@@ -3335,6 +3350,54 @@ def _team_score_for_payload(team_score_bundle: dict[str, object] | None) -> dict
         team_score["pair_prior_games_trained"] = team_score["pair_prior_games"]
         team_score["pair_prior_games"] = 0.0
     return team_score
+
+
+def render_site_script(template: str, *, payload_expr: str, meta_pick_api_url: str, item_roles: dict) -> str:
+    """Render the same bundle for data, shell and asset-only builds."""
+    js = _retire_public_column_code(template)
+    js = "(async () => {\nconst __BUILD = window.__ARAM_BUILD__ || {};\n" + js.strip() + "\n})().catch(err => {\n" \
+        "    console.error(err);\n" \
+        "    document.body.insertAdjacentHTML('afterbegin', " \
+        "`<div style=\"margin:16px;padding:12px 14px;border:1px solid #7f1d1d;" \
+        "background:#2a1216;color:#ffd7dc;border-radius:8px\">" \
+        "資料載入失敗，請稍後再試。</div>`);\n" \
+        "});"
+    js = js.replace("__PAYLOAD__", payload_expr)
+    js = js.replace("__AUGMENT_TAXONOMY__", json.dumps(augment_taxonomy_payload(), ensure_ascii=False))
+    js = js.replace("__HEADER_TITLE_ZH__", "(__BUILD.headerTitleZh || 'arammeta')")
+    js = js.replace("__HEADER_TITLE_EN__", "(__BUILD.headerTitleEn || 'arammeta')")
+    js = js.replace("__SHORT_PATCH_ZH__", "(__BUILD.shortPatchZh || '')")
+    js = js.replace("__DATE_STR_ZH__", "(__BUILD.dateStrZh || '')")
+    js = js.replace("__BUILD_DATE__", "(__BUILD.buildDate || '')")
+    js = js.replace("__PATCH_LABEL__", "(__BUILD.patchLabel || '')")
+    js = js.replace("__TOTAL_GAMES__", "(__BUILD.totalGames || '')")
+    # Empty string disables remote Meta Pick submit/leaderboard on the client.
+    js = js.replace(
+        "__META_PICK_API_BASE__",
+        json.dumps((meta_pick_api_url or "").strip().rstrip("/"), ensure_ascii=False),
+    )
+    js = js.replace(
+        "__ROLE_LABELS__",
+        json.dumps(
+            {
+                "zh": {role: (ROLE_LABELS.get(role, {}).get("zh", role)) for role in ROLE_ORDER},
+                "en": {role: (ROLE_LABELS.get(role, {}).get("en", role)) for role in ROLE_ORDER},
+            },
+            ensure_ascii=False,
+        ),
+    )
+    # Compact id→role map for 出裝 → 單件裝備強度 filter chips.  Regenerated on
+    # every shell-only build from CDragon cache (no games.db); empty object if
+    # the catalogue is unavailable so the client simply hides the chip bar.
+    js = js.replace(
+        "__ITEM_ROLES__",
+        json.dumps(
+            item_roles,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ),
+    )
+    return js
 
 
 def render_html(
@@ -4753,8 +4816,6 @@ def render_html(
         parts.append("<div class='site-ad-footer-host' data-nosnippet></div>")
     parts.append("</main>")
 
-    js = _read_site_template("site.js")
-    js = _retire_public_column_code(js)
     # Values that change on every data publish travel in a tiny inline
     # `window.__ARAM_BUILD__` object in each HTML shell instead of being baked
     # into site.js.  That keeps the external script byte-identical across data
@@ -4784,47 +4845,9 @@ def render_html(
         if payload_url
         else payload_json
     )
-    js = "(async () => {\nconst __BUILD = window.__ARAM_BUILD__ || {};\n" + js.strip() + "\n})().catch(err => {\n" \
-        "    console.error(err);\n" \
-        "    document.body.insertAdjacentHTML('afterbegin', " \
-        "`<div style=\"margin:16px;padding:12px 14px;border:1px solid #7f1d1d;" \
-        "background:#2a1216;color:#ffd7dc;border-radius:8px\">" \
-        "資料載入失敗，請稍後再試。</div>`);\n" \
-        "});"
-    js = js.replace("__PAYLOAD__", payload_expr)
-    js = js.replace("__AUGMENT_TAXONOMY__", json.dumps(augment_taxonomy_payload(), ensure_ascii=False))
-    js = js.replace("__HEADER_TITLE_ZH__", "(__BUILD.headerTitleZh || 'arammeta')")
-    js = js.replace("__HEADER_TITLE_EN__", "(__BUILD.headerTitleEn || 'arammeta')")
-    js = js.replace("__SHORT_PATCH_ZH__", "(__BUILD.shortPatchZh || '')")
-    js = js.replace("__DATE_STR_ZH__", "(__BUILD.dateStrZh || '')")
-    js = js.replace("__BUILD_DATE__", "(__BUILD.buildDate || '')")
-    js = js.replace("__PATCH_LABEL__", "(__BUILD.patchLabel || '')")
-    js = js.replace("__TOTAL_GAMES__", "(__BUILD.totalGames || '')")
-    # Empty string disables remote Meta Pick submit/leaderboard on the client.
-    js = js.replace(
-        "__META_PICK_API_BASE__",
-        json.dumps((meta_pick_api_url or "").strip().rstrip("/"), ensure_ascii=False),
-    )
-    js = js.replace(
-        "__ROLE_LABELS__",
-        json.dumps(
-            {
-                "zh": {role: (ROLE_LABELS.get(role, {}).get("zh", role)) for role in ROLE_ORDER},
-                "en": {role: (ROLE_LABELS.get(role, {}).get("en", role)) for role in ROLE_ORDER},
-            },
-            ensure_ascii=False,
-        ),
-    )
-    # Compact id→role map for 出裝 → 單件裝備強度 filter chips.  Regenerated on
-    # every shell-only build from CDragon cache (no games.db); empty object if
-    # the catalogue is unavailable so the client simply hides the chip bar.
-    js = js.replace(
-        "__ITEM_ROLES__",
-        json.dumps(
-            build_item_role_filter_map(ddragon_version=ddragon_version or None),
-            ensure_ascii=False,
-            separators=(",", ":"),
-        ),
+    js = render_site_script(
+        _read_site_template("site.js"), payload_expr=payload_expr, meta_pick_api_url=meta_pick_api_url,
+        item_roles=build_item_role_filter_map(ddragon_version=ddragon_version or None),
     )
     # Split builds emit the app script as an external asset so the full-SPA
     # shell copies (/, /en, /zh-CN, tab paths, /augments/pools) share ONE
@@ -4911,7 +4934,13 @@ def _run_shell_only(
     validate_draft_public_payload(payload)
     patch_prefix = payload.get("patch_prefix") or patch_prefix
     if not build_date:
-        build_date = _dt.date.today().isoformat()
+        # Data builds prefix detailVersion with YYYYMMDD. A CSS reship
+        # must not change the freshness signal on every champion page.
+        stamp = str(payload.get("detailVersion") or "").partition("-")[0]
+        try:
+            build_date = _dt.datetime.strptime(stamp, "%Y%m%d").date().isoformat()
+        except ValueError:
+            build_date = _dt.date.today().isoformat()
     # Keep the published snapshot's existing cache key on a shell-only build.
     # A frontend deploy must not make the browser fetch the data lane again.
     payload_version = str(payload.get("detailVersion") or payload_content_version(payload))
@@ -5040,8 +5069,10 @@ def _run_shell_only(
         f"[shell-only] wrote hidden player-history shell {hidden_path} "
         f"({hidden_path.stat().st_size:,} bytes)"
     )
+    champion_heads: dict[Path, str] = {}
     mirrors = write_spa_path_shells(
         out_path,
+        champion_heads=champion_heads,
         site_url=site_url,
         og_image=og_image,
         total_games=total_games,
@@ -5060,6 +5091,7 @@ def _run_shell_only(
     discovery = write_search_discovery(
         out_path.parent,
         [out_path, *mirrors, *info_pages, out_path.parent / "wrapped" / "index.html"],
+        generated_heads=champion_heads,
         site_url=site_url,
     )
     if discovery:

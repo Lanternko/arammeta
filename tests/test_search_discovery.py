@@ -108,3 +108,18 @@ def test_sitemap_skips_malformed_or_missing_build_date(tmp_path):
         tmp_path, [malformed, broken_json, no_date], site_url="https://arammeta.com/",
     )
     assert "lastmod" not in outputs[0].read_text(encoding="utf-8")
+
+
+def test_generated_head_matches_disk_without_reopening_page(tmp_path, monkeypatch):
+    path = page(tmp_path, "champions/ahri")
+    url = "https://arammeta.com/"
+    write_search_discovery(tmp_path, [path], site_url=url)
+    expected = (tmp_path / "sitemap.xml").read_bytes()
+    head = path.read_text(encoding="utf-8").partition("</head>")[0] + "</head>"
+
+    def unexpected_read(*args, **kwargs):
+        raise AssertionError("reopened an already generated champion page")
+
+    monkeypatch.setattr(Path, "read_text", unexpected_read)
+    write_search_discovery(tmp_path, [path], site_url=url, generated_heads={path: head})
+    assert (tmp_path / "sitemap.xml").read_bytes() == expected

@@ -278,7 +278,9 @@ def main(
     if site_url.strip().rstrip("/") == PRODUCTION_SITE_URL:
         click.echo(f"[tierlist] production Meta Pick API: {meta_pick_api_url}")
 
-    if patch_prefix == "auto":
+    if shell_only and patch_prefix == "auto":
+        patch_prefix = None  # The published payload owns the patch, even without a DB.
+    elif patch_prefix == "auto":
         from aram_nn.site.db import SITE_PATCH_MIN_GAMES, latest_patch_prefix as _latest
         # Same maturity floor the publisher uses (SITE_PATCH_MIN_GAMES): a patch that
         # is too thin to fill the synergy / item sections must not win "auto" here
@@ -860,8 +862,10 @@ def main(
         f"[tierlist] wrote hidden player-history shell {player_history_path} "
         f"({player_history_path.stat().st_size:,} bytes)"
     )
+    champion_heads: dict[Path, str] = {}
     mirrors = write_spa_path_shells(
         out_path,
+        champion_heads=champion_heads,
         site_url=site_url,
         og_image=og_image,
         total_games=total_games,
@@ -888,6 +892,7 @@ def main(
     discovery = write_search_discovery(
         out_path.parent,
         [out_path, *mirrors, *info_pages, out_path.parent / "wrapped" / "index.html"],
+        generated_heads=champion_heads,
         site_url=site_url,
     )
     for artifact in discovery:

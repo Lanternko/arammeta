@@ -6,6 +6,7 @@ import sys
 from html.parser import HTMLParser
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -331,7 +332,16 @@ class SpaPathShellTests(unittest.TestCase):
                 index, site_url="https://arammeta.com/", champion_routes=routes,
                 champion_records=[{"champion_id": 222, "bayes_wr": .53, "games": 2000, "prev_mix": .2}],
             )
-            zh = (root / "champions" / "jinx" / "index.html").read_text(encoding="utf-8")
+            page = root / "champions" / "jinx" / "index.html"
+            import os
+            os.utime(page, (1000000000, 1000000000))
+            previous = page.stat().st_mtime_ns
+            write_spa_path_shells(
+                index, site_url="https://arammeta.com/", champion_routes=routes,
+                champion_records=[{"champion_id": 222, "bayes_wr": .53, "games": 2000, "prev_mix": .2}],
+            )
+            self.assertEqual(page.stat().st_mtime_ns, previous)
+            zh = page.read_text(encoding="utf-8")
             en = (root / "en" / "champions" / "jinx" / "index.html").read_text(encoding="utf-8")
             cn = (root / "zh-cn" / "champions" / "jinx" / "index.html").read_text(encoding="utf-8")
             # Indexable snapshot text; no redirect and no repeated full app body.
@@ -421,6 +431,7 @@ class SpaPathShellTests(unittest.TestCase):
         self.assertIn("pathForRoute('home') + (location.search || '')", source)
         self.assertIn("segs[1] === 'pools'", source)
 
+    @patch("aram_nn.site.static_og.apply_static_og_cards", new=lambda *a, **kw: [])
     def test_write_site_info_pages_creates_policy_pages_and_ads_txt(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
