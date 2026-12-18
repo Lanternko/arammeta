@@ -421,20 +421,24 @@ def merge_upstream(runner: CommandRunner, branch: str) -> str | None:
     return f"merged {behind} upstream commit(s) from origin/{branch}"
 
 
+def check_publish_base(runner: CommandRunner, branch: str) -> None:
+    _run_checked(runner, ["git", "fetch", "origin"])
+    behind = git_output(
+        runner, ["git", "rev-list", "--count", f"HEAD..origin/{branch}"]
+    )
+    if behind not in {"", "0"}:
+        raise RuntimeError(
+            f"origin/{branch} advanced by {behind} commit(s) during isolated build; "
+            "discarding this build so the next cycle rebuilds from the new source"
+        )
+
+
 def push_with_upstream_merge(
     runner: CommandRunner, branch: str, *, detached: bool = False
 ) -> str | None:
     """Push, absorbing upstream commits first and once more if we lose a race."""
     if detached:
-        _run_checked(runner, ["git", "fetch", "origin"])
-        behind = git_output(
-            runner, ["git", "rev-list", "--count", f"HEAD..origin/{branch}"]
-        )
-        if behind not in {"", "0"}:
-            raise RuntimeError(
-                f"origin/{branch} advanced by {behind} commit(s) during isolated build; "
-                "discarding this build so the next cycle rebuilds from the new source"
-            )
+        check_publish_base(runner, branch)
         _run_checked(runner, ["git", "push", "origin", f"HEAD:{branch}"])
         return None
 
@@ -457,6 +461,10 @@ def runner_in(cwd: Path) -> CommandRunner:
         completed = run_command(command, cwd=cwd)
         if len(command) >= 2 and command[0] == "git":
             print(f"[static-site] git {command[1]} elapsed={time.perf_counter() - started:.3f}s "
+                  f"exit={completed.returncode}", file=sys.stderr, flush=True)
+        else:
+            stage = next((Path(arg).name for arg in command if str(arg).endswith(".py")), "build")
+            print(f"[static-site] {stage} elapsed={time.perf_counter() - started:.3f}s "
                   f"exit={completed.returncode}", file=sys.stderr, flush=True)
         return CommandResult(completed.returncode, completed.stdout, completed.stderr)
 
@@ -900,6 +908,10 @@ def publish_static_site_once(
         patch_prefix=patch_prefix,
         db=db,
     )
+    # Do not spend CPU on optional models or upload OG cards for a
+    # discarded snapshot. The final push still has its own race check.
+    if _detached_target_branch and not dry_run:
+        check_publish_base(runner, branch)
     # Regenerate the empirical comp-fit radar from the just-rebuilt tier-list.json
     # so it ships in the SAME commit as the tier list it depends on.  Non-fatal:
     # a comp-fit failure must never block the tier-list publish.
@@ -913,6 +925,8 @@ def publish_static_site_once(
     classic = build_classic_page(runner=runner, db=db)
     # Sync any newly redrawn champion OG cards to Cloudflare Pages (og.arammeta.com).
     # Strictly non-fatal: runs only when CLOUDFLARE_API_TOKEN is set and never blocks publish.
+    if _detached_target_branch and not dry_run and os.environ.get("CLOUDFLARE_API_TOKEN", "").strip():
+        check_publish_base(runner, branch)
     og_upload = upload_champion_og_cards(dry_run=dry_run)
 
     changed = docs_have_diff(runner, DEFAULT_DOC_PATHS)

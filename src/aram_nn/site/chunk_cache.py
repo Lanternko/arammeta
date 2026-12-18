@@ -105,7 +105,8 @@ def _code_fingerprint() -> str:
         for path in (Path(__file__), *_CODE_FILES):
             h.update(path.name.encode())
             h.update(path.read_bytes())
-        _code_digest = h.hexdigest()
+        from .cache_compat import compatible_digest
+        _code_digest = compatible_digest(h.hexdigest())
     return _code_digest
 
 
@@ -211,13 +212,6 @@ def chunked_fold(
         ).fetchone()[0]
         max_rowid = int(src.execute("SELECT COALESCE(MAX(rowid), 0) FROM games").fetchone()[0])
         gens = dict(src.execute("SELECT chunk, gen FROM extract_chunk_gen"))
-        cached = {
-            int(chunk): (rid, int(gen), blob)
-            for chunk, rid, gen, blob in store.execute(
-                "SELECT chunk, replica, gen, state FROM partials WHERE scan=? AND fp=?",
-                (scan, fp),
-            )
-        }
         # NOT INDEXED: with the patch predicate SQLite otherwise seeks the
         # (queue, patch, created) index and filters rowid, i.e. walks the whole
         # patch once per chunk.
@@ -228,9 +222,15 @@ def chunked_fold(
         acc: Any = None
         for chunk in range(max_rowid // chunk_rows + 1):
             gen = int(gens.get(chunk, 0))
-            hit = cached.get(chunk)
-            if hit is not None and hit[0] == replica_id and hit[1] == gen:
-                part = pickle.loads(hit[2])
+            # Match the generation in SQLite. Never materialize stale blobs
+            # or keep the entire patch's serialized counters alongside acc.
+            hit = store.execute(
+                "SELECT state FROM partials WHERE scan=? AND fp=? AND chunk=? AND replica=? AND gen=?",
+                (scan, fp, chunk, replica_id, gen),
+            ).fetchone()
+            if hit is not None:
+                part = pickle.loads(hit[0])
+                del hit
                 reused += 1
             else:
                 lo = chunk * chunk_rows
@@ -252,7 +252,12 @@ def chunked_fold(
         # A scan may run under several fingerprints in one build (different
         # arguments), so superseded ones age out instead of being dropped at once.
         now = time.time()
-        store.execute("UPDATE partials SET used_at=? WHERE scan=? AND fp=?", (now, scan, fp))
+        # used_at shares a row with a potentially multi-MB BLOB. Refresh
+        # only once per day, well before the three-day eviction boundary.
+        store.execute(
+            "UPDATE partials SET used_at=? WHERE scan=? AND fp=? AND used_at<?",
+            (now, scan, fp, now - PARTIAL_TTL_SEC / 3),
+        )
         store.execute(
             "DELETE FROM partials WHERE (scan=? AND fp=? AND chunk>?) OR used_at<?",
             (scan, fp, max_rowid // chunk_rows, now - PARTIAL_TTL_SEC),

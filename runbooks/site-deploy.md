@@ -56,6 +56,8 @@ python scripts/publish_static_site.py --once --force --patch-prefix auto
 
 ## Lane 2 — frontend shell publish
 
+若最新 `origin/main` 的來源與生成檔相符，且工作樹只有尚未提交的 `scripts/templates/site.css` 或 `site.js` 修改，先執行 `python scripts/build_site_assets.py`。它比對 HEAD 的模板及現有 bundle，沿用已發布的道具分類和 API 設定，更新共享檔、內嵌 CSS 和 HTML 的相依版本。這個入口只適用正式站，不讀資料庫、不抓道具目錄、不重算英雄頁或 sitemap。失配時使用下方完整 shell 流程。兩種方式都要審核 diff、完成相同 QA，並將來源和所有相依產物一起提交。
+
 適用於 `scripts/templates/site.css`、`site.js`、copy／layout 或只影響 HTML shell 的 renderer change。Production-safe shell build 是：
 
 ```powershell
@@ -97,6 +99,8 @@ Data publisher 的 Git contract 維持 isolated：fetch latest remote、detached
 - Backend API code 真的需要 service restart：不屬於 Pages deploy，先切到 `OPERATIONS.md` 的 service owner，且只在使用者 scope 涵蓋 backend 時執行。
 
 ## Verification by lane
+
+推送後在有 GitHub CLI 登入的本機執行 `python scripts/site_publish_timings.py`，以本機 origin/main 的推送紀錄對應最近 100 筆 Pages builds。僅將標準提交標題 `Shell publish:` 和 `Refresh split tier list ` 歸類。三欄依序是提交到推送完成（含等待）、Pages 建置本身、推送完成到 Pages 回報完成（含建置），後兩欄不可相加。這無法證明 CDN 已刷新，仍需檢查正式網址。資料發布 stderr 的 `git push elapsed` 才是實際 Git 指令耗時。
 
 Routine data：確認 live payload patch／timestamp／row count、主要 JSON 200、首頁／英雄／augment／draft／game 可用，commit 只有 atomic allowlist。
 

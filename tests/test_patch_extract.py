@@ -370,7 +370,13 @@ def test_chunked_scans_match_plain_and_reuse_partials(
     assert run() == plain
     cold = capsys.readouterr().out
     assert "[chunks] patch_counters: 4 folded, 0 reused" in cold
+    def timestamps():
+        with sqlite3.connect(px.partials_path(result.lean_db)) as con:
+            return con.execute("SELECT scan, fp, chunk, used_at FROM partials ORDER BY 1,2,3").fetchall()
+
+    before = timestamps()
     assert run() == plain
+    assert timestamps() == before
     warm = capsys.readouterr().out
     assert "[chunks] patch_counters: 0 folded, 4 reused" in warm
     assert " folded, " in warm and "1 folded" not in warm

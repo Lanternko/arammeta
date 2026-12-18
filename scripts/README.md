@@ -20,7 +20,7 @@ python scripts/build_tier_list.py --help
 python scripts/lcu_collector.py status
 
 # Production UI/CSS/文案 shell 重建；沿用現有 payload，不重算勝率資料
-python scripts/build_tier_list.py --shell-only --site-url "https://arammeta.com/"
+python scripts/build_tier_list.py --shell-only --site-url "https://arammeta.com/" --player-history-api-url "https://api.arammeta.com"
 
 # data/site 下的一次性 games.db 副本保留策略；不加 --apply 只印計畫
 python scripts/prune_stale_db_snapshots.py
@@ -30,6 +30,8 @@ python scripts/prune_stale_db_snapshots.py
 
 ## 1. 站台 build（tier-list 網站生成/發布）
 - `build_tier_list.py` — Tier-list 網站 build CLI 入口（re-export tierlist_engine + tierlist_render）
+- `build_site_assets.py` — 僅有 site.css／site.js 未提交修改時的快速發布建置，使用條件見[發布手冊](../runbooks/site-deploy.md)。
+- `site_publish_timings.py` — 唯讀比對 Git 推送與 GitHub Pages 建置時間，需要已登入的 gh。
 - `tierlist_engine.py` — 勝率/augment/affinity/cluster 計算引擎
 - `tierlist_render.py` — HTML render + `--shell-only` 快速預覽 + OG/favicon 圖產生
 - `settle_patch.py` — 把「已結束的版本」凍結成 `data/patch_snapshots/q<queue>-<patch>.json`（`--status` 看現況）；有保留副本時 build 會當場結算；要掃主庫時 build 不等它（裝備比較先留空或沿用舊值），改由 build 結尾自動啟動 `--background` 在背景分段結算（每段 `--resumable --max-seconds 300`，進度存 `data/patch_snapshots/resume/`，log 在 `data/patch_snapshots/settle-background.log`），下一輪 build 自動補上。背景程序用自己的程式碼副本（`data/patch_snapshots/runtime/`）在主 checkout 以 idle 優先權跑，不依賴 publisher 的暫時 worktree；測試 build 設環境變數 `ARAM_NO_BACKGROUND_SETTLE=1` 可不啟動它。手動跑只用在改版當天想立刻凍或要 `--force` 重算；`build_tier_list.py --no-defer-settle` 可改回當場掃

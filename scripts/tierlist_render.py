@@ -3352,6 +3352,54 @@ def _team_score_for_payload(team_score_bundle: dict[str, object] | None) -> dict
     return team_score
 
 
+def render_site_script(template: str, *, payload_expr: str, meta_pick_api_url: str, item_roles: dict) -> str:
+    """Render the same bundle for data, shell and asset-only builds."""
+    js = _retire_public_column_code(template)
+    js = "(async () => {\nconst __BUILD = window.__ARAM_BUILD__ || {};\n" + js.strip() + "\n})().catch(err => {\n" \
+        "    console.error(err);\n" \
+        "    document.body.insertAdjacentHTML('afterbegin', " \
+        "`<div style=\"margin:16px;padding:12px 14px;border:1px solid #7f1d1d;" \
+        "background:#2a1216;color:#ffd7dc;border-radius:8px\">" \
+        "資料載入失敗，請稍後再試。</div>`);\n" \
+        "});"
+    js = js.replace("__PAYLOAD__", payload_expr)
+    js = js.replace("__AUGMENT_TAXONOMY__", json.dumps(augment_taxonomy_payload(), ensure_ascii=False))
+    js = js.replace("__HEADER_TITLE_ZH__", "(__BUILD.headerTitleZh || 'arammeta')")
+    js = js.replace("__HEADER_TITLE_EN__", "(__BUILD.headerTitleEn || 'arammeta')")
+    js = js.replace("__SHORT_PATCH_ZH__", "(__BUILD.shortPatchZh || '')")
+    js = js.replace("__DATE_STR_ZH__", "(__BUILD.dateStrZh || '')")
+    js = js.replace("__BUILD_DATE__", "(__BUILD.buildDate || '')")
+    js = js.replace("__PATCH_LABEL__", "(__BUILD.patchLabel || '')")
+    js = js.replace("__TOTAL_GAMES__", "(__BUILD.totalGames || '')")
+    # Empty string disables remote Meta Pick submit/leaderboard on the client.
+    js = js.replace(
+        "__META_PICK_API_BASE__",
+        json.dumps((meta_pick_api_url or "").strip().rstrip("/"), ensure_ascii=False),
+    )
+    js = js.replace(
+        "__ROLE_LABELS__",
+        json.dumps(
+            {
+                "zh": {role: (ROLE_LABELS.get(role, {}).get("zh", role)) for role in ROLE_ORDER},
+                "en": {role: (ROLE_LABELS.get(role, {}).get("en", role)) for role in ROLE_ORDER},
+            },
+            ensure_ascii=False,
+        ),
+    )
+    # Compact id→role map for 出裝 → 單件裝備強度 filter chips.  Regenerated on
+    # every shell-only build from CDragon cache (no games.db); empty object if
+    # the catalogue is unavailable so the client simply hides the chip bar.
+    js = js.replace(
+        "__ITEM_ROLES__",
+        json.dumps(
+            item_roles,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ),
+    )
+    return js
+
+
 def render_html(
     records: list[dict],
     champ_meta: dict[int, dict],
@@ -4768,8 +4816,6 @@ def render_html(
         parts.append("<div class='site-ad-footer-host' data-nosnippet></div>")
     parts.append("</main>")
 
-    js = _read_site_template("site.js")
-    js = _retire_public_column_code(js)
     # Values that change on every data publish travel in a tiny inline
     # `window.__ARAM_BUILD__` object in each HTML shell instead of being baked
     # into site.js.  That keeps the external script byte-identical across data
@@ -4799,47 +4845,9 @@ def render_html(
         if payload_url
         else payload_json
     )
-    js = "(async () => {\nconst __BUILD = window.__ARAM_BUILD__ || {};\n" + js.strip() + "\n})().catch(err => {\n" \
-        "    console.error(err);\n" \
-        "    document.body.insertAdjacentHTML('afterbegin', " \
-        "`<div style=\"margin:16px;padding:12px 14px;border:1px solid #7f1d1d;" \
-        "background:#2a1216;color:#ffd7dc;border-radius:8px\">" \
-        "資料載入失敗，請稍後再試。</div>`);\n" \
-        "});"
-    js = js.replace("__PAYLOAD__", payload_expr)
-    js = js.replace("__AUGMENT_TAXONOMY__", json.dumps(augment_taxonomy_payload(), ensure_ascii=False))
-    js = js.replace("__HEADER_TITLE_ZH__", "(__BUILD.headerTitleZh || 'arammeta')")
-    js = js.replace("__HEADER_TITLE_EN__", "(__BUILD.headerTitleEn || 'arammeta')")
-    js = js.replace("__SHORT_PATCH_ZH__", "(__BUILD.shortPatchZh || '')")
-    js = js.replace("__DATE_STR_ZH__", "(__BUILD.dateStrZh || '')")
-    js = js.replace("__BUILD_DATE__", "(__BUILD.buildDate || '')")
-    js = js.replace("__PATCH_LABEL__", "(__BUILD.patchLabel || '')")
-    js = js.replace("__TOTAL_GAMES__", "(__BUILD.totalGames || '')")
-    # Empty string disables remote Meta Pick submit/leaderboard on the client.
-    js = js.replace(
-        "__META_PICK_API_BASE__",
-        json.dumps((meta_pick_api_url or "").strip().rstrip("/"), ensure_ascii=False),
-    )
-    js = js.replace(
-        "__ROLE_LABELS__",
-        json.dumps(
-            {
-                "zh": {role: (ROLE_LABELS.get(role, {}).get("zh", role)) for role in ROLE_ORDER},
-                "en": {role: (ROLE_LABELS.get(role, {}).get("en", role)) for role in ROLE_ORDER},
-            },
-            ensure_ascii=False,
-        ),
-    )
-    # Compact id→role map for 出裝 → 單件裝備強度 filter chips.  Regenerated on
-    # every shell-only build from CDragon cache (no games.db); empty object if
-    # the catalogue is unavailable so the client simply hides the chip bar.
-    js = js.replace(
-        "__ITEM_ROLES__",
-        json.dumps(
-            build_item_role_filter_map(ddragon_version=ddragon_version or None),
-            ensure_ascii=False,
-            separators=(",", ":"),
-        ),
+    js = render_site_script(
+        _read_site_template("site.js"), payload_expr=payload_expr, meta_pick_api_url=meta_pick_api_url,
+        item_roles=build_item_role_filter_map(ddragon_version=ddragon_version or None),
     )
     # Split builds emit the app script as an external asset so the full-SPA
     # shell copies (/, /en, /zh-CN, tab paths, /augments/pools) share ONE

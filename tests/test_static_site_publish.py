@@ -393,6 +393,28 @@ class StaticSitePublishTests(unittest.TestCase):
         push_with_upstream_merge(runner, "main", detached=True)
         self.assertEqual(commands[-1], ["git", "push", "origin", "HEAD:main"])
 
+    def test_stale_build_stops_before_optional_models_and_upload(self):
+        commands = []
+
+        def runner(command):
+            commands.append(command)
+            if command[:2] == ["git", "rev-parse"]:
+                return CommandResult(0, "HEAD")
+            if command[:2] == ["git", "rev-list"]:
+                return CommandResult(0, "1")
+            return CommandResult(0, "")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "games.db"
+            insert_public_games(db, [game_row("TW_1")])
+            with self.assertRaisesRegex(RuntimeError, "advanced by 1 commit"):
+                publish_static_site_once(
+                    db=db, state_path=Path(tmp) / "state.json", runner=runner,
+                    force=True, _detached_target_branch="main",
+                )
+        self.assertFalse(any("scripts/build_classic_page.py" in cmd for cmd in commands))
+        self.assertFalse(any(cmd[:2] == ["git", "push"] for cmd in commands))
+
     def test_detached_worktree_refuses_stale_build(self) -> None:
         def runner(command: Sequence[str]) -> CommandResult:
             cmd = list(command)
