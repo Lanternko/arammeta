@@ -11372,6 +11372,15 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
     }
 }
 
+    /* Default win-rate differences in percentage points. Pair with liftToneClass. */
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-flat { color: var(--wr-3); font-weight: 500; }
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-small { color: var(--wr-4); }
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-pos { color: var(--wr-5); }
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-high,
+    .aug .awr.wr-6, .aug-tip-stats b.wr-6, .wr-6:not(.aug-pt), .aug-detail-stats .wr-6 dd { color: var(--wr-6); font-weight: 700; }
+    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-neg { color: var(--wr-1); }
+    .aug-slots.is-tile .aug-pt.wr-6 { --slot-ink: var(--wr-6); }
+
 /* ===== Player history lookup =====
        One quiet secondary panel on Home. It uses the shared theme tokens and
        hairline section rules, with no nested cards or decorative gradients. */
@@ -11646,12 +11655,3 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
     .feedback-main { padding-top: 28px; }
     .feedback-main h1 { font-size: 24px; }
 }
-
-    /* Default win-rate differences in percentage points. Pair with liftToneClass. */
-    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-flat { color: var(--wr-3); font-weight: 500; }
-    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-small { color: var(--wr-4); }
-    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-pos { color: var(--wr-5); }
-    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-high,
-    .aug .awr.wr-6, .aug-tip-stats b.wr-6, .wr-6:not(.aug-pt), .aug-detail-stats .wr-6 dd { color: var(--wr-6); font-weight: 700; }
-    :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-neg { color: var(--wr-1); }
-    .aug-slots.is-tile .aug-pt.wr-6 { --slot-ink: var(--wr-6); }

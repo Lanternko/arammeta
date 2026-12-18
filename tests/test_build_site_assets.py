@@ -41,3 +41,15 @@ def test_mismatched_snapshot_fails_before_writing(tmp_path):
     with pytest.raises(ValueError, match="HEAD"):
         plan(tmp_path, {"site.css": (css, "b{}" + css)})
     assert (assets / "site.css").read_text() == "stale"
+
+
+def test_public_css_keeps_win_rate_scale():
+    from tierlist_render import _read_site_template, _retire_player_history_css
+
+    css = _retire_player_history_css(_read_site_template("site.css"))
+    for tone in ("flat", "small", "pos", "high", "neg"):
+        assert any(
+            all(selector in line for selector in (".dw-gain", ".dw-slot-d", ".change-delta", ".is-" + tone))
+            for line in css.splitlines()
+        )
+    assert ".aug .awr.wr-6" in css
