@@ -209,7 +209,7 @@ def test_destiny_rows_show_item_win_rate_with_gain_and_pick_rate(tmp_path):
     # Collapsed row: one colored gain number plus a 3-step pick-rate meter
     # (25.4% is under the 30% cut, so one bar lights); exact rate in the tooltip.
     assert "<span class='dw-gain is-pos'>+6.6%</span>" in zh
-    assert "<span class='dw-heat' data-lv='1' title='使用率 25.4%'" in zh
+    assert "<span class='dw-heat' data-lv='1' title='選用率 25.4%'" in zh
     assert "<span class='dw-heat' aria-hidden='true'></span>" in zh  # no pick data: empty meter
     # Dropdown item table, in payload order; the engine's picks are tagged and the
     # pick-rate bar is drawn to scale.
@@ -290,3 +290,15 @@ def test_core_fallback_requires_observed_triple():
         "options": [{"id": 3, "exactGames": 149}, {"id": 4, "exactGames": 150}],
     }]}})
     assert detail["triples"] == [["1", "2", "4"]]
+
+
+def test_estimate_explains_baseline_and_does_not_endorse_common_only(tmp_path):
+    data = _payload()
+    data["champs"] = {"10": data["champs"]["10"]}
+    data["champs"]["10"]["destinyItem"].update(baseline=.5501, commonOnly=True, lift=-.012)
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api/tier-list.json").write_text(json.dumps(data), encoding="utf-8")
+    write_destiny_pages(tmp_path)
+    page = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
+    assert "英雄勝率 55.0%" in page and "常見首件" in page
+    assert "每場只計一件" in page and "class='dw-tag'" not in page

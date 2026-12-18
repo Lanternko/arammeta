@@ -30,17 +30,17 @@ HEAT_MID = 0.30
 HEAT_HIGH = 0.60
 _COPY = {
     "zh-Hant": {
-        "more": "展開", "m_best": "推薦", "m_alt": "", "m_build": "建議出裝", "m_page": "英雄頁", "h1": "命定武器", "m_list": "常用裝備", "m_item": "裝備", "m_rec": "推薦",
+        "more": "展開", "m_best": "推薦", "m_alt": "", "m_build": "建議出裝", "m_page": "英雄頁", "h1": "命定武器", "m_list": "推定首件", "m_item": "裝備", "m_rec": "推薦",
         "prefix": "", "language": "語言", "theme": "切換主題",
         "crumb": "增幅", "title": "命定武器推薦裝備",
         "page_title": "命定武器推薦裝備：每隻英雄第一件出什麼",
         "title_with_patch": "命定武器推薦裝備 — ARAM 大亂鬥 {patch}",
         "title_no_patch": "命定武器推薦裝備 — ARAM 大亂鬥",
         "description": "ARAM 大亂鬥增幅「命定武器」該配哪件裝備？每隻英雄第一件傳說裝備推薦、勝率差與各回合強度。",
-        "lede": "第一件傳說裝備會成為命定武器。",
-        "h_champ": "英雄", "h_best": "", "h_alt": "", "h_lift": "多贏", "h_wr": "勝率", "h_build": "出裝", "h_pick": "使用率",
-        "t_pick": "拿命定武器的場次中，有出這件的比例",
-        "t_lift": "出這件比沒出多贏多少勝率", "t_wr": "拿命定武器又出這件時的勝率；括號內是比沒出多贏多少",
+        "lede": "以結算裝備欄從左到右第一件合格傳說裝推定首件，每場只計一件。移動裝備可能影響判定。勝率差以該英雄本版整體勝率為基準。",
+        "h_champ": "英雄", "h_best": "", "h_alt": "", "h_lift": "勝率差", "h_wr": "勝率", "h_build": "出裝", "h_pick": "選用率",
+        "t_pick": "可推定首件的命定武器場次中，此裝備所占比例",
+        "t_lift": "相對英雄本版整體勝率的差值", "t_wr": "推定首件的勝率與英雄本版整體勝率差",
         "t_build": "命定武器裝備與後續常見核心出裝",
         "common": "熱門裝備", "champs": "隻", "search": "搜尋英雄",
         "role_group": "依職業篩選",
@@ -52,17 +52,17 @@ _COPY = {
         "or": "", "prev": "上版資料", "version": "版本", "empty": "找不到這隻英雄",
     },
     "zh-Hans": {
-        "more": "展开", "m_best": "推荐", "m_alt": "", "m_build": "建议出装", "m_page": "英雄页", "h1": "命定武器", "m_list": "常用装备", "m_item": "装备", "m_rec": "推荐",
+        "more": "展开", "m_best": "推荐", "m_alt": "", "m_build": "建议出装", "m_page": "英雄页", "h1": "命定武器", "m_list": "推定首件", "m_item": "装备", "m_rec": "推荐",
         "prefix": "/zh-cn", "language": "语言", "theme": "切换主题",
         "crumb": "海克斯", "title": "命定武器推荐装备",
         "page_title": "命定武器推荐装备：每个英雄第一件出什么",
         "title_with_patch": "命定武器推荐装备 — 海克斯大乱斗 {patch}",
         "title_no_patch": "命定武器推荐装备 — 海克斯大乱斗",
         "description": "海克斯大乱斗「命定武器」该配哪件装备？每个英雄第一件传说装备推荐、胜率差与各回合强度。",
-        "lede": "第一件传说装备会成为命定武器。",
-        "h_champ": "英雄", "h_best": "", "h_alt": "", "h_lift": "多赢", "h_wr": "胜率", "h_build": "出装", "h_pick": "使用率",
-        "t_pick": "拿命定武器的场次中，有出这件的比例",
-        "t_lift": "出这件比没出多赢多少胜率", "t_wr": "拿命定武器又出这件时的胜率；括号内是比没出多赢多少",
+        "lede": "以结算装备栏从左到右第一件符合条件的传说装备推定首件，每场只计一件。移动装备可能影响判断。胜率差以该英雄本版本整体胜率为基准。",
+        "h_champ": "英雄", "h_best": "", "h_alt": "", "h_lift": "胜率差", "h_wr": "胜率", "h_build": "出装", "h_pick": "选用率",
+        "t_pick": "可推定首件的命定武器场次中，该装备所占比例",
+        "t_lift": "相对英雄本版本整体胜率的差值", "t_wr": "推定首件的胜率与英雄本版本整体胜率差",
         "t_build": "命定武器装备与后续常见核心出装",
         "common": "热门装备", "champs": "个", "search": "搜索英雄",
         "role_group": "按职业筛选",
@@ -74,17 +74,17 @@ _COPY = {
         "or": "", "prev": "上版数据", "version": "版本", "empty": "找不到这个英雄",
     },
     "en": {
-        "more": "Details", "m_best": "Pick", "m_alt": "", "m_build": "Suggested build", "m_page": "Champion page", "h1": "Weapon of Destiny", "m_list": "Common items", "m_item": "Item", "m_rec": "Pick",
+        "more": "Details", "m_best": "Pick", "m_alt": "", "m_build": "Suggested build", "m_page": "Champion page", "h1": "Weapon of Destiny", "m_list": "Estimated first items", "m_item": "Item", "m_rec": "Pick",
         "prefix": "/en", "language": "Language", "theme": "Toggle theme",
         "crumb": "Augments", "title": "Weapon of Destiny: Best Item",
         "page_title": "Weapon of Destiny: Best First Item for Every Champion",
         "title_with_patch": "Weapon of Destiny Best Items — ARAM Mayhem Patch {patch}",
         "title_no_patch": "Weapon of Destiny Best Items — ARAM Mayhem",
         "description": "Best first Legendary item for every champion with the LoL ARAM Mayhem Weapon of Destiny augment, based on popularity and win-rate gain with round-by-round strength.",
-        "lede": "Your first Legendary item becomes the Weapon of Destiny.",
-        "h_champ": "Champion", "h_best": "", "h_alt": "", "h_lift": "Gain", "h_wr": "Win rate", "h_build": "Build", "h_pick": "Pick rate",
-        "t_pick": "Share of this champion's Weapon of Destiny games that built this item",
-        "t_lift": "Win-rate gain versus not buying this item", "t_wr": "Win rate with Weapon of Destiny and this item; gain versus not buying it in brackets",
+        "lede": "We estimate one first item per game from the leftmost eligible Legendary at game end. Moving items can affect this estimate. Differences are measured against the champion’s overall win rate this patch.",
+        "h_champ": "Champion", "h_best": "", "h_alt": "", "h_lift": "Diff.", "h_wr": "Win rate", "h_build": "Build", "h_pick": "Pick rate",
+        "t_pick": "Share among identifiable first items for this champion with Weapon of Destiny",
+        "t_lift": "Difference from champion win rate this patch", "t_wr": "Estimated first-item win rate and difference from champion win rate",
         "t_build": "Destiny item and common core follow-up build",
         "common": "Top items", "champs": "", "search": "Search champion",
         "role_group": "Filter by role",
@@ -266,8 +266,8 @@ def destiny_faqs(summary: dict, *, locale: str) -> list[dict[str, str]]:
             {
                 "question": "What does the +X.X% number next to each item mean?",
                 "answer": (
-                    "It is the estimated win-rate gain when pairing that champion and Weapon of Destiny with "
-                    "that first Legendary item compared to picking Weapon of Destiny without it."
+                    "Subtract the champion’s overall patch win rate from the estimated first-item win rate, in percentage points. "
+                    "Final slots cannot confirm the upgrade or causality. Pick rates exclude unidentifiable games. Rare options may be omitted."
                 ),
             },
         ]
@@ -297,7 +297,7 @@ def destiny_faqs(summary: dict, *, locale: str) -> list[dict[str, str]]:
             },
             {
                 "question": "装备旁边的 +X.X% 是什么意思？",
-                "answer": "代表该英雄拿命定武器时，第一件出这件装备相对于不出这件装备的胜率差。",
+                "answer": "推定首件的胜率减去该英雄本版本所有对局的胜率，单位为百分点。结算栏位无法确认实际升级对象，差值也不代表装备造成的提升。选用率排除无法判断的场次，低样本选项不列出。",
             },
         ]
 
@@ -325,7 +325,7 @@ def destiny_faqs(summary: dict, *, locale: str) -> list[dict[str, str]]:
         },
         {
             "question": "裝備旁邊的 +X.X% 代表什麼？",
-            "answer": "代表該英雄拿到命定武器時，第一件出這件裝備相對於沒出這件裝備的勝率差。",
+            "answer": "推定首件的勝率減去該英雄本版所有對局的勝率，單位為百分點。結算欄位無法確認實際升級對象，差值也不代表裝備造成的提升。選用率排除無法判定的場次，低樣本選項不列出。",
         },
     ]
 
@@ -546,6 +546,8 @@ def destiny_rows(
             "slug": slug if champion_slugs is None or slug in champion_slugs else "",
             "best": best, "alt": alt_item, "listed": listed,
             "item_ids": [best["id"], *([alt_item["id"]] if alt_item else [])],
+            "baseline": _safe_float(destiny.get("baseline")),
+            "common_only": bool(destiny.get("commonOnly")),
             "prev": bool(destiny.get("prev")),
             # Item-level win rate when the payload has it; older payloads only
             # carry the champion's overall 命定武器 win rate.
@@ -639,6 +641,14 @@ def render_destiny_page(
         prev = f"<span class='dw-prev'>{copy['prev']}</span>" if r["prev"] else ""
         rec_ids = {r["best"]["id"], *([r["alt"]["id"]] if r["alt"] else [])}
 
+        if r["baseline"] is not None:
+            label = {"en": "Champion WR", "zh-Hans": "英雄胜率"}.get(locale, "英雄勝率")
+            champ_line += f"<span>{label} {_pct(r['baseline'])}</span>"
+        if r["common_only"]:
+            rec_ids.clear()
+            common = {"en": "Common pick", "zh-Hans": "常见首件"}.get(locale, "常見首件")
+            champ_line += f"<span>{common}</span>"
+
         def list_row(it: dict) -> str:
             rec = it["id"] in rec_ids
             tag = f"<span class='dw-tag'>{copy['m_rec']}</span>" if rec else ""
@@ -669,7 +679,8 @@ def render_destiny_page(
                 f"<li>{item_img(it, 36)}{separator if i < len(r['build']) else ''}</li>"
                 for i, it in enumerate(r["build"], 1)
             )
-            lines.append(f"<div class='dw-sec'>{copy['m_build']}</div><ol class='dw-build'>{steps}</ol>")
+            build_label = copy["m_build"] if not r["common_only"] else copy["h_build"]
+            lines.append(f"<div class='dw-sec'>{build_label}</div><ol class='dw-build'>{steps}</ol>")
         return (
             f"<li class='dw-row' data-k='{esc(r['keys'], quote=True)}' "
             f"data-tags='{esc(' '.join(r['tags']), quote=True)}' "

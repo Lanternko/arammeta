@@ -599,54 +599,23 @@ def main(
         f"top_lift >= {BOOT_ITEM_TOP_MIN_LIFT:.1%})"
     )
     destiny_legendary_ids = legendary_item_ids(version, cache_dir=Path("data/cache"))
-    destiny_items = compute_champ_destiny_items(
-        db,
-        queue_id,
-        patch_prefix,
-        destiny_legendary_ids,
-        include_pairs=True,
+    from aram_nn.site import destiny_choices as choices
+
+    eligible = choices.eligible_items(destiny_legendary_ids)
+    # Old settled snapshots contain marginal ownership, not exclusive choices.
+    # Never reuse those counters for the new first-slot estimate.
+    counts = _eng._fold_patch(
+        db, queue_id, patch_prefix, scan="destiny_first_slot",
+        select="blue_wins, participants_json",
+        fold=lambda rows: choices.fold_choices(rows, eligible, json.loads),
+        inputs=(choices.METHOD, sorted(eligible.items())),
     )
-    # Champions without a current-patch pick borrow the previous patch's, but only
-    # while Data Dragon says the item is unchanged between the two catalogues
-    # (see merge_destiny_items_with_previous).  Both the patch prefix and the
-    # Data Dragon version are derived; any failure just means "no fallback".
-    destiny_prev_prefix = previous_patch_prefix(patch_prefix)
-    destiny_prev_version = (
-        ddragon_version_for_patch(destiny_prev_prefix, cache_dir=Path("data/cache"))
-        if destiny_prev_prefix
-        else None
+    destiny_items = choices.rank_choices(
+        counts, {int(r["champion_id"]): r["raw_wr"] for r in champ_records},
+        _eng._destiny_followups,
     )
-    destiny_items = merge_destiny_items_with_previous(
-        destiny_items,
-        (
-            # Closed patch: frozen tallies (re-settled on +10% growth) instead of
-            # re-reading every game of the previous patch on every build.
-            settled_champ_destiny_items(
-                db,
-                queue_id,
-                destiny_prev_prefix,
-                legendary_item_ids(destiny_prev_version, cache_dir=Path("data/cache")),
-                log=click.echo,
-            )
-            if destiny_prev_version
-            else {}
-        ),
-        current_version=version,
-        previous_version=destiny_prev_version,
-        cache_dir=Path("data/cache"),
-    )
-    destiny_prev_n = sum(1 for rec in destiny_items.values() if rec.get("prev"))
-    destiny_alt_n = sum(1 for rec in destiny_items.values() if rec.get("alt"))
-    click.echo(
-        f"[tierlist] {len(destiny_items)} champions have a 命定武器 item recommendation "
-        f"({len(destiny_legendary_ids)} legendary items considered, "
-        f"n >= {DESTINY_MIN_DESTINY_GAMES} with / {DESTINY_MIN_SIDE_GAMES} without 3081, "
-        f"pick >= {DESTINY_MIN_PICK_SHARE:.0%} of 3081 games, "
-        f"positive-LCB anchor, majority alternatives weighted by conservative gain, "
-        f"alt retains displaced anchor or close runner-up within {DESTINY_ALT_MAX_LIFT_GAP:.1%}; "
-        f"{destiny_alt_n} with a second item; "
-        f"{destiny_prev_n} carried over from {destiny_prev_prefix or 'n/a'})"
-    )
+    click.echo(f"[tierlist] {len(destiny_items)} Destiny picks using {choices.METHOD}")
+    del counts
     spell_affinity = compute_champ_spell_affinities(
         db,
         queue_id,

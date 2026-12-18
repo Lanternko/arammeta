@@ -3898,6 +3898,10 @@ def render_html(
                 return entry
 
             _destiny_payload = _destiny_entry(_destiny)
+            if _destiny.get("method"):
+                _destiny_payload.update(method=_destiny["method"], baseline=round(_destiny["baseline"], 4))
+            if _destiny.get("common_only"):
+                _destiny_payload["commonOnly"] = True
             if _destiny.get("followups"):
                 _destiny_payload["followups"] = _destiny["followups"]
             _destiny_alt = _destiny.get("alt")
@@ -4999,6 +5003,10 @@ def _run_shell_only(
         if not isinstance(di, dict) or not di.get("id"):
             continue
         rec = {**_destiny_rec(di), "prev": bool(di.get("prev"))}
+        if di.get("method"):
+            rec.update(method=di["method"], baseline=di["baseline"])
+        if di.get("commonOnly"):
+            rec["common_only"] = True
         if di.get("followups"):
             rec["followups"] = di["followups"]
         if isinstance(di.get("alt"), dict) and di["alt"].get("id"):
