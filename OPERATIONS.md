@@ -55,6 +55,14 @@ Crawler 通知（Task Scheduler）
 
 `mayhem_lcu_watchdog.py --help` 顯示的是通用 CLI defaults；這台機器以 `watchdog_keepalive.ps1` 的參數覆寫為準。調整 production profile 時改 wrapper，不要只改 Python default 或備份 XML。
 
+### Meta Pick 回傳 409 或 API 缺少新功能
+
+先分辨程式碼、資料與正在服務的程序。曾發生 runtime 的舊 snapshot 造成 patch mismatch，也曾有殘留子程序佔用連接埠，使新 launcher 反覆出現 10048。
+
+1. 在主機核對本機 `data/site/run_meta_pick_api.py` 與執行環境的 `ARAM_SITE_SOURCE_ROOT`。此機曾釘在獨立 api-runtime worktree，查該目錄的 HEAD、實際程序來源與監聽 PID。不要從 main 的版本推定已載入。
+2. launcher 另以 DEFAULT_ROOT 下的 `docs/api/tier-list.json` 設定 `ARAM_META_PICK_SNAPSHOT`。比較實際快照版本、前端提交版本與公開 payload。publisher 從隔離 worktree 發布，主 checkout 可能落後。
+3. 查 `meta_pick_api.err.log` 與 parent／child 關係。缺本機 launcher 或 log 就記為待驗。年度回顧另有 wrapped-runtime，勿混用。靜態頁發布不授權重啟服務，診斷時不要終止程序。
+
 ## 3. 狀態與 log
 
 | 範圍 | 位置 |

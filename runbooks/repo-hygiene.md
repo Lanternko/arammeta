@@ -38,7 +38,7 @@
 | `documents/reports/` | 有日期的報告、handoff、audit、一次性 spec | `YYYY-MM-DD-kebab-slug.md` |
 | `documents/archive/` | 已被取代、只留作歷史的文件 | 保留原名；撞名時加 `-YYYY-MM-DD` |
 
-- `documents/README.md` 是 `documents/` 唯一的索引；`runbooks/README.md` 是 `runbooks/` 唯一的索引。新增、搬移或歸檔文件時在同一個 commit 更新索引。子目錄不再各自放 README，因為多份索引會各自漂移。
+- `documents/README.md` 是 `documents/` 唯一的索引；`runbooks/README.md` 是 `runbooks/` 唯一的索引。新增、搬移或歸檔文件時在同一個 commit 更新索引。使用相對 Markdown 連結，純文字與 Handoff 暫時連結不算收錄。子目錄不再各自放 README，因為多份索引會各自漂移。
 - `documents/` 根目錄只放 `README.md`。
 - 報告的日期是內容快照日，不是搬移日。
 - 同一主題出新版時：新版進 `documents/reports/`，舊版移到 `documents/archive/` 並在檔頭加一行 `> Superseded by <相對路徑>`。不要讓兩份「看起來都是現行」的文件並存。

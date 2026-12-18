@@ -69,6 +69,14 @@ LR baseline 必跑。若神經網路只提高 train 指標、未改善時間外 
 
 不滿足 gate 的結果仍可保存為 evidence，但要標記 rejected、inconclusive 或 exploratory，不可改寫成 current direction。
 
+## 推薦排序的負結果
+
+**SYNERGY-01（保留原排序）**　不要把 champion × role synergy 直接加進已有 composition 訊號的 ML 排序。角色搭配的歷史關聯未穩定改善隱藏對手時的候選排序。查 [suggest_for_cell](src/aram_nn/recommend.py) 時須區分有效的模型差值和 fallback。未啟用 ML、缺模型、未知英雄或無效 logit 仍可走既有混合分數，勿一併刪除。
+
+- 歷史證據來自 [ablation_recommender_backtest](scripts/ablation_recommender_backtest.py) 與本機 `outputs/ablation/ablation_recommender_backtest.json`。Mayhem 2400，依當時筆記為 16.10 版內時間切分，6,000 支測試隊。藏一名英雄，以實際英雄排名最高與最低十分位的勝率差比較排序。相對 λ=0，加入 synergy 的六個正權重都退步，λ=1 下降 1.51 個百分點。此指標不代表換角的因果效果。
+- 舊筆記另記載 16.10、16.11 訓練後在 16.12 評估，沒有一致勝出的權重。未核得該輪完整輸出、地區、精確截點與排除清單，僅作歷史線索。不得將版內最佳值當作現行跨版效果。
+- 重開條件為基礎模型或交互特徵有新資訊。用新資料固定 queue、region、patch、時間與排除條件，執行 `--walk-forward`，同候選集配對比較 λ=0 與新方案。跨多個未調參的未來版本確認排序增益、區間和校準，再按上方 promotion gate 決定。
+
 ## Evidence map
 
 - `documents/reports/2026-08-10-issue-16-analysis.md`：特定研究問題的分析與限制。
