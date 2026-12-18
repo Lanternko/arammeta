@@ -3281,8 +3281,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
             ? ` ${pickLang('／', '/')} ${itemDisplayName({ id: destinyAlt.id })} ${signed(Number(destinyAlt.lift || 0))}`
             : '');
         const destinyLine = () => pickLang(
-            `推薦：${destinyItemName()} ${signed(Number(destiny.lift || 0))}${destinyAltPart()}`,
-            `Recommended: ${destinyItemName()} ${signed(Number(destiny.lift || 0))}${destinyAltPart()}`
+            `${destiny.commonOnly ? "常見" : "推薦"}推定首件（相對英雄勝率）：${destinyItemName()} ${signed(Number(destiny.lift || 0))}${destinyAltPart()}`,
+            `${destiny.commonOnly ? "Common" : "Suggested"} first item (estimated, vs champion WR): ${destinyItemName()} ${signed(Number(destiny.lift || 0))}${destinyAltPart()}`
         );
         // A pick carried over from the previous patch keeps the raw text (the
         // recommendation line, then the caveat) so it reads correctly both in
