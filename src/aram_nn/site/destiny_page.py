@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 from aram_nn.site.analytics import tracked_page
+from aram_nn.site.item_families import DESTINY_FOLLOWUP_EXCLUSIONS, STACKED_ITEM_IDS
 from aram_nn.site.champion_search import (
     ROLE_LABELS,
     ROLE_ORDER,
@@ -24,11 +25,12 @@ DESTINY_SLUG = "augments/weapon-of-destiny"
 ADSENSE_SITE_ORIGIN = "https://arammeta.com"
 ADSENSE_CLIENT_ID = "ca-pub-8593280194977470"
 _CF_ANALYTICS_TOKEN = "483cb89af9ee4d1da31ce69cee310b49"
+MIN_EXACT_BUILD_GAMES = 150
 HEAT_MID = 0.30
 HEAT_HIGH = 0.60
 _COPY = {
     "zh-Hant": {
-        "more": "展開", "m_best": "推薦", "m_alt": "", "m_build": "出裝", "m_page": "英雄頁", "h1": "命定武器", "m_list": "常用裝備", "m_item": "裝備", "m_rec": "推薦",
+        "more": "展開", "m_best": "推薦", "m_alt": "", "m_build": "建議出裝", "m_page": "英雄頁", "h1": "命定武器", "m_list": "常用裝備", "m_item": "裝備", "m_rec": "推薦",
         "prefix": "", "language": "語言", "theme": "切換主題",
         "crumb": "增幅", "title": "命定武器推薦裝備",
         "page_title": "命定武器推薦裝備：每隻英雄第一件出什麼",
@@ -50,7 +52,7 @@ _COPY = {
         "or": "", "prev": "上版資料", "version": "版本", "empty": "找不到這隻英雄",
     },
     "zh-Hans": {
-        "more": "展开", "m_best": "推荐", "m_alt": "", "m_build": "出装", "m_page": "英雄页", "h1": "命定武器", "m_list": "常用装备", "m_item": "装备", "m_rec": "推荐",
+        "more": "展开", "m_best": "推荐", "m_alt": "", "m_build": "建议出装", "m_page": "英雄页", "h1": "命定武器", "m_list": "常用装备", "m_item": "装备", "m_rec": "推荐",
         "prefix": "/zh-cn", "language": "语言", "theme": "切换主题",
         "crumb": "海克斯", "title": "命定武器推荐装备",
         "page_title": "命定武器推荐装备：每个英雄第一件出什么",
@@ -72,13 +74,13 @@ _COPY = {
         "or": "", "prev": "上版数据", "version": "版本", "empty": "找不到这个英雄",
     },
     "en": {
-        "more": "Details", "m_best": "Pick", "m_alt": "", "m_build": "Build", "m_page": "Champion page", "h1": "Weapon of Destiny", "m_list": "Common items", "m_item": "Item", "m_rec": "Pick",
+        "more": "Details", "m_best": "Pick", "m_alt": "", "m_build": "Suggested build", "m_page": "Champion page", "h1": "Weapon of Destiny", "m_list": "Common items", "m_item": "Item", "m_rec": "Pick",
         "prefix": "/en", "language": "Language", "theme": "Toggle theme",
         "crumb": "Augments", "title": "Weapon of Destiny: Best Item",
         "page_title": "Weapon of Destiny: Best First Item for Every Champion",
         "title_with_patch": "Weapon of Destiny Best Items — ARAM Mayhem Patch {patch}",
         "title_no_patch": "Weapon of Destiny Best Items — ARAM Mayhem",
-        "description": "Best first Legendary item for every champion with the LoL ARAM Mayhem Weapon of Destiny augment, ranked by win-rate gain with round-by-round strength.",
+        "description": "Best first Legendary item for every champion with the LoL ARAM Mayhem Weapon of Destiny augment, based on popularity and win-rate gain with round-by-round strength.",
         "lede": "Your first Legendary item becomes the Weapon of Destiny.",
         "h_champ": "Champion", "h_best": "", "h_alt": "", "h_lift": "Gain", "h_wr": "Win rate", "h_build": "Build", "h_pick": "Pick rate",
         "t_pick": "Share of this champion's Weapon of Destiny games that built this item",
@@ -97,7 +99,21 @@ _COPY = {
 _LANG_NAMES = ("繁體中文", "简体中文", "English")
 
 
+def _lift_class(value: float) -> str:
+    """Visual bands in displayed percentage points, independent of ranking."""
+    points = float(f"{value * 100:.1f}")
+    if points == 0:
+        return "is-flat"
+    if points < 0:
+        return "is-neg"
+    if points < 3:
+        return "is-small"
+    return "is-pos" if points < 7 else "is-high"
+
+
 def _signed(x: float) -> str:
+    if _lift_class(x) == "is-flat":
+        return "0.0%"
     return f"{'+' if x >= 0 else ''}{x * 100:.1f}%"
 
 
@@ -409,9 +425,28 @@ def champion_destiny_details(detail: dict) -> dict:
         if str(entry.get("id")) == DESTINY_AUGMENT_ID:
             wr = _safe_float(entry.get("wr"))
             break
-    top = ((detail.get("items") or {}).get("top") or [])
-    build = [str(it.get("id")) for it in (top[0].get("items") or [])] if top else []
-    return {"win_rate": wr, "build": [b for b in build if b and b != "None"]}
+    # Preserve the engine's confidence-aware order for fallback choices.
+    def ranked_groups(key: str) -> list[list[str]]:
+        return [
+            [str(it["id"]) for it in row.get("items") or [] if it.get("id")]
+            for row in (detail.get(key) or {}).get("top") or []
+        ]
+
+    # Cluster options already pass the engine's pick/uncertainty gates.
+    # Require actual three-item observations, not just inferred options.
+    triples = []
+    for group in (detail.get("itemClusters") or {}).get("groups") or []:
+        core = [str(it["id"]) for it in group.get("core") or [] if it.get("id")]
+        if len(core) != 2:
+            continue
+        for option in group.get("options") or []:
+            if option.get("id") and (option.get("exactGames") or 0) >= MIN_EXACT_BUILD_GAMES:
+                triples.append([*core, str(option["id"])])
+    return {
+        "win_rate": wr, "triples": triples,
+        "pairs": ranked_groups("items"), "singles": ranked_groups("singleItems"),
+    }
+
 
 
 def _load_details(root: Path, cids) -> dict[str, dict]:
@@ -451,6 +486,8 @@ def destiny_rows(
             "id": iid,
         }
 
+    excluded = {str(i) for i in DESTINY_FOLLOWUP_EXCLUSIONS}
+    family = {str(base): str(stacked) for base, stacked in STACKED_ITEM_IDS.items()}
     rows = []
     for cid, champ in (data.get("champs") or {}).items():
         destiny = champ.get("destinyItem") or {}
@@ -474,12 +511,35 @@ def destiny_rows(
         for rec in (best, alt_item):
             if rec and all(x["id"] != rec["id"] for x in listed):
                 listed.append(rec)
+        # Keep the first item fixed. Fill any remaining slots from observed
+        # builds containing the picks so far, then ranked pairs and singles.
         build = [best]
-        for bid in detail.get("build") or []:
-            if bid != best["id"] and len(build) < 3:
+        seen = {family.get(best["id"], best["id"])}
+
+        def add_items(ids):
+            for value in ids:
+                if len(build) == 3:
+                    break
+                bid = str(value)
+                identity = family.get(bid, bid)
+                if bid in excluded or identity in seen:
+                    continue
                 extra = item({"id": bid})
                 if extra:
+                    seen.add(identity)
                     build.append(extra)
+
+        add_items(destiny.get("followups") or [])
+        for triple in detail.get("triples") or []:
+            if len(build) == 3:
+                break
+            if seen.issubset(family.get(bid, bid) for bid in triple):
+                add_items(triple)
+        pairs = detail.get("pairs") or []
+        for pair in sorted(pairs, key=lambda pair: best["id"] not in pair):
+            add_items(pair)
+        for single in detail.get("singles") or []:
+            add_items(single)
         rows.append({
             "cid": str(cid), "image": str(champ.get("image") or ""), "name": name or names[1],
             "keys": keys, "tags": tags, "champ_wr": _safe_float(champ.get("wr")),
@@ -490,7 +550,7 @@ def destiny_rows(
             # Item-level win rate when the payload has it; older payloads only
             # carry the champion's overall 命定武器 win rate.
             "win_rate": best["wr"] if best["wr"] is not None else detail.get("win_rate"),
-            "build": build if len(build) > 1 else [],
+            "build": build if len(build) == 3 else [],
         })
     rows.sort(key=lambda r: (-r["best"]["lift"], r["name"]))
     return rows
@@ -538,9 +598,6 @@ def render_destiny_page(
             f"alt='{esc(it['name'], quote=True)}' title='{esc(it['name'], quote=True)}'></span>"
         )
 
-    def lift_cls(v: float) -> str:
-        return "is-pos" if v > 0.0005 else "is-neg" if v < -0.0005 else ""
-
     def heat_level(share: float) -> int:
         # Pick-rate thirds: in the 16.23 data the recommended item's share splits
         # into roughly equal groups at 30% and 60%.
@@ -549,7 +606,9 @@ def render_destiny_page(
     def row_html(r: dict) -> str:
         name = esc(r["name"])
         alt = (
-            f"<span class='dw-alt'>{item_img(r['alt'], 44)}</span>" if r["alt"]
+            "<span class='dw-alt'><span class='dw-or' aria-hidden='true'>/</span>"
+            f"<span class='sr-only'>{'or' if locale == 'en' else '或'}</span>"
+            f"{item_img(r['alt'], 40)}</span>" if r["alt"]
             else "<span class='dw-alt' aria-hidden='true'></span>"
         )
         pick_v = r["best"]["pick"]
@@ -566,10 +625,10 @@ def render_destiny_page(
             f"<summary class='dw-sum' title='{name}'>"
             # Same DDragon portrait as the tier list; CSS crops its dark frame the
             # same way (.champ-portrait: 114%, -7%).
-            f"<span class='dw-champ'><img loading='lazy' width='52' height='52' "
+            f"<span class='dw-champ'><img loading='lazy' width='40' height='40' "
             f"src='{esc(r['image'], quote=True)}' alt='{name}'></span>"
-            f"<span class='dw-best'>{item_img(r['best'], 44)}</span>{alt}"
-            f"<span class='dw-gain {lift_cls(r['best']['lift'])}'>{_signed(r['best']['lift'])}</span>"
+            f"<span class='dw-best'>{item_img(r['best'], 40)}</span>{alt}"
+            f"<span class='dw-gain {_lift_class(r['best']['lift'])}'>{_signed(r['best']['lift'])}</span>"
             f"{heat}"
             "<span class='dw-chev' aria-hidden='true'></span></summary>"
         )
@@ -586,7 +645,7 @@ def render_destiny_page(
             wr_cell = (
                 f"<span class='dw-c-wr'><b>{_pct(it['wr'])}</b>" if it["wr"] is not None
                 else "<span class='dw-c-wr'>"
-            ) + f"<span class='dw-lift {lift_cls(it['lift'])}'>({_signed(it['lift'])})</span></span>"
+            ) + f"<span class='dw-lift {_lift_class(it['lift'])}'>({_signed(it['lift'])})</span></span>"
             pick_cell = (
                 f"<span class='dw-c-pick'><span class='dw-bar'><i style='width:{max(0.0, min(1.0, it['pick'])) * 100:.1f}%'></i></span>"
                 f"<span>{_pct(it['pick'])}</span></span>" if it["pick"] is not None else "<span class='dw-c-pick'></span>"
@@ -605,8 +664,10 @@ def render_destiny_page(
             f"<ol class='dw-items'>{''.join(list_row(it) for it in r['listed'])}</ol>",
         ]
         if r.get("build"):
+            separator = "<span aria-hidden='true'>&gt;</span>"
             steps = "".join(
-                f"<li>{item_img(it, 36)}<span>{i}</span></li>" for i, it in enumerate(r["build"], 1)
+                f"<li>{item_img(it, 36)}{separator if i < len(r['build']) else ''}</li>"
+                for i, it in enumerate(r["build"], 1)
             )
             lines.append(f"<div class='dw-sec'>{copy['m_build']}</div><ol class='dw-build'>{steps}</ol>")
         return (
@@ -642,7 +703,7 @@ def render_destiny_page(
         slot_cells.append(
             f"<div class='dw-slot dw-slot-all{neg}'><span class='dw-slot-k'>{esc(copy['overall'])}</span>"
             f"<span class='dw-slot-v'>{_pct(summary['win_rate'])}"
-            f"<span class='dw-slot-d'>({_signed(summary['lift'])})</span></span></div>"
+            f"<span class='dw-slot-d {_lift_class(summary['lift'])}'>({_signed(summary['lift'])})</span></span></div>"
         )
     for slot in summary.get("slots") or []:
         neg = " dw-slot-neg" if not slot["positive"] else ""
@@ -650,7 +711,7 @@ def render_destiny_page(
         slot_cells.append(
             f"<div class='dw-slot{neg}'><span class='dw-slot-k'>{esc(label)}</span>"
             f"<span class='dw-slot-v'>{_pct(slot['win_rate'])}"
-            f"<span class='dw-slot-d'>({_signed(slot['lift'])})</span></span></div>"
+            f"<span class='dw-slot-d {_lift_class(slot['lift'])}'>({_signed(slot['lift'])})</span></span></div>"
         )
     slots_section = (
         f"<section class='dw-slots' aria-label='{esc(copy['slots_title'], quote=True)}'>"

@@ -3835,6 +3835,8 @@ def render_html(
                 return entry
 
             _destiny_payload = _destiny_entry(_destiny)
+            if _destiny.get("followups"):
+                _destiny_payload["followups"] = _destiny["followups"]
             _destiny_alt = _destiny.get("alt")
             if isinstance(_destiny_alt, dict) and _destiny_alt.get("item_id"):
                 _destiny_payload["alt"] = _destiny_entry(_destiny_alt)
@@ -4968,6 +4970,8 @@ def _run_shell_only(
         if not isinstance(di, dict) or not di.get("id"):
             continue
         rec = {**_destiny_rec(di), "prev": bool(di.get("prev"))}
+        if di.get("followups"):
+            rec["followups"] = di["followups"]
         if isinstance(di.get("alt"), dict) and di["alt"].get("id"):
             rec["alt"] = _destiny_rec(di["alt"])
         listed = [_destiny_rec(e) for e in di.get("items") or () if isinstance(e, dict) and e.get("id")]

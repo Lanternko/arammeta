@@ -187,6 +187,8 @@ arammeta 是一套玩家會在選角前、遊戲中或賽後快速掃讀的決�
 
 **The No Traffic-Light Rule.** 正負勝率使用低彩度文字、數值符號與位置共同表達，禁止只以紅綠色宣告好壞。
 
+新增勝率差數字預設使用 `wr-delta` 搭配 `liftToneClass(lift)`，傳入比例值，靜態頁與 `_lift_class` 同步。依顯示到小數一位的百分點分色，負值用珊瑚紅，零用中性灰，正值未滿 3 用天藍，3 到未滿 7 用青綠，7 以上用亮綠粗體。深淺主題共用 `--wr-1`、`--wr-3` 至 `--wr-6`。增幅勝率優先依相對基準的差值著色，缺少差值時才和 50% 比較。此色階只影響呈現，保留原本的排序和 tier 規則。
+
 ## Typography
 
 **Display Font:** Outfit，fallback 為 Noto Sans TC 與 sans-serif

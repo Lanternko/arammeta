@@ -22,6 +22,7 @@ import csv
 import hashlib
 import html
 from io import BytesIO
+from itertools import combinations
 import json
 import math
 import re
@@ -36,7 +37,10 @@ import httpx
 from aram_nn import patch_snapshot
 from aram_nn.site.patch_extract import patch_range, scan_db
 from aram_nn.site.augment_strings import augment_description_text
-from aram_nn.site.item_families import canonical_item_id, item_families_payload
+from aram_nn.site.item_families import (
+    AUGMENT_GATED_ITEM_IDS, DESTINY_EXCLUDED_ITEM_IDS, DESTINY_FOLLOWUP_EXCLUSIONS,
+    canonical_item_id, item_families_payload,
+)
 from aram_nn.site.augment_taxonomy import (
     AUGMENT_CATEGORY_ORDER,
     AUGMENT_CATEGORY_LABELS,
@@ -239,6 +243,8 @@ DESTINY_MIN_DESTINY_GAMES = 150
 # high-roll/augment-combo items (<8% of 3081 games) from beating core builds
 # while preserving champion coverage.
 DESTINY_MIN_PICK_SHARE = 0.08
+DESTINY_CORE_SHARE = 0.50
+DESTINY_CORE_MIN_LCB = -0.025
 # Maximum point-estimate lift gap between #1 and the runner-up ``alt``: paired
 # with 95% CI overlap, this lets large-sample champions show genuinely close
 # second builds without letting wide low-sample CIs surface much weaker items.
@@ -251,10 +257,7 @@ DESTINY_ALT_MAX_LIFT_GAP = 0.025
 DESTINY_LIST_MIN_PICK_SHARE = 0.03
 DESTINY_LIST_LIFT_WEIGHT = 4.0
 DESTINY_LIST_MAX = 8
-# Never recommended next to 命定武器, though they still count toward the
-# legendary-item strata: these 6000-gold upgraded items (究極九頭蛇 226668,
-# 虛空獻祭 223069, 烏莉特的法帽 228002) are not picks players can aim for.
-DESTINY_EXCLUDED_ITEM_IDS = frozenset({223069, 226668, 228002})
+
 GUARDIAN_STARTER_ITEM_IDS = frozenset({2051, 3112, 3177, 3184})
 ANTIHEAL_COMPONENT_NAME_KEYWORDS = (
     "oblivion orb",
@@ -555,18 +558,6 @@ AD_BRUISER_ITEM_KEYWORDS = (
 )
 
 HEARTSTEEL_ITEM_IDS = {3084, 223084, 323084}
-# Augment quest / anvil rewards — not shop-buildable core items. Exclude from
-# build recs and 版本變動 item ladders so they don't crowd out real purchases.
-# IDs cover base + mode-remapped catalogue variants (CDragon often keeps several).
-AUGMENT_GATED_ITEM_IDS = frozenset({
-    223069,  # Void Immolation (Icathia's Fall / Sunfire+Hollow fuse)
-    228002,  # Wooglet's Witchcap
-    1111,    # Jarvan I's
-    4403,    # The Golden Spatula
-    224403,  # The Golden Spatula (mode id)
-    664403,  # The Golden Spatula (mode id)
-    994403,  # Golden Spatula (LCU / live Mayhem id)
-})
 ROLE_RANGED_ALIAS_OVERRIDES = {"Kayle"}
 HEARTSTEEL_TANK_FOLLOWUP_STYLES = {"tank"}
 HEARTSTEEL_BRUISER_FOLLOWUP_STYLES = {
@@ -4010,11 +4001,14 @@ def _scan_destiny_counters(
     queue_id: int,
     patch_prefix: str | None,
     items_ok: set[int] | frozenset[int],
-) -> tuple[dict[int, list[int]], dict[tuple[int, int], list[int]]]:
+    *,
+    include_pairs: bool = False,
+):
     """One pass over a patch -> the raw tallies ``compute_champ_destiny_items`` ranks.
 
     Split out so a closed patch's tallies can be frozen (``settled_champ_destiny_items``)
-    instead of re-read on every build.
+    instead of re-read on every build. Only a live build requests pair
+    counters, keeping closed-patch snapshot formats unchanged.
     """
     items_ok = frozenset(int(i) for i in items_ok)
 
@@ -4023,6 +4017,7 @@ def _scan_destiny_counters(
         # for all players, per (champion, item) for holders of that item.
         totals: dict[int, list[int]] = {}
         cells: dict[tuple[int, int], list[int]] = {}
+        pairs: dict[tuple[int, int, int], list[int]] = {}
         for blue_wins, participants_json in rows:
             if not participants_json:
                 continue
@@ -4057,7 +4052,15 @@ def _scan_destiny_counters(
                         cell = cells[(cid, item_id)] = [0] * 28
                     cell[j] += won
                     cell[j + 1] += 1
-        return totals, cells
+                if include_pairs and has_destiny:
+                    for a, b in combinations(sorted(held - DESTINY_FOLLOWUP_EXCLUSIONS), 2):
+                        key = (cid, a, b)
+                        pair = pairs.get(key)
+                        if pair is None:
+                            pair = pairs[key] = [0] * 28
+                        pair[j] += won
+                        pair[j + 1] += 1
+        return (totals, cells, pairs) if include_pairs else (totals, cells)
 
     def merge(acc, part):
         for into, more in zip(acc, part):
@@ -4071,11 +4074,13 @@ def _scan_destiny_counters(
 
     return _fold_patch(
         db_path, queue_id, patch_prefix,
-        scan="destiny_counters",
+        scan="destiny_with_pairs" if include_pairs else "destiny_counters",
         select="blue_wins, participants_json",
         fold=fold,
         merge=merge,
-        inputs=(DESTINY_AUGMENT_ID, sorted(items_ok)),
+        inputs=(DESTINY_AUGMENT_ID, sorted(items_ok)) + (
+            (sorted(DESTINY_FOLLOWUP_EXCLUSIONS),) if include_pairs else ()
+        ),
     )
 
 def _destiny_fingerprint(items_ok: set[int] | frozenset[int]) -> str:
@@ -4147,6 +4152,31 @@ def settled_champ_destiny_items(
     )
 
 
+def _destiny_followups(picks, cells, pairs) -> None:
+    """Rank companions among 3081 holders with the primary item, at equal item counts."""
+    candidates = defaultdict(list)
+    for (cid, a, b), pair in pairs.items():
+        first = picks.get(cid, {}).get("item_id")
+        if first not in (a, b):
+            continue
+        total = cells[cid, first]
+        games = sum(pair[3::4])
+        n = sum(total[3::4])
+        if min(games, n - games) < DESTINY_MIN_DESTINY_GAMES or games < DESTINY_MIN_PICK_SHARE * n:
+            continue
+        gain = _mh_stratified_diff(total, pair, 2)
+        if gain is None:
+            continue
+        lift, half = gain
+        lower = lift - half
+        if lift <= 0 or lower < DESTINY_CORE_MIN_LCB:
+            continue
+        score = games / n * (1 + DESTINY_LIST_LIFT_WEIGHT * lower)
+        candidates[cid].append((-score, b if first == a else a))
+    for cid, choices in candidates.items():
+        picks[cid]["followups"] = [iid for _, iid in sorted(choices)[:2]]
+
+
 def compute_champ_destiny_items(
     db_path: Path,
     queue_id: int,
@@ -4157,6 +4187,7 @@ def compute_champ_destiny_items(
     min_destiny_games: int = DESTINY_MIN_DESTINY_GAMES,
     min_pick_share: float = DESTINY_MIN_PICK_SHARE,
     alt_max_lift_gap: float = DESTINY_ALT_MAX_LIFT_GAP,
+    include_pairs: bool = False,
     counters: tuple[dict[int, list[int]], dict[tuple[int, int], list[int]]] | None = None,
 ) -> dict[int, dict]:
     """Best legendary item to hold alongside 命定武器, per champion.
@@ -4165,16 +4196,16 @@ def compute_champ_destiny_items(
     (capped at 6), so "has the item" is not confounded with "survived long enough
     to build full".  For item ``i``: ``gate`` is the stratified (Mantel-Haenszel)
     win-rate difference holding vs not holding ``i`` among 3081 holders and
-    ``base`` is the same among non-holders of 3081.  An item qualifies only when
-    the ``gate`` lower bound is above 0, it clears ``min_destiny_games`` with
-    3081, ``min_side_games`` without 3081, and accounts for at least
-    ``min_pick_share`` of that champion's 3081 games.  Qualifying items rank by
-    the ``gate`` 95% lower bound (``lcb``), matching the displayed ``lift`` and
-    avoiding negative-``base`` inflation from off-meta items.
+    ``base`` is the same among non-holders of 3081.  Both choices must clear the sample and share floors.
+    Require at least one positive 95% lower bound. A majority build with
+    positive lift and limited downside can outrank that strongest signal
+    by share weighted by conservative lift. Share measures ownership at
+    game end, not purchase order.
 
     Returns ``{champion_id: {"item_id", "lift", "lcb", "synergy", "synergy_lcb",
     "share", "wr", "alt"?, "items"}}`` where ``lift``/``lcb`` are the gate and its lower bound.  ``alt``
-    (same keys) is the runner-up when its 95% CI overlaps the winner's
+    retains the strongest signal if displaced, otherwise the runner-up
+    when its 95% CI overlaps the winner's
     (``ucb >= top["lcb"]``) and its point-estimate ``lift`` is within
     ``alt_max_lift_gap`` of the winner.  Champions with no qualifying item are
     absent, and the site renders the augment card as before.  ``items`` lists
@@ -4189,11 +4220,18 @@ def compute_champ_destiny_items(
     items_ok = {int(i) for i in legendary_ids or ()}
     if not items_ok:
         return {}
-    totals, cells = counters if counters is not None else _scan_destiny_counters(
-        db_path, queue_id, patch_prefix, items_ok
-    )
+    pairs = {}
+    if counters is not None:
+        totals, cells = counters
+    elif include_pairs:
+        totals, cells, pairs = _scan_destiny_counters(
+            db_path, queue_id, patch_prefix, items_ok, include_pairs=True
+        )
+    else:
+        totals, cells = _scan_destiny_counters(db_path, queue_id, patch_prefix, items_ok)
 
     ranked: dict[int, list[tuple[float, dict]]] = {}
+    core: dict[int, list[dict]] = {}
     listed: dict[int, list[dict]] = {}
     for (cid, item_id), held in cells.items():
         if item_id in DESTINY_EXCLUDED_ITEM_IDS:
@@ -4222,33 +4260,41 @@ def compute_champ_destiny_items(
             continue
         gate_diff, gate_half = gate
         gate_lcb = gate_diff - gate_half
-        if gate_lcb <= 0:
+        if gate_diff <= 0 or gate_lcb < DESTINY_CORE_MIN_LCB:
             continue
         gate_ucb = gate_diff + gate_half
         synergy = gate_diff - base[0]
         synergy_lcb = synergy - math.sqrt(gate_half ** 2 + base[1] ** 2)
-        ranked.setdefault(cid, []).append((
-            gate_ucb,
-            {
-                "item_id": item_id,
-                "lift": gate_diff,
-                "lcb": gate_lcb,
-                "synergy": synergy,
-                "synergy_lcb": synergy_lcb,
-                # Among this champion's 3081 games: share that held the item,
-                # and the raw win rate of those games (display only).
-                "share": n_yes / n_tot_yes,
-                "wr": sum(held[4 * k + 2] for k in range(7)) / n_yes,
-            },
-        ))
+        rec = {
+            "item_id": item_id,
+            "lift": gate_diff,
+            "lcb": gate_lcb,
+            "synergy": synergy,
+            "synergy_lcb": synergy_lcb,
+            # Among this champion's 3081 games: share that held the item,
+            # and the raw win rate of those games (display only).
+            "share": n_yes / n_tot_yes,
+            "wr": sum(held[4 * k + 2] for k in range(7)) / n_yes,
+        }
+        if gate_lcb > 0:
+            ranked.setdefault(cid, []).append((gate_ucb, rec))
+        if share >= DESTINY_CORE_SHARE:
+            core.setdefault(cid, []).append(rec)
+
+    def priority(rec: dict) -> tuple[float, float, int]:
+        score = rec["share"] * (1 + DESTINY_LIST_LIFT_WEIGHT * rec["lcb"])
+        return score, rec["lcb"], -rec["item_id"]
 
     best: dict[int, dict] = {}
     for cid, recs in ranked.items():
         # ties go to the lower item id so the payload is deterministic regardless
         # of database row order.
         recs.sort(key=lambda pair: (-pair[1]["lcb"], pair[1]["item_id"]))
-        top = dict(recs[0][1])
-        if len(recs) > 1:
+        strongest = recs[0][1]
+        top = dict(max([strongest, *core.get(cid, ())], key=priority))
+        if top["item_id"] != strongest["item_id"]:
+            top["alt"] = dict(strongest)
+        elif len(recs) > 1:
             alt_ucb, alt_rec = recs[1]
             if alt_ucb >= top["lcb"] and (top["lift"] - alt_rec["lift"]) <= alt_max_lift_gap:
                 top["alt"] = dict(alt_rec)
@@ -4258,6 +4304,8 @@ def compute_champ_destiny_items(
         )
         top["items"] = items[:DESTINY_LIST_MAX]
         best[cid] = top
+    if pairs:
+        _destiny_followups(best, cells, pairs)
     return best
 
 
@@ -4307,7 +4355,8 @@ def merge_destiny_items_with_previous(
         item_id = int(rec["item_id"])
         if not _item_unchanged(item_id):
             continue
-        carried = {k: v for k, v in rec.items() if k != "alt"}
+        # Companions are patch-specific. Refill from current champion cores.
+        carried = {k: v for k, v in rec.items() if k not in ("alt", "followups")}
         carried.update(
             item_id=item_id,
             lift=float(rec["lift"]),

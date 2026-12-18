@@ -2,7 +2,11 @@ import json
 import re
 
 from aram_nn.site.destiny_page import (
+    _lift_class,
+    _signed,
+    champion_destiny_details,
     destiny_common_items,
+    destiny_rows,
     destiny_faqs,
     destiny_summary,
     destiny_view_model,
@@ -34,7 +38,7 @@ def _payload():
                 ],
             }
         },
-        "itemLut": {"3089": {"e": "Rabadon's Deathcap", "z": "死亡之帽"}, "3032": {"e": "Yun Tal", "z": "芮蘭颶風箭"}},
+        "itemLut": {"3115": {"e": "Nashor", "z": "Nashor"}, "3089": {"e": "Rabadon's Deathcap", "z": "死亡之帽"}, "3032": {"e": "Yun Tal", "z": "芮蘭颶風箭"}},
         "champs": {
             "10": {"name_zh": "凱爾", "name_en": "Kayle", "alias": "Kayle", "tags": ["Marksman"], "wr": 0.512,
                    "destinyItem": {"id": 3032, "lift": 0.066, "wr": 0.612, "pick": 0.254,
@@ -57,7 +61,8 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     (tmp_path / "api" / "champions").mkdir()
     (tmp_path / "api" / "champions" / "10.json").write_text(json.dumps({
         "poolAugments": [{"id": 1054, "wr": 0.6}, {"id": 3081, "g": 999, "wr": 0.583}],
-        "items": {"top": [{"items": [{"id": 3032}, {"id": 3089}]}]},
+        "items": {"top": [{"items": [{"id": 3032}, {"id": 3089}]},
+                          {"items": [{"id": 3089}, {"id": 3115}]}]},
     }), encoding="utf-8")
 
     pages = write_destiny_pages(tmp_path)
@@ -69,7 +74,9 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert zh.index("安妮") < zh.index("凱爾")  # strongest gain first
     assert "+6.6%" in zh and "上版資料" in zh
     build = zh[zh.index("<ol class='dw-build'>"):]
-    assert "›" not in build[:build.index("</ol>")]  # numbered steps, no arrows
+    steps = build[:build.index("</ol>")]
+    assert steps.count("<span aria-hidden='true'>&gt;</span>") == steps.count("<li>") - 1
+    assert steps.endswith("</span></li>") and not steps.endswith("&gt;</span></li>")
     assert "href='/champions/kayle/'" in zh and "/champions/annie/" not in zh
     assert "版本 26.23" in zh
     assert "href='https://arammeta.com/augments/weapon-of-destiny/'" in zh
@@ -84,7 +91,7 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert "data-tags='Mage'" in zh
     assert "火女" in zh  # nickname alias included in search keys
     # Column order: champion > first item > alternative > gain > pick-rate meter.
-    assert "<span>英雄</span><span></span><span></span>" in zh and "<div class='dw-sec'>出裝</div>" in zh
+    assert "<span>英雄</span><span></span><span></span>" in zh and "<div class='dw-sec'>建議出裝</div>" in zh
     kayle = zh[zh.rindex("<li class='dw-row'", 0, zh.index("href='/champions/kayle/'")):]
     kayle = kayle[:kayle.index("</details>")]
     # Visible summary is icons in priority order; names and build path sit in the dropdown.
@@ -95,7 +102,7 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert "61.2%" not in summary and "61.2%" in more  # full win rate only when opened
     assert "58.3%" not in kayle and "999" not in kayle
     build = more[more.index("<ol class='dw-build'>"):]
-    assert build[:build.index("</ol>")].count("<li>") == 2  # 3032 then 3089, best not repeated
+    assert build[:build.index("</ol>")].count("<li>") == 3  # duplicate first item skipped, next pair fills slot three
     cn = (tmp_path / "zh-cn/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "<html lang='zh-Hans'>" in cn and "凯尔" in cn and "灭世者的死亡之帽" in cn
     assert "href='/zh-cn/champions/kayle/'" in cn
@@ -207,7 +214,8 @@ def test_destiny_rows_show_item_win_rate_with_gain_and_pick_rate(tmp_path):
     # Dropdown item table, in payload order; the engine's picks are tagged and the
     # pick-rate bar is drawn to scale.
     kayle = zh[zh.index("data-item='3032'><details>"):]
-    assert "<span class='dw-alt'><span class='dw-ico' style='width:44px;height:44px'>" in kayle
+    assert kayle.split("</summary>", 1)[0].count("width:40px;height:40px") == 2
+    assert "<span class='dw-alt'><span class='dw-or' aria-hidden='true'>/</span><span class='sr-only'>或</span>" in kayle
     kayle = kayle[:kayle.index("</details>")]
     table = kayle[kayle.index("<ol class='dw-items'>"):]
     assert table.index("死亡之帽") < table.index("芮蘭颶風箭")
@@ -244,3 +252,41 @@ def test_destiny_page_renders_slots_visible_faq_footer_and_beacon(tmp_path):
     assert "<footer class='page-footer dw-footer'>" in zh
     assert "每隻英雄第一件該出什麼" not in zh
     assert "<span>第一件</span>" not in zh and "<span>或</span>" not in zh
+
+def test_lift_colors_follow_displayed_points():
+    assert [_lift_class(v) for v in (-.01, -.0001, 0, .008, .03, .069, .07)] == [
+        "is-neg", "is-flat", "is-flat", "is-small", "is-pos", "is-pos", "is-high",
+    ]
+    assert _signed(-.0001) == _signed(0) == "0.0%"
+
+def test_three_item_build_prefers_destiny_then_matching_core_then_singles():
+    data = _payload()
+    data["itemLut"]["100"] = {"e": "Other", "z": "Other"}
+    pick = data["champs"]["10"]["destinyItem"]
+    detail = {"pairs": [["100", "3089"], ["3032", "3115"]], "singles": [["3089"]]}
+
+    def build():
+        rows = destiny_rows(data, {}, locale="en", details={"10": detail})
+        return [it["id"] for row in rows if row["cid"] == "10" for it in row["build"]]
+
+    assert build() == ["3032", "3115", "100"]
+    detail["triples"] = [["3032", "3089", "100"], ["3032", "3115", "3089"]]
+    assert build() == ["3032", "3089", "100"]
+    pick["followups"] = [3115]
+    assert build() == ["3032", "3115", "3089"]
+    pick["followups"] = [3089, 3115]
+    assert build() == ["3032", "3089", "3115"]
+    data["itemLut"]["226668"] = {"e": "Upgrade", "z": "Upgrade"}
+    pick["followups"] = [3032, 99999, 226668]
+    detail["triples"] = []
+    detail["pairs"] = [["3032", "3115"]]
+    assert build() == ["3032", "3115", "3089"]
+    detail["singles"] = []
+    assert build() == []
+
+def test_core_fallback_requires_observed_triple():
+    detail = champion_destiny_details({"itemClusters": {"groups": [{
+        "core": [{"id": 1}, {"id": 2}],
+        "options": [{"id": 3, "exactGames": 149}, {"id": 4, "exactGames": 150}],
+    }]}})
+    assert detail["triples"] == [["1", "2", "4"]]

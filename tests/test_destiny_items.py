@@ -251,6 +251,38 @@ class DestinyItemSelectionTests(unittest.TestCase):
         self.assertEqual(rec["item_id"], 1)
         self.assertNotIn("alt", rec)
 
+    def test_majority_build_can_displace_but_preserve_strong_niche_pick(self):
+        players = _both(1, (1,), 890, 470, 100, 50) + _both(1, (2,), 110, 65, 100, 50)
+        for lift, half, winner in [(0.008, 0.02, 1), (-0.001, 0.01, 2), (0.008, 0.05, 2)]:
+            def fake(tot, held, offset):
+                return (lift, half) if sum(held[3::4]) == 890 else (0.052, 0.04)
+
+            self.db_path.unlink(missing_ok=True)
+            with mock.patch.object(engine, "_mh_stratified_diff", fake):
+                rec = self._recs(players)[1]
+            self.assertEqual(rec["item_id"], winner)
+            if winner == 1:
+                self.assertEqual(rec["alt"]["item_id"], 2)
+
+    def test_destiny_followups_condition_on_first_item_and_augment(self):
+        players = (
+            _both(1, (1, 2), 400, 320, 400, 40)
+            + _both(1, (1, 3), 400, 200, 400, 360)
+            + _both(1, (2, 3), 800, 240, 800, 400)
+        )
+        rec = self._recs(players, include_pairs=True)[1]
+        self.assertEqual(rec["item_id"], 1)
+        self.assertEqual(rec["followups"], [2])
+
+    def test_destiny_followups_ignore_unmatched_item_counts(self):
+        players = (
+            _both(1, (1, 2), 400, 320, 400, 200)
+            + _both(1, (1,), 400, 200, 400, 200)
+            + _both(1, (2, 3), 800, 240, 800, 400)
+        )
+        rec = self._recs(players, include_pairs=True)[1]
+        self.assertNotIn("followups", rec)
+
     def test_alt_boundary_is_inclusive(self) -> None:
         # Pin the per-item statistics (dyadic rationals for exact float math)
         # to test BOTH alt boundaries:
@@ -260,6 +292,8 @@ class DestinyItemSelectionTests(unittest.TestCase):
         players = []
         for item, n in ((1, 10), (2, 20)):
             players += _both(1, (item,), n, n // 2, 10, 5)
+        # Keep both shares below the majority threshold to isolate the close-call path.
+        players += _both(1, (3,), 15, 7, 0, 0)
         # winner: gate 0.125, half 0.015625 (1/64) -> lcb = 0.109375 (7/64)
         # cap passed as 0.03125 (1/32) so both boundaries are exact in IEEE-754.
         cases = [

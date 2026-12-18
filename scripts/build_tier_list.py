@@ -602,6 +602,7 @@ def main(
         queue_id,
         patch_prefix,
         destiny_legendary_ids,
+        include_pairs=True,
     )
     # Champions without a current-patch pick borrow the previous patch's, but only
     # while Data Dragon says the item is unchanged between the two catalogues
@@ -639,8 +640,8 @@ def main(
         f"({len(destiny_legendary_ids)} legendary items considered, "
         f"n >= {DESTINY_MIN_DESTINY_GAMES} with / {DESTINY_MIN_SIDE_GAMES} without 3081, "
         f"pick >= {DESTINY_MIN_PICK_SHARE:.0%} of 3081 games, "
-        f"item-count-stratified WR gain with 3081 LCB > 0, ranked by gate LCB, "
-        f"alt on CI overlap within {DESTINY_ALT_MAX_LIFT_GAP:.1%}; "
+        f"positive-LCB anchor, majority alternatives weighted by conservative gain, "
+        f"alt retains displaced anchor or close runner-up within {DESTINY_ALT_MAX_LIFT_GAP:.1%}; "
         f"{destiny_alt_n} with a second item; "
         f"{destiny_prev_n} carried over from {destiny_prev_prefix or 'n/a'})"
     )
