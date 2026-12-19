@@ -3608,7 +3608,6 @@
                     <dl class="aug-detail-stats">
                         <div class="wr-${wrToneTier(e)}"><dt>${escHtml(pickLang('勝率', 'Win rate'))}</dt><dd>${pct(e.wr)}</dd></div>
                         <div><dt>${escHtml(pickLang('選用率', 'Pick rate'))}</dt><dd>${pct(pickRate)}</dd></div>
-                        <div><dt>${escHtml(pickLang('場次', 'Games'))}</dt><dd>${escHtml(fmtInt(e.g))}</dd></div>
                     </dl>`;
                 const tipHtml = `
                     <div class="item-tip-card aug-tile-tip">
@@ -3763,7 +3762,10 @@
         detail.className = 'aug-detail ' + Array.from(tile.classList).filter(c => /^rarity-/.test(c)).join(' ');
         detail.setAttribute('role', 'region');
         detail.setAttribute('aria-label', tile.querySelector('.aug-tile-name').textContent);
-        detail.innerHTML = src ? src.innerHTML : '';
+        const summary = document.createElement('div');
+        summary.className = 'aug-detail-summary';
+        summary.innerHTML = src ? src.innerHTML : '';
+        detail.appendChild(summary);
         // The pick-round strip lives once in the hover-tip source; touch has no
         // tip, so the detail row borrows a copy of it.
         const slots = tile.querySelector('.item-tip-src .aug-slots');

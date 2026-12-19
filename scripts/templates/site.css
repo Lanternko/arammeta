@@ -10639,19 +10639,14 @@
     }
     /* Detail row: spans the whole grid row under the opened tile. */
     .aug-detail {
-        --rar: var(--border-strong, #3a4150);
         grid-column: 1 / -1;
         min-width: 0;
-        padding: 12px 14px;
-        border: 1px solid var(--rar);
-        border-radius: var(--r-sm);
-        background: color-mix(in oklab, var(--rar) 8%, var(--bg));
+        padding: 16px 8px;
+        border-block: 1px solid var(--border);
     }
-    .aug-detail.rarity-silver { --rar: #c9d1dc; }
-    .aug-detail.rarity-gold { --rar: #f0c14b; }
-    .aug-detail.rarity-prismatic { --rar: #d7a8ff; }
+    .aug-detail-summary { min-width: 0; }
     .aug-detail-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .aug-detail-name { font-size: 15px; font-weight: 800; }
+    .aug-detail-name { font-size: 20px; line-height: 1.25; font-weight: 800; }
     .aug-detail-set {
         padding: 1px 7px;
         border: 1px solid var(--border);
@@ -10665,10 +10660,10 @@
     .aug-detail-verdict.is-good { color: var(--wr-5); }
     .aug-detail-verdict.is-bad { color: var(--wr-1); }
     .aug-detail-desc {
-        margin: 6px 0 0;
+        margin: 8px 0 0;
         color: var(--text-muted);
-        font-size: 13px;
-        line-height: 1.5;
+        font-size: 14px;
+        line-height: 1.65;
         overflow-wrap: anywhere;
     }
     .aug-detail-destiny {
@@ -10683,14 +10678,14 @@
         gap: 6px 22px;
         margin: 10px 0 0;
     }
-    .aug-detail-stats div { display: flex; align-items: baseline; gap: 6px; }
+    .aug-detail-stats div { display: grid; gap: 2px; align-content: end; }
     .aug-detail-stats dt { color: var(--text-muted); font-size: 12px; }
     .aug-detail-stats dd {
         margin: 0;
-        font-size: 15px;
-        font-weight: 800;
+        font: 600 19px/1.1 Barlow,var(--font-ui);
         font-variant-numeric: tabular-nums;
     }
+    .aug-detail-stats div:first-child dd { font-size: 28px; font-weight: 800; }
     .aug-tier-more[hidden] { display: none; }
     .aug-tier-more { display: block; width: 100%; margin-top: 8px; justify-content: center; }
     .aug-tile-empty-list { list-style: none; margin: 0; padding: 0; }
@@ -10718,8 +10713,21 @@
     /* 第幾選 block inside a tile's hover tip and detail row: same wr-tier
        colours as the tile numbers, neutral grey structure, scoped so the 增幅榜
        board tip keeps its own look. */
-    .aug-detail .aug-slots { --tip-surface: color-mix(in oklab, var(--rar) 8%, var(--bg)); }
-    .aug-detail .aug-slots.is-tile { max-width: 340px; }
+    .aug-detail .aug-slots.is-tile { --tip-surface: var(--bg); max-width: 440px; }
+    @container aug-list (min-width: 680px) {
+        .aug-detail { padding: 20px 16px; }
+        .aug-detail:has(> .aug-slots) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(300px, 43%);
+            align-items: center;
+            gap: 4%;
+        }
+        .aug-detail .aug-slots.is-tile { margin: 0; padding: 0; border: 0; justify-self: center; width: 100%; }
+        .aug-detail .aug-slots.is-tile .aug-slots-head { font-size: 13px; color: var(--text); }
+        .aug-detail-name { font-size: 23px; }
+        .aug-detail-stats { gap: 32px; margin-top: 14px; }
+        .aug-detail-stats div:first-child dd { font-size: 32px; }
+    }
     .aug-slots.is-tile { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
     .aug-slots.is-tile .aug-slots-head { margin-bottom: 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; }
     .aug-slots.is-tile .aug-curve-base { stroke: var(--text-muted); stroke-opacity: 0.5; stroke-width: 1.5; }
@@ -11243,6 +11251,59 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
 
 :root { --home-prism-frame:conic-gradient(from 32deg,#fff,#69edff 8%,#5040ce 16%,#edbcff 24%,white 28%,#78eaff 39%,#404ddd 48%,#ad68fa 58%,white 66%,#6eddff 75%,#5541c8 87%,#ffa9ee 94%,white) }
 :root { --home-gold-frame:linear-gradient(140deg,#ffe3a5,#ba8146 41%,#f8d88a 68%,#a57442) }
+/* A narrow moving reflection sits above the frame, leaving text and art still. */
+@property --aug-reflection {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+@keyframes aug-reflection-turn { to { --aug-reflection: 360deg; } }
+.aug-tile.rarity-prismatic:not(.is-podium) {
+    --frame-shade: color-mix(in srgb, var(--bg) 68%, transparent);
+    border-color: transparent;
+    background: linear-gradient(var(--surface),var(--surface)) padding-box,
+        linear-gradient(var(--frame-shade),var(--frame-shade)) border-box, var(--rar-frame) border-box;
+}
+.aug-tile.rarity-prismatic:not(.is-podium):is(:hover,:focus-visible,[aria-expanded="true"]) {
+    --frame-shade: transparent;
+}
+.aug-tile.rarity-prismatic.is-podium[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--text); }
+@media (prefers-reduced-motion: no-preference) {
+    .aug-tile.rarity-prismatic.is-podium::after {
+        content: "";
+        position: absolute; inset: -2px; border-radius: inherit; padding: 2px;
+        pointer-events: none;
+        background: conic-gradient(from var(--aug-reflection),transparent 0deg, #b9faff99 19deg,
+            white 32deg, transparent 44deg, transparent 195deg, #ffdcffbd 215deg, transparent 230deg);
+        mask: linear-gradient(black,black) content-box, linear-gradient(black,black);
+        mask-composite: exclude;
+        animation: aug-reflection-turn 8s linear infinite;
+    }
+}
+html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic {
+    --prism-key: linear-gradient(112deg,#b29bff,#efcdff 31%,#9deaff 65%,#cfbaff);
+    position: relative;
+}
+html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:is(.is-active,:hover,:focus-visible) {
+    background: var(--prism-key)!important;
+    color: #17112c!important;
+    box-shadow: inset 0 2px 0 #ffffffb3, inset 0 -3px 0 #52389880;
+}
+.aug-rarity-chip.rarity-kPrismatic::after {
+    content:""; pointer-events:none; position:absolute; inset:0;
+    background:linear-gradient(110deg,transparent 30%,#ffffff99 50%,transparent 70%) 110% 0 / 260% 100% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .aug-rarity-chip.rarity-kPrismatic::after { transition: background-position .52s ease; }
+    .aug-rarity-chip.rarity-kPrismatic:is(:hover,:focus-visible)::after { background-position: -10% 0; }
+}
+html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:active {
+    box-shadow: inset 0 3px 5px #33276975;
+}
+html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:focus-visible {
+    outline: 2px solid currentColor; outline-offset: -4px;
+}
+
 /* Shared prismatic covers and home tier list. */
 html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 .site-header #lang-toggle-label { display:none }

@@ -85,7 +85,7 @@ class PlayerHistoryUiTests(unittest.TestCase):
             re.findall(r"class='nav-tab(?: nav-wrapped)?' (?:id|href)='([^']+)'", nav),
             ["tab-champions", "tab-augments", "nav-destiny", "tab-changes", "/draft/", "nav-wrapped"],
         )
-        self.assertIn("年度回顧 · 僅限台港澳", nav)
+        self.assertIn("href='/wrapped/'>年度回顧</a>", nav)
         self.assertNotIn("id='tab-game'", html)
         self.assertIn("id='header-search'", html)
         self.assertEqual(html.split("<header ", 1)[1].split("</header>", 1)[0].count("data-role-seg="), 7)

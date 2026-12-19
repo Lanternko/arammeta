@@ -909,7 +909,7 @@ def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> st
             "data-href-en='/en/draft/' data-i18n-zh='陣容推薦' data-i18n-zh-cn='阵容推荐' data-i18n-en='Draft'>陣容推薦</a>"
         )
     parts.append(
-        "<a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧 · 僅限台港澳</a>"
+        "<a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧</a>"
     )
     parts.append("<span class='nav-ind' aria-hidden='true'></span>")
     parts.append("</nav>")
