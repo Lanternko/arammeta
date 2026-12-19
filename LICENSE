@@ -1,3 +1,41 @@
+arammeta licensing terms
+Copyright (c) 2026 Lanternko
+
+These terms apply from this revision forward. They do not revoke permissions
+already granted for previously released copies. Third-party materials remain
+under their respective owners' terms. Only rights held by Lanternko are granted.
+
+1. Crawler, statistics and models - attribution required
+
+This section covers src/aram_nn/lcu/, src/aram_nn/models/, scripts/lcu_*.py,
+scripts/crawler_mac.py and scripts/tierlist_engine.py.
+
+You may use, copy, modify, distribute, sublicense and sell this code, including
+in commercial products, provided you retain this section, the copyright notice
+and the disclaimer below in copies or substantial portions. If you distribute
+a project incorporating this code or its adaptations, or operate a public
+service using them, visibly credit Lanternko in the project's README, credits
+or About page with a link to either:
+  https://github.com/Lanternko/arammeta
+  https://arammeta.com/
+Pass these conditions on to recipients. No endorsement is implied.
+
+2. Website - all rights reserved
+
+This section covers scripts/templates/, scripts/tierlist_render.py,
+scripts/build_tier_list.py, scripts/build_site_assets.py, scripts/build_wrapped*.py,
+src/aram_nn/site/{champion_shell,champion_analysis,column,destiny_page,route_intro,static_og,classic_status}.py
+and the original website HTML, CSS, JavaScript, artwork and copy under docs/.
+Normal browsing, linking and browser caching are permitted. No permission is
+granted to reproduce, adapt, redistribute or deploy these materials as another
+site or product without prior written permission. Build your own interface.
+Published statistics are governed separately by README.md (Data use terms).
+Nothing here restricts rights granted by law or by GitHub's terms of service.
+
+3. Remaining first-party software and accompanying documentation - MIT License
+
+The disclaimer at the end also applies to sections 1 and 2.
+
 MIT License
 
 Copyright (c) 2026 Lanternko

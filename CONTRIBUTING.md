@@ -134,5 +134,5 @@ python scripts/lcu_collector.py merge-db --out-db data/lcu/games_merged.db --glo
 ## 法律 / 隱私
 
 - 你貢獻的資料只含 game_id（Riot 內部編號）、英雄 IDs、augment IDs、勝負 — **沒有任何 PUUID / 召喚師名稱 / 帳號識別**
-- 資料隨 [tier list 網站](https://arammeta.com/) 公開可下載（MIT License）
+- 網站發布聚合統計，使用條件見 [資料使用條款](README.md#data-use-terms)。
 - 不會被用於訓練商業模型或轉售
