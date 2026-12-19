@@ -3210,14 +3210,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // The grid holds every pair past the sample floor; until the reader expands
     // it, show whole rows only (see champAugCollapsedCount).
     let champAugExpanded = false;
-    // The top three of the current sort are featured tiles (wide, horizontal).
-    const CHAMP_AUG_PODIUM = 3;
-    // Desktop shows about three rows; a phone shows the three featured rows
-    // plus five rows of plain tiles.
-    const CHAMP_AUG_COLLAPSED_ROWS = 3;
+    // Narrow layouts feature two pairs. Wide layouts feature one complete row.
     const CHAMP_AUG_COLLAPSED_PLAIN_ROWS = 5;
-    // Below this many columns a featured tile takes a whole row.
-    const CHAMP_AUG_WIDE_MIN_COLS = 6;
     // Plain-language verdict per augment: 推薦 when the lift clears its 80%
     // sampling interval above zero, 避開 when it clears it below, else no chip.
     // Casual players read the word; the interval math stays out of sight.
@@ -3377,7 +3371,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     </div>`;
             }).join('');
             // JS hides the button again when the collapsed count already shows everything.
-            const more = entries.length > CHAMP_AUG_PODIUM + 1
+            const more = entries.length > 4
                 ? `<button type="button" class="tool-btn aug-tier-more" data-aug-expand data-total="${entries.length}"></button>`
                 : '';
             // Three or fewer pairs past the sample floor reads as "not enough data".
@@ -3428,7 +3422,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 });
                 tiles.forEach((tile, i) => {
                     grid.appendChild(tile);
-                    tile.classList.toggle('is-podium', i < CHAMP_AUG_PODIUM);
                     tile.querySelector('.aug-tile-rank').textContent = String(i + 1);
                 });
                 layoutChampAugGrid(grid);
@@ -3436,11 +3429,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
         });
     }
     /** Tiles shown while collapsed: whole rows, featured tiles' columns counted. */
-    function champAugCollapsedCount(cols, wide) {
-        const cells = wide
-            ? CHAMP_AUG_COLLAPSED_ROWS * cols - CHAMP_AUG_PODIUM * 2
-            : CHAMP_AUG_COLLAPSED_PLAIN_ROWS * cols;
-        return CHAMP_AUG_PODIUM + cells;
+    function champAugCollapsedCount(cols, featured) {
+        return featured + cols * (cols >= 6 ? 2 : CHAMP_AUG_COLLAPSED_PLAIN_ROWS);
     }
     /** Column-dependent layout of one visible grid: featured width, collapsing, show-all button. */
     function layoutChampAugGrid(grid) {
@@ -3450,12 +3440,16 @@ const feedbackFab = document.querySelector('.feedback-fab');
         // calls back with its real width once it is shown.
         if (!pane || pane.hidden || !grid.offsetWidth) return;
         grid._augWidth = grid.offsetWidth;
-        const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length);
-        const wide = cols >= CHAMP_AUG_WIDE_MIN_COLS;
+        const style = getComputedStyle(grid);
+        const tracks = Number(style.getPropertyValue('--tracks') || 2);
+        const cols = tracks / Number(style.getPropertyValue('--plain-span') || 1);
+        const wide = cols >= 6;
+        const featured = wide ? cols / 2 : 4;
         grid.classList.toggle('is-wide-podium', wide);
         const tiles = Array.from(grid.querySelectorAll('.aug-tile'));
-        const limit = champAugCollapsedCount(cols, wide);
+        const limit = champAugCollapsedCount(cols, featured);
         tiles.forEach((tile, i) => {
+            tile.classList.toggle('is-podium', i < featured);
             const hide = !champAugExpanded && i >= limit;
             if (hide && tile.getAttribute('aria-expanded') === 'true') closeAugDetail(grid);
             tile.hidden = hide;

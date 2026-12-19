@@ -10493,13 +10493,31 @@
     .aug-tile-extra .meta-help-tip::after { display: none; }
     .aug-tile-extra .meta-help-wrap { position: static; flex: 0 0 auto; }
 
+    /* Six tracks let two featured tiles sit above three regular tiles.
+       Size from the panel, since inline details can be narrower than the viewport. */
+    .aug-tier-pane { container: aug-list / inline-size; }
     .aug-tile-grid {
+        --tracks: 2;
+        --plain-span: 1;
+        --featured-span: 1;
         display: grid;
-        /* At most 8 columns (so a row is easy to count); fewer as the width shrinks. */
-        grid-template-columns: repeat(auto-fill, minmax(max(104px, calc((100% - 56px) / 8 - 0.5px)), 1fr));
+        grid-template-columns: repeat(var(--tracks), minmax(0, 1fr));
         gap: 8px;
     }
+    @container aug-list (min-width: 312px) and (width < 440px) {
+        .aug-tile-grid { --tracks: 6; --plain-span: 2; --featured-span: 3; }
+    }
+    @container aug-list (min-width: 440px) {
+        .aug-tile-grid { --tracks: 4; --featured-span: 2; }
+    }
+    @container aug-list (min-width: 680px) {
+        .aug-tile-grid { --tracks: 6; }
+    }
+    @container aug-list (min-width: 920px) {
+        .aug-tile-grid { --tracks: 8; }
+    }
     .aug-tile {
+        grid-column: span var(--plain-span);
         --rar: var(--border-strong, #3a4150);
         position: relative;
         display: flex;
@@ -10519,14 +10537,10 @@
     .aug-tile.rarity-silver { --rar: #c9d1dc; }
     .aug-tile.rarity-gold { --rar: #f0c14b; }
     .aug-tile.rarity-prismatic { --rar: #d7a8ff; }
-    /* The verdict is carried by the tile's material, not a sticker: recommended
-       tiles are a touch brighter and greener, avoid tiles sink (see below). */
-    .aug-tile.is-good {
-        border-color: color-mix(in srgb, var(--wr-5) 40%, transparent);
-        background: linear-gradient(to bottom,
-            color-mix(in oklab, var(--wr-5) 10%, var(--surface)),
-            color-mix(in oklab, var(--wr-5) 5%, var(--surface)));
-    }
+    /* Verdict text lives in details and the accessible name. */
+    .aug-tile.rarity-prismatic { --rar-frame: var(--home-prism-frame); }
+    .aug-tile.rarity-gold { --rar-frame: var(--home-gold-frame); }
+    .aug-tile.rarity-silver { --rar-frame: linear-gradient(135deg,#8595b4,#f5f9ff 36%,#8391ad 62%,#dae6ff); }
     .aug-tile:hover { border-color: color-mix(in oklab, var(--rar) 45%, var(--border)); }
     .aug-tile:focus-visible {
         outline: 2px solid var(--accent);
@@ -10536,106 +10550,39 @@
         border-color: var(--rar);
         background: color-mix(in oklab, var(--rar) 10%, var(--surface));
     }
-    /* Featured tiles: the top three of the current sort.  Two columns wide on a
-       roomy grid, a whole row on a phone; icon left, numbers right. */
     .aug-tile.is-podium {
-        grid-column: 1 / -1;
+        grid-column: span var(--featured-span);
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-areas: "icon wr" "icon name" "icon pick";
+        grid-template-columns: auto minmax(0,1fr);
+        grid-template-areas: "icon wr" "icon pick" "name name";
         align-content: center;
         justify-items: start;
-        column-gap: 12px;
-        row-gap: 1px;
-        padding: 8px 40px 8px 26px;
-        border-color: var(--rar);
-        box-shadow: 0 0 0 1px var(--rar);
+        gap: 0 8px;
+        padding: 10px 6px 8px 18px;
+        border: 2px solid transparent;
+        background: linear-gradient(var(--bg),var(--bg)) padding-box, var(--rar-frame) border-box;
         text-align: left;
+        --icon-size: clamp(36px, 12cqi, 56px);
     }
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium { grid-column: span 2; }
-    .aug-tile.is-podium .aug-tile-icon { grid-area: icon; align-self: center; }
-    .aug-tile.is-podium .aug-tile-wr { grid-area: wr; margin-top: 0; font-size: 24px; }
-    .aug-tile.is-podium .aug-tile-name { grid-area: name; font-size: 14px; }
-    .aug-tile.is-podium .aug-tile-pick { grid-area: pick; }
-    .aug-tile.is-podium .aug-tile-rank { top: 7px; left: 9px; color: var(--text); font-size: 12px; }
+    .aug-tile.is-podium:is(:hover,[aria-expanded="true"]) {
+        background: linear-gradient(var(--surface-2),var(--surface-2)) padding-box, var(--rar-frame) border-box;
+    }
+    .aug-tile.is-podium .aug-tile-icon { grid-area: icon; align-self: center; box-shadow: none; }
+    .aug-tile.is-podium .aug-tile-wr { grid-area: wr; margin: 0; align-self: end; font-size: clamp(18px,5.6cqi,26px); }
+    .aug-tile.is-podium .aug-tile-name { grid-area: name; margin-top: 6px; font-size: 13px; }
+    .aug-tile.is-podium .aug-tile-pick { grid-area: pick; align-self: start; }
+    .aug-tile.is-podium .aug-tile-rank { top: 6px; left: 5px; color: var(--text); }
     .aug-tile.is-podium .aug-tile-icon,
-    .aug-tile.is-podium .aug-tile-icon img,
-    .aug-tile.is-podium .aug-tile-icon .aicon-ph,
-    .aug-tile.is-podium .aug-tile-icon .destiny-icon { width: 64px; height: 64px; }
-    /* Two columns wide the tile is as tall as its row (a plain tile, ~142px):
-       a big icon beside win rate + pick, the name underneath, so the content
-       fills the height instead of floating in it. */
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium {
-        grid-template-areas: "icon wr" "icon pick" "name name";
-        grid-template-rows: auto auto auto;
-        align-content: center;
-        row-gap: 0;
-        padding: 14px 40px 14px 26px;
+    .aug-tile.is-podium .aug-tile-icon > :is(img,.aicon-ph,.destiny-icon) {
+        width: var(--icon-size); height: var(--icon-size);
     }
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium .aug-tile-wr {
-        align-self: end;
-        font-size: 34px;
-    }
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium .aug-tile-pick {
-        align-self: start;
-        font-size: 12px;
-    }
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium .aug-tile-name {
-        margin-top: 6px;
-        font-size: 15px;
-    }
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium .aug-tile-icon,
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium .aug-tile-icon img,
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium .aug-tile-icon .aicon-ph,
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium .aug-tile-icon .destiny-icon { width: 84px; height: 84px; }
-    /* The podium rules above size every img in the icon, the 命定武器 badge
-       included; without this the augment badge covers the recommended item. */
-    .aug-tile.is-podium .aug-tile-icon .destiny-icon .destiny-badge,
-    .aug-tile-grid.is-wide-podium .aug-tile.is-podium .aug-tile-icon .destiny-icon .destiny-badge { width: 45%; height: 45%; }
-    /* Everything not recommended steps back: icon, name and pick fade, the win
-       rate stays at full strength.  Looking at a tile brings it back. */
-    .aug-tile:not(.is-podium):not(.is-good) {
-        border-color: color-mix(in oklab, var(--border) 55%, transparent);
-    }
-    .aug-tile:not(.is-podium):not(.is-good) .aug-tile-icon {
-        opacity: .6;
-        filter: saturate(.55);
-    }
-    .aug-tile:not(.is-podium):not(.is-good) .aug-tile-name { color: var(--text-muted); }
-    .aug-tile:not(.is-podium):not(.is-good) .aug-tile-pick {
-        color: color-mix(in oklab, var(--text-muted) 70%, var(--surface));
-    }
-    .aug-tile:not(.is-podium):not(.is-good):is(:hover, :focus-visible, [aria-expanded="true"]) {
-        border-color: color-mix(in oklab, var(--rar) 45%, var(--border));
-    }
-    .aug-tile:not(.is-podium):not(.is-good):is(:hover, :focus-visible, [aria-expanded="true"]) .aug-tile-icon {
-        opacity: 1;
-        filter: none;
-    }
-    .aug-tile:not(.is-podium):not(.is-good):is(:hover, :focus-visible, [aria-expanded="true"]) .aug-tile-name {
-        color: var(--text);
-    }
-    .aug-tile:not(.is-podium):not(.is-good):is(:hover, :focus-visible, [aria-expanded="true"]) .aug-tile-pick {
-        color: var(--text-muted);
-    }
-    /* Avoid: sunk deeper than the neutral plate: flatter and darker with a hint
-       of red, fainter icon and text, and a dim rank number as the quiet mark.
-       The win rate keeps its own red.  Looking at the tile lifts it again. */
-    .aug-tile.is-bad:not(.is-podium) {
-        border-color: color-mix(in srgb, var(--border) 30%, transparent);
-        background: color-mix(in oklab, var(--wr-1) 5%, color-mix(in oklab, var(--bg) 45%, var(--surface)));
-    }
-    .aug-tile.is-bad:not(.is-podium) .aug-tile-icon { opacity: .45; filter: saturate(.3); }
-    .aug-tile.is-bad:not(.is-podium) .aug-tile-name,
-    .aug-tile.is-bad:not(.is-podium) .aug-tile-rank {
-        color: color-mix(in oklab, var(--text-muted) 65%, var(--surface));
-    }
-    .aug-tile.is-bad:not(.is-podium):is(:hover, :focus-visible, [aria-expanded="true"]) {
-        background: var(--surface);
-    }
-    .aug-tile.is-bad:not(.is-podium):is(:hover, :focus-visible, [aria-expanded="true"]) .aug-tile-rank {
-        color: var(--text-muted);
-    }
+    .aug-tile.is-podium .aug-tile-icon .destiny-icon .destiny-badge { width:45%; height:45%; }
+    .aug-tile-grid.is-wide-podium .aug-tile.is-podium { padding: 14px 10px 12px 24px; column-gap: 14px; --icon-size: 64px; }
+    .aug-tile-grid.is-wide-podium .aug-tile-rank { left: 7px; }
+    .aug-tile-grid.is-wide-podium .is-podium .aug-tile-wr { font-size: 30px; }
+    .aug-tile-grid.is-wide-podium .is-podium .aug-tile-name { font-size: 15px; }
+    .aug-tile:not(.is-podium) .aug-tile-icon { opacity: .86; }
+    .aug-tile:is(:hover,:focus-visible,[aria-expanded="true"]) .aug-tile-icon { opacity: 1; }
     .aug-tile-rank {
         position: absolute;
         top: 5px;
@@ -10955,6 +10902,24 @@
     .detail .detail-main-tabs .detail-tab-list .detail-tab-label:is([for$="-overview"],[for$="-compare"]) { padding-inline:10px }
 }
 
+/* The item art carries the colour. Use one surface and leave the rate scale intact. */
+.detail .item-build-card:not(.search-hit) {
+    background: transparent; border-color: transparent; border-radius: 4px;
+    padding-block: 5px;
+}
+.detail .item-build-card:not(.search-hit):is(:hover,:focus-visible) {
+    background: var(--surface-2); border-color: var(--border-strong);
+}
+.detail .item-build-card .item-build-icons { background: transparent; border: 0; }
+.detail .item-build-card .item-build-wr { border: 0; font: 800 16px/1.2 Barlow,var(--font-ui); }
+.detail .item-build-card .item-build-pick { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.detail .item-build-card .item-build-name { font-size: 11px; font-weight: 500; color: var(--text); }
+.detail .single-item-card .item-build-icon { width: 42px; height: 42px; border-radius: 6px; }
+.detail .item-build-carousel.single-item-grid { grid-template-columns: repeat(auto-fill,minmax(82px,1fr)); gap: 10px 6px; }
+@media(max-width:700px) {
+    .detail .item-build-carousel.single-item-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+
 /* Compare the same two-item identities used by the route engine. */
 .quick-route-choices { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 16px }
 .quick-route-choices button {
@@ -10977,7 +10942,14 @@
 .quick-loadout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; }
 .quick-build { min-width: 0; }
 .quick-build-line { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 16px; }
-.quick-build-line > .quick-items { flex: 1 1 300px; }
+.quick-build-line > .quick-items { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; gap: 12px; }
+.quick-build-line .quick-item { flex: 0 1 68px; min-width: 0; }
+.quick-build-line .quick-item + .quick-item::before {
+    content: ""; position: absolute; top: 21px; left: -10px;
+    width: 6px; height: 6px; transform: rotate(45deg);
+    border-top: 2px solid var(--text-muted); border-right: 2px solid var(--text-muted);
+}
+.quick-build-line .quick-build-rate { margin-inline-start:auto; text-align:right; }
 .quick-build-rate { display: grid; gap: 4px; min-width: 114px; padding: 4px 0; color: var(--text-muted); font-size: 12px; }
 .quick-build-rate strong { color: var(--text); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* Core items are marked by an accent ring; the text label stays for screen readers only. */
@@ -11015,9 +10987,15 @@
     .quick-route-pick { flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:baseline; gap:2px 4px }
     .quick-route-pick small { font-size:11px }
     .quick-route-pick b { font-size:18px }
-    .quick-build-line > .quick-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .quick-build-line > .quick-items .quick-item { width: 100%; }
-    .quick-build-rate { grid-template-columns: auto auto; align-items: baseline; width: 100%; }
+    .quick-build-line { gap: 6px 14px; align-items: center; }
+    .quick-build-line > .quick-items { justify-content: flex-start; gap: 14px; }
+    .quick-build-line .quick-item { width: 48px; flex: 0 1 48px; min-height: 44px; padding: 3px; }
+    .quick-build-line .quick-item-icon { width: min(40px,100%); height: auto; aspect-ratio: 1; margin: auto; }
+    .quick-build-line .quick-item > span:last-of-type { display:none; }
+    .quick-utilities .quick-items { flex-wrap: nowrap; gap: 4px; }
+    .quick-utilities .quick-item { min-width: 0; }
+    .quick-build-line .quick-item + .quick-item::before { left: -11px; top: calc(50% - 4px); }
+    .quick-build-rate { grid-template-columns: auto auto; gap: 8px; align-items: baseline; }
     .quick-utilities { gap: 12px; }
     .quick-augments { grid-template-columns: 1fr; gap: 16px; }
     .quick-rarity { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; }
@@ -11263,6 +11241,8 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
     :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-neg { color: var(--wr-1); }
     .aug-slots.is-tile .aug-pt.wr-6 { --slot-ink: var(--wr-6); }
 
+:root { --home-prism-frame:conic-gradient(from 32deg,#fff,#69edff 8%,#5040ce 16%,#edbcff 24%,white 28%,#78eaff 39%,#404ddd 48%,#ad68fa 58%,white 66%,#6eddff 75%,#5541c8 87%,#ffa9ee 94%,white) }
+:root { --home-gold-frame:linear-gradient(140deg,#ffe3a5,#ba8146 41%,#f8d88a 68%,#a57442) }
 /* Shared prismatic covers and home tier list. */
 html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 .site-header #lang-toggle-label { display:none }
@@ -11315,15 +11295,16 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 #view-home[data-view="home"] [data-tier="OP"] .tier-pill span { background:var(--op-ink,var(--prism)); background-clip:text; color:transparent }
 #view-home[data-view="home"] .tier-grid { grid-template-columns:repeat(auto-fill,minmax(83px,1fr)); gap:16px 12px }
 #view-home[data-view="home"] .tier-block[data-tier="OP"] {
-    --frame:conic-gradient(from 32deg,#fff,#69edff 8%,#5040ce 16%,#edbcff 24%,white 28%,#78eaff 39%,#404ddd 48%,#ad68fa 58%,white 66%,#6eddff 75%,#5541c8 87%,#ffa9ee 94%,white);
+    --frame:var(--home-prism-frame);
     --edge:4px; --halo:0 0 10px #7757fa45;
 }
 #view-home .tier-block[data-tier="T1"] { --tone:#ff806c; --frame:linear-gradient(130deg,#ffb88b,#fa543d 21%,#b22d39 42%,#ff9777 62%,#ed493a 79%,#8c2533) }
-#view-home .tier-block[data-tier="T2"] { --tone:#eabe72; --frame:linear-gradient(140deg,#ffe3a5,#ba8146 41%,#f8d88a 68%,#a57442) }
+#view-home .tier-block[data-tier="T2"] { --tone:#eabe72; --frame:var(--home-gold-frame) }
 #view-home .tier-block[data-tier="T3"] { --tone:#73c2c1 }
 #view-home .tier-block[data-tier="T4"] { --tone:#91a4c6; --edge:2px }
 #view-home .tier-block[data-tier="T5"] { --tone:#92929f; --edge:2px }
-[data-theme=light] #view-home[data-view="home"] .tier-block[data-tier="OP"] { --frame:var(--tier-op-frame); --op-ink:var(--tier-op-frame) }
+[data-theme=light] { --home-prism-frame:var(--tier-op-frame) }
+[data-theme=light] #view-home[data-view="home"] .tier-block[data-tier="OP"] { --op-ink:var(--tier-op-frame) }
 [data-theme=light] #view-home[data-view="home"] .tier-block:not([data-tier="OP"]) .tier-pill { color:color-mix(in srgb,var(--tone,var(--tier-color)),black 45%) }
 #view-home[data-view="home"] .tier-grid > .champ {
     border:var(--edge,3px) solid transparent; border-radius:10px;
