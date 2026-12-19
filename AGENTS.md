@@ -1,4 +1,4 @@
-<!-- lines: 120 -->
+<!-- lines: 127 -->
 # aram-winrate-nn — Mayhem 資料、勝率推估、推薦與公開產品，Python / PyTorch
 
 ## Why
@@ -14,7 +14,7 @@ Mayhem 是產品與研究預設。ARAM（450）是歷史路徑；2450／4310 目
 1. **Capture plane** — `src/aram_nn/lcu/`、`scripts/lcu_collector.py` 與 OPGG/manual seed graph 收本機 LCU 對局；Mayhem 不存在於 Riot 公開 API。
 2. **Data plane** — `data/lcu/games.db` 是 private source of truth；所有 queue 共用 `games` 表，`crawl_seen`／`crawl_queue`／`riot_id_bridge` 管 persistent frontier。`src/aram_nn/gamedata.py` 是新分析的 canonical read-only loader。
 3. **Evidence plane** — `src/aram_nn/models/` 與訓練 pipeline 做時間切分 benchmark；`scripts/tierlist_engine.py` 做勝率、Bayesian shrinkage、pair／augment／item 統計；已結束 patch 的 raw counters 才能進 snapshot。
-4. **Product plane** — `scripts/tierlist_render.py`＋`scripts/templates/` 生成網站，`src/aram_nn/site/` 管 public schema、同步與 isolated publisher；recommender 與 Draft UI 消費同一套經驗證資料，而不是另造口徑。
+4. **Product plane** — 私有倉的 `scripts/tierlist_render.py`＋`scripts/templates/` 生成網站，`src/aram_nn/site/` 管 public schema、同步與 isolated publisher；recommender 與 Draft UI 消費同一套經驗證資料，而不是另造口徑。
 
 `scripts/mayhem_lcu_watchdog.py` 是本機 runtime harness 的 parent，管理 crawler workers、static publisher 與 model refresh；這台機器的 production profile 與 task 拓撲以 `OPERATIONS.md` 為準。
 
@@ -72,6 +72,13 @@ Mayhem 是產品與研究預設。ARAM（450）是歷史路徑；2450／4310 目
 - Site publish 分 routine data、frontend shell、generator／schema 三條 lane；明確的 deploy／publish／ship／上線要求已授權相符的 build、commit、push，不再二次確認。GitHub Pages 是靜態發布，不會重啟 crawler、backend 或其他 runtime。
 - 變更驗證按風險分層：純文件做連結／結構檢查；資料與模型做 invariant＋held-out evidence；UI 做 code test＋雙 theme／多 viewport visual QA；live harness 變更再核對 task argv、state 與 recovery log。
 - Runtime tuning 以 wrapper 的 production argv 為準，不以 Python generic defaults 或舊文件猜測。任何自動 recovery 都要留下 action、threshold、LCU status 與當時 memory，才能讓下一次決策基於證據。
+
+### 網站分倉與部署
+
+- **公開倉 `Lanternko/arammeta`** 管爬蟲、統計、模型、建置入口與部署產物。只有這個倉的 `main` 分支 `/docs` 發布至 GitHub Pages（arammeta.com）。爬蟲改動依 `OPERATIONS.md` 更新本機服務，Pages 不會套用 runtime 變更。
+- **私有倉 `Lanternko/arammeta-web`** 管 UI、模板、CSS、JS 與渲染器。私有倉推送本身不會上線。先核對兩倉分支與 worktree，勿在公開倉的建置副本或分倉前的舊 checkout 改 UI。
+- **UI 上線**先提交並推送私有來源，再從公開倉最新 `origin/main` 開乾淨 worktree，把私有完整 commit SHA 寫入 `web-revision.txt`。依 `runbooks/site-deploy.md` 建置與驗證，公開倉一起提交版本指標與所有相依產物，禁止強制加入私有檔案。
+- **例行資料更新**沿用公開倉固定的私有版本，不追私有 main。若改動統計或公開資料格式，先整合相關來源與必要的版本指標，再完整重建。推送後核對 Pages 及正式站，避免將私有提交誤報為已上線。
 
 ## Commands (How)
 根文件刻意不保存會過時的長指令。執行時依任務進第二層 source of truth：

@@ -1,4 +1,4 @@
 interface:
   display_name: "Update Mayhem Site"
-  short_description: "Refresh, deploy, and recap the ARAM Mayhem tier-list website safely."
-  default_prompt: "Refresh the ARAM Mayhem tier-list site using the project SOP, verify the generated docs/index.html, stage only the intended files, deploy, then summarize exactly what shipped."
+  short_description: "依雙倉流程更新 arammeta 前端或資料並驗證 GitHub Pages。"
+  default_prompt: "依部署手冊判斷任務範圍。UI 在私有 arammeta-web 修改，公開 arammeta 依 web-revision.txt 建置。僅在要求上線時發布至公開倉 main 的 /docs，驗證正式站並回報版本。"

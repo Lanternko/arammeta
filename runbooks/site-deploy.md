@@ -2,11 +2,11 @@
 
 ## 私有網站原始碼
 
-網站原始碼由 [arammeta-web](https://github.com/Lanternko/arammeta-web) 管理。公開倉只追蹤 web-revision.txt 指定的完整 commit、建置入口和 docs/ 產物。舊 worktree 仍有追蹤中的 UI 時，勿直接合併或推送舊版來源。
+網站 UI 與渲染器由 [arammeta-web](https://github.com/Lanternko/arammeta-web) 管理。[公開倉](https://github.com/Lanternko/arammeta) 管理爬蟲、統計、模型、建置入口、`web-revision.txt` 與 `docs/`。只有公開倉的 `main` 分支 `/docs` 會發布至 arammeta.com。舊 worktree 仍有追蹤中的 UI 時，勿直接合併或推送舊版來源。
 
-1. 在私有倉對應路徑修改、測試、提交並推送。公開倉另開乾淨 worktree，將 web-revision.txt 更新為私有 commit SHA。
+1. 發布 UI 前核對兩倉狀態，在私有倉修改、測試、提交並推送。確認遠端可取得該提交後，從公開倉最新 `origin/main` 建乾淨 worktree，把完整 40 位小寫 SHA 寫入 `web-revision.txt`（ASCII，無 BOM）。僅預覽時不推送兩倉。
 2. 執行下方 shell-only 指令會透過 Git 憑證自動載入指定版本。獨立工具或網站測試前可先執行 `python scripts/build_tier_list.py --prepare-web`。沒有私有權限仍可直接使用 tierlist_engine、爬蟲及模型。
-3. 公開 worktree 的私有檔案只是建置副本，勿直接編輯或強制加入 Git。切換 SHA 時使用新 worktree。依下方 lane 驗證並一起提交版本指標與產物。例行發布使用同一入口，毋須切換 Pages 或重啟服務。
+3. 公開 worktree 的私有檔案只是建置副本，勿直接編輯或強制加入 Git。切換 SHA 時使用新 worktree。建置後核對 `.web-ready` 與 `web-revision.txt` 一致。若無權限、版本不符或缺檔，先修復再發布，勿改抓私有 main。例行更新沿用既有版本，毋須切換 Pages 或重啟服務。
 
 ## Mental model
 
@@ -64,7 +64,7 @@ python scripts/publish_static_site.py --once --force --patch-prefix auto
 
 ## Lane 2 — frontend shell publish
 
-若最新 `origin/main` 的來源與生成檔相符，且工作樹只有尚未提交的 `scripts/templates/site.css` 或 `site.js` 修改，先執行 `python scripts/build_site_assets.py`。它比對 HEAD 的模板及現有 bundle，沿用已發布的道具分類和 API 設定，更新共享檔、內嵌 CSS 和 HTML 的相依版本。這個入口只適用正式站，不讀資料庫、不抓道具目錄、不重算英雄頁或 sitemap。失配時使用下方完整 shell 流程。兩種方式都要審核 diff、完成相同 QA，並將來源和所有相依產物一起提交。
+分倉後公開 Git 歷史的 HEAD 不再追蹤模板，依賴 HEAD 模板差異的 `scripts/build_site_assets.py` 不適用。即使只改 CSS 或 JS，也用下方 shell-only 流程。
 
 適用於 `scripts/templates/site.css`、`site.js`、copy／layout 或只影響 HTML shell 的 renderer change。Production-safe shell build 是：
 
@@ -74,7 +74,7 @@ python scripts/build_tier_list.py --shell-only --site-url "https://arammeta.com/
 
 Production URL 會自動補 canonical split payload、Meta Pick API 與公開 analytics token。Player-history API 沒有 production 預設，必須如上明確帶入（publisher 的 data build 也帶同一個值）；漏帶會把 `/p/player-history/` 的查詢欄位關掉。Shell-only 讀取現有 `docs/api/tier-list.json`，重建 HTML route shells、`docs/assets/site.js` 與 `docs/assets/site.css`（兩者都以 content-hash `?v=` 被 HTML 引用，必須與 shells 同一個 commit；已在 publisher `DEFAULT_DOC_PATHS`，改 allowlist 後要重啟 publisher），跳過勝率、augment、item／affinity 等完整資料計算；它不把 collector 新增 rows 偷渡進公開 snapshot。既有 tier-list JSON 與 champion shards 必須逐位元保留；模型匯出、comp hydration、payload slimming 與 shard migration 只能由 data build 執行，shell-only 不依賴本機模型。
 
-依 `DESIGN.md` 做受影響 viewport、theme、keyboard／touch 與 console QA。若使用者要求 deploy，review 後 commit 明確的 template／renderer source 與相依 shell outputs，再依 `runbooks/git-workflow.md` 整合並 push；這個 deploy scope 已經是 main integration 的授權，不要再問一次。
+依 `DESIGN.md` 做受影響 viewport、theme、keyboard／touch 與 console QA。若使用者要求 deploy，審核公開倉 staged diff，僅將變更的 `web-revision.txt` 與完整相依 shell 產物一起提交，禁止加入私有來源，再依 `runbooks/git-workflow.md` 整合並 push；這個 deploy scope 已經是 main integration 的授權，不要再問一次。
 
 簡中 URL prefix 是小寫 `/zh-cn`（2026-09 由 `/zh-CN` 改）。Windows 檔案系統不分大小寫，builder 寫 `zh-cn` 會落進既有的 `docs/zh-CN` 目錄、Git index 也保留舊大小寫，所以第一次 deploy 必須在同一個 commit 做 case-only rename：`git mv docs/zh-CN docs/zh-cn-tmp` 再 `git mv docs/zh-cn-tmp docs/zh-cn`，push 前用 `git ls-files docs | Select-String zh-CN` 確認為空。舊的 `/zh-CN/…` 連結由 `404.html` 轉到小寫，不要另建 `docs/zh-CN` redirect stub（Windows 上會和 `docs/zh-cn` 撞成同一個目錄）。
 
@@ -88,7 +88,7 @@ Frontend lane 不得 stage `docs/api/tier-list.json`、champion shards、radar �
 
 ## Lane 3 — generator or schema publish
 
-只有 public payload schema、統計計算、sharding、artifact dependency 或 builder contract 改變才走這條 lane。先 review source、跑相關 tests，再整合 source；接著用 lane 1 做完整 atomic build，使 generated artifacts 與新 code 同版。
+只有 public payload schema、統計計算、sharding、artifact dependency 或 builder contract 改變才走這條 lane。先 review source、跑相關 tests，再整合公開來源（若涉及私有建置程式，先推送私有提交並同步公開倉的 `web-revision.txt`）；接著用 lane 1 做完整 atomic build，使 generated artifacts 與新 code 同版。
 
 純 CSS／copy／layout 不屬於 lane 3。不要因為碰到 `tierlist_render.py` 就自動判成 full build；看改動是否改變 data contract，shell-only 能完整反映就仍用 lane 2。
 
@@ -116,4 +116,4 @@ Frontend shell：確認 live CSS／JS／HTML change、canonical／OG／analytics
 
 功能回饋頁屬於 frontend shell 的 static artifact，`docs/feedback`、`docs/en/feedback` 與 `docs/zh-cn/feedback` 必須和 footer link 一起 atomic publish。表單送出依賴 API 的 `POST /api/feedback`；若只發布 Pages 而 API task 尚未更新，頁面會保留 GitHub Issue fallback，不得宣稱私有回饋已成功收件。
 
-Pages／CDN 可能短暫延遲，但這是 artifact propagation，不是 website restart。回報時明示本輪是「data publish」或「frontend shell publish」，並說明哪些資料有／沒有重算。
+Pages／CDN 可能短暫延遲，但這是 artifact propagation，不是 website restart。回報時列出公開 commit 與實際使用的私有 SHA，並明示本輪是「data publish」或「frontend shell publish」，並說明哪些資料有／沒有重算。
