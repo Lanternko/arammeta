@@ -8,7 +8,7 @@
     .classic-status-languages a[aria-current] { color: var(--text); text-decoration: underline; text-underline-offset: 5px; }
     .classic-status-theme { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: transparent; color: var(--text-muted); cursor: pointer; }
     .classic-status-theme:hover { background: var(--surface-2); color: var(--text); }
-    .classic-status-page a:focus-visible, .classic-status-theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .classic-status-page a:focus-visible, .classic-status-theme:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     .classic-status-main { max-width: 720px; margin: 0 auto; padding: 112px 24px 64px; }
     .classic-status-eyebrow { margin: 0 0 16px; color: var(--text-muted); font-size: 12px; }
     .classic-status-main h1 { margin: 0 0 20px; font-size: 28px; font-weight: 600; line-height: 1.3; }
@@ -75,7 +75,7 @@
     /* Keep the full equipment artwork. Only the wrapper clips its corners. */
     .dw-main .dw-ico img { display: block; width: 100%; height: 100%; object-view-box: none; }
     .dw-common-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
-    .dw-common-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .dw-common-btn:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
     .dw-common-btn[aria-pressed="true"] { border-color: var(--accent); }
     .dw-common-n { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .filter-bar.dw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 12px; }
@@ -747,7 +747,7 @@
     }
     .change-tab:hover { color: var(--text); }
     .change-tab.active { background: var(--accent); color: var(--accent-on); }
-    .change-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .change-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
     .change-grid {
         display: grid;
@@ -1744,12 +1744,6 @@
             z-index: 1;
         }
     }
-    .champ.pick-selected {
-        box-shadow:
-            inset 0 0 0 2px rgba(226, 194, 255,0.95),
-            0 0 0 1px rgba(226, 194, 255,0.35),
-            0 6px 16px rgba(0,0,0,0.38);
-    }
     .champ.pick-selected::before {
         content: attr(data-pick-rank);
         position: absolute;
@@ -2013,6 +2007,12 @@
         border-width: 1px;
         border-left-width: 1px;
     }
+    #view-home[data-view="champions"] .champ:is(:hover,:focus-visible) {
+        background: var(--surface-2);
+        border-color: var(--text);
+        box-shadow: none;
+        animation: none;
+    }
     .view-home[data-view="champions"] .champ.hidden { display: none; }
     .view-home[data-view="champions"] .champ-portrait {
         position: relative;
@@ -2098,7 +2098,7 @@
             var(--tier-op-frame) border-box;
     }
     .champion-table-avatar img { width: 125%; height: 125%; margin: -12.5%; max-width: none; object-fit: cover; }
-    .champion-table :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+    .champion-table :focus-visible { outline: 2px solid var(--text); outline-offset: -2px; border-radius: 4px; }
     @media (max-width: 700px) {
         .champion-table th,
         .champion-table td { padding: 10px 12px; }
@@ -2109,14 +2109,6 @@
         .champion-table-link { gap: 9px; min-width: 130px; }
     }
     .detail-host { grid-column: 1 / -1; min-width: 0; }
-    .tier-block .champ.detail-selected {
-        border-color: var(--accent);
-        background: var(--surface);
-        outline: 2px solid var(--accent);
-        outline-offset: -2px;
-        box-shadow: none;
-        animation: none;
-    }
     .detail.detail-inline { background: var(--surface-raised); border: 1px solid var(--border-strong); }
     /* Inline head = one row: identity left, quiet actions right.  The link is
        secondary navigation and the close is a compact chevron, so neither
@@ -2130,7 +2122,7 @@
     .inline-detail-close { position: absolute; top: -12px; right: -12px; z-index: 2; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: 50%; color: var(--text-muted); cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
     .inline-detail-close::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
     .inline-detail-close:hover { background: var(--surface-2); color: var(--text); }
-    .inline-detail-actions :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .inline-detail-actions :focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
     @media (pointer: coarse) { .inline-detail-actions a { min-height: 40px; } }
     @media (pointer: coarse) and (max-width: 600px) { .inline-detail-actions a { width: 40px; } }
     .detail-inline .detail-head { flex-wrap: wrap; row-gap: 4px; margin-bottom: 4px; }
@@ -2205,8 +2197,7 @@
     }
     .detail-retry:hover { background: rgba(72, 132, 220, 0.24); }
     .detail-retry:focus-visible {
-        outline: 2px solid #8bbcff;
-        outline-offset: 2px;
+        outline: 2px solid currentColor; outline-offset: -2px;
     }
     @keyframes slideDown {
         from { opacity: 0; transform: translateY(-4px); }
@@ -3004,9 +2995,6 @@
     .item-build-card.search-hit .item-build-wr {
         color: #ffe58a;
     }
-    .item-build-card:focus-visible {
-        box-shadow: 0 0 0 2px rgba(255,255,255,0.32);
-    }
     .item-build-card.single-item-card {
         flex-basis: 68px;
     }
@@ -3112,7 +3100,6 @@
         padding: 6px; border-radius: 8px; min-width: 60px;
         background: #0f131b; border: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .cg-option:focus-visible { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3); outline: none; }
     .cg-option-icon { width: 40px; height: 40px; border-radius: 6px; background: #2a3142; object-fit: contain; }
     .cg-option-wr { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .cg-option-pick { font-size: 10px; line-height: 1.15; font-variant-numeric: tabular-nums; background: none; text-shadow: none; }
@@ -3150,7 +3137,6 @@
         outline: none;
     }
     .boot-rail-row.is-top { border-color: rgba(107, 209, 107, 0.32); background: #11151d; }
-    .boot-rail-row:focus-visible { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3); }
     .boot-rail-icons { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
     .boot-rail-icon { width: 32px; height: 32px; border-radius: 6px; background: #2a3142; object-fit: contain; flex: 0 0 auto; }
     .boot-rail-name { flex: 1 1 auto; min-width: 0; font-size: 12px; color: #e6e8eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3257,9 +3243,6 @@
         max-width: 100%;
         border-radius: 999px;
         outline: none;
-    }
-    .fit-chip-wrap:focus-visible .fit-chip {
-        box-shadow: 0 0 0 2px rgba(255,255,255,0.32);
     }
     .fit-chip {
         display: inline-flex;
@@ -3478,7 +3461,7 @@
         border-color: var(--role-color);
     }
     .item-role-chip:focus-visible,
-    .item-scope-chip:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+    .item-scope-chip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     /* Cycling pick-share knob: dots say how many states there are and where
        you are, so a label that silently changes on click still reads as one
        control rather than three chips collapsing. */
@@ -3540,7 +3523,7 @@
         color: #0e1116;
         border-color: var(--cat-color);
     }
-    .aug-cat-chip:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+    .aug-cat-chip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     /* New is a status filter; keep it visually separate from purpose filters. */
     .aug-cat-chip.cat-new { margin-inline-start: 10px; }
     .aug-cat-chip.cat-ap       { --cat-color: #3b82f6; }
@@ -4149,8 +4132,7 @@
         background: var(--surface-2);
     }
     .feedback-fab:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 3px;
+        outline: 2px solid currentColor; outline-offset: -2px;
     }
     /* Always-visible caption so the plane icon reads as "feedback". */
     .feedback-fab-label {
@@ -4632,19 +4614,23 @@
     .pick-chip:focus-visible,
     .rec-row:focus-visible,
     .search:focus-visible,
+    /* Use the existing edge for keyboard focus, including framed icons. */
     .champ:focus-visible,
     .item-build-card:focus-visible,
-    .aug:focus-visible {
-        outline: 2px solid #f5e8ff;
-        outline-offset: 2px;
+    .aug:focus-visible,
+    .cg-option:focus-visible,
+    .boot-rail-row:focus-visible,
+    .cg-icon-host:focus-visible,
+    .fit-chip-wrap:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: -2px;
     }
     .nav-tab:focus-visible,
     .brand:focus-visible,
     .theme-toggle:focus-visible,
     .article-card:focus-visible,
     .article-back:focus-visible {
-        outline: 2px solid var(--accent-soft);
-        outline-offset: 2px;
+        outline: 2px solid currentColor; outline-offset: -2px;
     }
     /* ============================================================
        Site chrome: fixed header + tab nav + view switching.
@@ -4768,8 +4754,7 @@
     }
     .site-header .mode-select:active { transform: scale(0.97); }
     .site-header .mode-select:focus-visible {
-        outline: 2px solid color-mix(in oklab, var(--accent) 58%, var(--text));
-        outline-offset: 2px;
+        outline: 2px solid currentColor; outline-offset: -2px;
     }
     .site-header .mode-options {
         position: absolute;
@@ -5069,7 +5054,7 @@
         color: var(--accent-on);
         background: var(--accent);
     }
-    .role-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .role-seg:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     .role-seg-icon {
         width: 22px;
         height: 22px;
@@ -5383,7 +5368,7 @@
     }
     .draft-side-select:focus-visible,
     .draft-slot:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: 2px solid var(--text);
         outline-offset: -2px;
     }
     .draft-side-label {
@@ -5786,38 +5771,20 @@
         transition: opacity .15s;
     }
     @media (hover: hover) {
+        /* The first row touches the scroll edge. Moving it clips its frame. */
         .draft-champ:hover {
-            transform: translateY(-2px);
             filter: brightness(1.06);
             z-index: 1;
         }
-        .draft-champ:hover:not([data-tier="OP"]):not([data-tier="T1"]) {
+        .draft-champ:hover:not([data-tier="OP"],[data-tier="T1"],[aria-selected=true],:focus-visible) {
             border-color: color-mix(in srgb, var(--tier-color, #555) 70%, #fff);
             box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--tier-color, #555) 55%, transparent);
         }
         .draft-champ:hover .name { opacity: 1; }
     }
-    /* Selected: keep tier frame; mark with corner dot + soft outer ring only. */
-    .draft-champ.is-ally,
-    .draft-champ.is-enemy {
-        box-shadow:
-            0 0 0 1px color-mix(in srgb, var(--pool-ring, rgba(232, 234, 237, 0.9)) 55%, transparent),
-            0 0 10px color-mix(in srgb, var(--pool-ring, rgba(232, 234, 237, 0.9)) 28%, transparent);
-    }
-    .draft-champ[data-tier="OP"].is-ally,
-    .draft-champ[data-tier="OP"].is-enemy {
-        box-shadow:
-            0 0 8px rgba(220,180,255,0.45),
-            0 0 0 1px color-mix(in srgb, var(--pool-ring, rgba(232, 234, 237, 0.9)) 55%, transparent);
-    }
-    .draft-champ[data-tier="T1"].is-ally,
-    .draft-champ[data-tier="T1"].is-enemy {
-        box-shadow:
-            0 0 6px rgba(255,90,60,0.42),
-            0 0 0 1px color-mix(in srgb, var(--pool-ring, rgba(232, 234, 237, 0.9)) 55%, transparent);
-    }
-    .draft-champ.is-ally { --pool-ring: rgba(240, 242, 245, 0.92); }
-    .draft-champ.is-enemy { --pool-ring: rgba(160, 166, 176, 0.95); }
+    .draft-champ:focus-visible .name { opacity: 1; }
+    .draft-champ.is-ally { --pool-ring: var(--text); }
+    .draft-champ.is-enemy { --pool-ring: var(--text-muted); }
     .draft-champ.is-ally::after,
     .draft-champ.is-enemy::after {
         content: '';
@@ -6240,7 +6207,7 @@
         border-color: color-mix(in srgb, var(--accent) 40%, transparent);
         background: color-mix(in srgb, var(--accent) 10%, transparent);
     }
-    .article-share:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+    .article-share:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     .article-reader h1 { font-size: 28px; margin: 0 0 8px; line-height: 1.25; }
     .article-reader .article-meta { margin: 0 0 24px; padding: 0; }
     .article-body { font-size: 15px; line-height: 1.8; color: var(--text); }
@@ -6419,11 +6386,6 @@
                 #ff8050 100%) border-box;
         background-size: auto, 220% 220%;
         box-shadow: 0 0 6px rgba(255, 90, 60, 0.28);
-    }
-    [data-theme="light"] .tier-block .champ.detail-selected {
-        border-color: var(--accent);
-        background: var(--surface);
-        box-shadow: none;
     }
     /* Draft pool mirrors home tier frames under light theme. */
     [data-theme="light"] .draft-champ {
@@ -6815,9 +6777,6 @@
         vertical-align: middle;
         border-radius: 6px;
         outline: none;
-    }
-    .cg-icon-host:focus-visible {
-        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.32);
     }
     .item-float-tip {
         position: fixed;
@@ -7306,7 +7265,7 @@
         background: var(--accent, #c084fc);
         color: #0e1116;
     }
-    .game-mode-tab:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+    .game-mode-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
     /* ---- 增幅 view submodes (增幅榜 / 增幅池): same segmented control as the
        Game view, on its own class so the Game click handler never sees it. ---- */
@@ -7342,7 +7301,7 @@
     .aug-mode-tab.is-active,
     .aug-mode-tab.is-active:link,
     .aug-mode-tab.is-active:visited { background: var(--accent); color: var(--accent-on); }
-    .aug-mode-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .aug-mode-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     .aug-mode-panel[hidden] { display: none !important; }
 
     /* ---- 增幅池: one flat lookup panel + hairline-separated reference sections.
@@ -7410,7 +7369,7 @@
         font: inherit;
         font-size: 14px;
     }
-    .apool-search:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+    .apool-search:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
     .apool-role-bar {
         display: flex;
         flex-wrap: wrap;
@@ -7436,7 +7395,7 @@
         color: var(--text);
         border-color: var(--accent);
     }
-    .apool-role-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .apool-role-chip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     .apool-role-chip.role-Assassin { --role-color: #ef4444; }
     .apool-role-chip.role-Fighter  { --role-color: #f97316; }
     .apool-role-chip.role-Mage     { --role-color: #3b82f6; }
@@ -7476,10 +7435,11 @@
         background: color-mix(in oklab, var(--accent) 14%, transparent);
         box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent);
     }
+    .apool-champ.is-active:focus-visible { box-shadow: none; }
     .apool-champ:focus-visible,
     .apool-row:focus-visible,
     .apool-pool:focus-visible,
-    .apool-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .apool-cell:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
     .apool-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 24px; }
     .apool-detail-head { display: flex; align-items: center; gap: 12px; }
     .apool-detail-head img { width: 44px; height: 44px; border-radius: 10px; }
@@ -7577,8 +7537,8 @@
         font-size: 12px;
     }
     .apool-aug img { width: 22px; height: 22px; border-radius: 50%; }
-    .apool-aug:hover { box-shadow: inset 0 0 0 1px var(--border-strong); }
-    .apool-aug:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .apool-aug:hover:not(:focus-visible) { box-shadow: inset 0 0 0 1px var(--border-strong); }
+    .apool-aug:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
     .apool-empty { margin: 4px 8px 10px; font-size: 13px; color: var(--text-muted); }
     .apool-section { display: flex; flex-direction: column; gap: 16px; }
     .apool-h { margin: 0; font-size: 18px; font-weight: 600; }
@@ -7593,7 +7553,7 @@
     .apool-family > summary::after { content: "+"; margin-left: auto; color: var(--text-muted); }
     .apool-family[open] > summary::after { content: "−"; }
     .apool-family > summary:hover { color: var(--accent-soft); }
-    .apool-family > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .apool-family > summary:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     .apool-family-title { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
     .apool-family-count { color: var(--text-muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
     .apool-family-desc { font-size: 12px; color: var(--text-muted); }
@@ -7625,7 +7585,7 @@
     .apool-pool:hover,
     .apool-cell:hover { background: var(--surface-2); }
     .apool-pool.is-active,
-    .apool-cell.is-active { box-shadow: inset 0 0 0 1px var(--accent); }
+    .apool-cell.is-active:not(:focus-visible) { box-shadow: inset 0 0 0 1px var(--text); }
     .apool-pool-name { font-size: 13px; font-weight: 600; }
     .apool-pool-meta { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .apool-matrix-wrap { overflow-x: auto; }
@@ -7892,8 +7852,7 @@
         transform: translateY(-2px);
     }
     .aug-champ-card:focus-visible {
-        outline: 2px solid var(--focus-ring, oklch(0.72 0.14 250));
-        outline-offset: 2px;
+        outline: 2px solid var(--text); outline-offset: -2px;
     }
     .aug-champ-img { width: 56px; height: 56px; border-radius: 12px; }
     .aug-champ-name { font-size: 13px; font-weight: 750; }
@@ -7959,20 +7918,20 @@
         padding-top: 52px;
         cursor: pointer;
     }
-    button.aug-draft-card:hover {
+    button.aug-draft-card:where(:not(.is-picked)):hover {
         transform: translateY(-2px);
         border-color: var(--aug-colour);
         background: color-mix(in oklch, var(--aug-colour) 7%, var(--surface-raised));
     }
     .aug-draft-card:focus-visible {
-        outline: 2px solid var(--focus-ring, oklch(0.72 0.14 250));
-        outline-offset: 2px;
+        outline: 2px solid var(--text); outline-offset: -2px;
     }
     .aug-draft-card.is-picked {
         border-color: var(--aug-good);
         box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--aug-good) 52%, transparent),
                     inset 0 3px 0 var(--aug-good);
     }
+    .aug-draft-card.is-picked:focus-visible { box-shadow: none; }
     .aug-draft-card.is-stale { opacity: 0.48; }
     .aug-draft-card.is-stale:has(.is-best-badge) { opacity: 0.84; }
     .aug-pick-context {
@@ -8112,8 +8071,7 @@
         background: color-mix(in oklch, var(--aug-colour, var(--aug-gold)) 11%, var(--chip-bg));
     }
     .aug-slot-reroll:focus-visible {
-        outline: 2px solid var(--focus-ring, oklch(0.72 0.14 250));
-        outline-offset: 2px;
+        outline: 2px solid var(--text); outline-offset: -2px;
     }
     .aug-slot-reroll[disabled] { opacity: 0.58; cursor: not-allowed; }
     .aug-slot-reroll .aug-reroll-icon { width: 13px; height: 13px; }
@@ -8739,8 +8697,7 @@
         box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12) inset;
     }
     .game-actions .tool-btn.game-cta:not([disabled]):focus-visible {
-        outline: 2px solid var(--accent, #c084fc);
-        outline-offset: 2px;
+        outline: 2px solid currentColor; outline-offset: -2px;
     }
     :root[data-theme="light"] .game-actions .tool-btn.game-cta:not([disabled]) {
         color: var(--accent-on);
@@ -9731,8 +9688,7 @@
         font-size: 15px;
     }
     .game-settle-input:focus {
-        outline: 2px solid color-mix(in srgb, var(--accent, #c084fc) 55%, transparent);
-        outline-offset: 1px;
+        outline: 2px solid currentColor; outline-offset: -2px;
     }
     .game-board-nick {
         display: flex;
@@ -9820,8 +9776,11 @@
         display: block;
     }
     .game-main-chip.is-active {
-        border-color: color-mix(in srgb, var(--accent, #c084fc) 85%, var(--border));
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #c084fc) 45%, transparent);
+        border-color: var(--text);
+    }
+    .game-main-chip:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: -2px;
     }
     .game-main-chip.is-hidden { display: none; }
     .game-main-chip:disabled { opacity: 0.7; cursor: default; }
@@ -10118,7 +10077,7 @@
 .champ-pools-summary { font-weight: 600; margin: 0 0 8px; }
 .champ-pools-rank { padding: 4px 2px; border: 0; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: help; margin-left: 6px; color: var(--text-muted); }
 .champ-pools-rank:hover { color: var(--text); }
-.champ-pools-rank:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.champ-pools-rank:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .champ-pools-help { margin-top: 24px; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
 .champ-pools-help > summary { cursor: pointer; width: fit-content; padding: 6px 0; }
 .champ-pools-help > p { margin: 8px 0 0; max-width: 70ch; }
@@ -10137,7 +10096,7 @@
 .champ-pool-frequency-axis > span:nth-child(2) { position: absolute; left: 50%; transform: translateX(-50%); }
 .champ-pool-frequency-body > p { margin: 18px 0 0; max-width: 70ch; }
 .champ-pools-status { margin: 0 0 12px; color: var(--text-muted); font-size: 14px; }
-.champ-pools-retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.champ-pools-retry:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 /* Pool-complexity tooltip: a compact quantity instrument. */
 .item-float-tip:has(.champ-pool-complexity-tip) { filter: none; }
 .item-float-tip.is-visible:has(.champ-pool-complexity-tip) { display: block !important; }
@@ -10176,7 +10135,7 @@
 .champ-pool-augment img { flex: 0 0 32px; width: 32px; height: 32px; }
 .champ-pool-augment small { display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px; }
 .champ-pool-augment:hover { background: var(--panel-inner); border-color: var(--border); }
-.champ-pool-augment:focus-visible, .champ-pools-help > summary:focus-visible, .champ-pools-source > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.champ-pool-augment:focus-visible, .champ-pools-help > summary:focus-visible, .champ-pools-source > summary:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .item-float-tip:has(.champ-pool-tip) { filter: none; }
 .item-float-tip.is-pinned:has(.champ-pool-tip) { pointer-events: auto; }
 .item-float-tip.is-visible:has(.champ-pool-tip) { display: block !important; }
@@ -10234,7 +10193,7 @@
         background: var(--panel-surface);
         border-color: var(--border-strong);
     }
-    .recommended-pool-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .recommended-pool-chip:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
     .item-float-tip.is-pool-tip.is-pinned { pointer-events: auto; }
     .recommended-pool-members { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
     .recommended-pool-members li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
@@ -10421,7 +10380,7 @@
         cursor: pointer;
     }
     .aug-tile-sort:hover { color: var(--text); }
-    .aug-tile-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .aug-tile-sort:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     .aug-tile-sort.is-active { color: var(--text); font-weight: 800; }
     .aug-sort-dir { display: none; margin-left: 3px; }
     .aug-tile-sort.is-active .aug-sort-dir { display: inline; }
@@ -10484,7 +10443,7 @@
     .aug-tile.rarity-prismatic { --rar-frame: var(--home-prism-frame); }
     .aug-tile.rarity-gold { --rar-frame: var(--home-gold-frame); }
     .aug-tile.rarity-silver { --rar-frame: linear-gradient(135deg,#8595b4,#f5f9ff 36%,#8391ad 62%,#dae6ff); }
-    .aug-tile:hover { border-color: color-mix(in oklab, var(--rar) 45%, var(--border)); }
+    .aug-tile:where(:not(.is-podium)):hover { border-color: color-mix(in oklab, var(--rar) 45%, var(--border)); }
     /* Keep a single rarity frame. Grow inward without shifting the grid. */
     .aug-tile:focus-visible {
         outline: 2px solid transparent;
@@ -10503,7 +10462,7 @@
     }
     .aug-tile.is-podium::before { inset: -2px; }
     .aug-tile:focus-visible::before { padding: 4px; }
-    .aug-tile[aria-expanded="true"] {
+    .aug-tile:where(:not(.is-podium))[aria-expanded="true"] {
         border-color: var(--rar);
         background: color-mix(in oklab, var(--rar) 10%, var(--surface));
     }
@@ -10902,7 +10861,7 @@
 }
 .quick-route-choices button[aria-pressed="true"] small { color:inherit }
 .champ-overview button:hover { background-color: var(--surface-2); }
-.champ-overview button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.champ-overview button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .quick-overview h3 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--text); }
 .quick-loadout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; }
 .quick-build { min-width: 0; }
@@ -10920,7 +10879,7 @@
 /* Core items are marked by an accent ring; the text label stays for screen readers only. */
 .quick-core-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .quick-item { position: relative; }
-.quick-item.is-core .quick-item-icon { box-shadow: 0 0 0 2px var(--accent); }
+.quick-item.is-core:not(:focus-visible) .quick-item-icon { box-shadow: 0 0 0 2px var(--accent); }
 /* Follow-up items sit back so the ringed core reads first. */
 .quick-build-line .quick-item:not(.is-core) .quick-item-icon { filter: brightness(.62) saturate(.75); transition: filter .15s; }
 .quick-build-line .quick-item:not(.is-core):is(:hover, :focus-visible) .quick-item-icon { filter: none; }
@@ -11179,7 +11138,7 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
 }
 .lang-suggest-close:hover { background: var(--surface-2); color: var(--text); }
 .lang-suggest-btn:focus-visible,
-.lang-suggest-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-suggest-close:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 @keyframes lang-suggest-in {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
@@ -11293,7 +11252,7 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:focus-visi
 #aug-tier-host .board-aug .aug-tile-wr { font:800 21px/1.12 Barlow,var(--font-ui); font-variant-numeric:tabular-nums }
 .board-name { font-size:13px; font-weight:700; line-height:1.35; overflow-wrap:anywhere }
 #aug-tier-host .board-aug .aug-tile-pick { margin-top:auto }
-#aug-tier-host .board-aug:is(:hover,:focus-visible) { border-color:transparent; background:linear-gradient(var(--surface-2),var(--surface-2)) padding-box,var(--rar-frame) border-box }
+
 #aug-tier-host .aug-hot-badge { background:none; color:var(--accent); font-size:10px; left:2px; top:2px }
 @media(max-width:700px) {
     #aug-tier-host .tier-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:6px!important }
@@ -11311,6 +11270,10 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:focus-visi
     border:2px solid transparent;
     background:linear-gradient(var(--bg),var(--bg)) padding-box,var(--rar-frame) border-box;
     contain-intrinsic-size:auto 110px;
+}
+#aug-tier-host .board-aug:is(:hover,:focus-visible) {
+    border-color:var(--text);
+    background:var(--surface-2);
 }
 #aug-tier-host .board-featured .board-icon { grid-area:icon; border:0 }
 #aug-tier-host .board-featured .board-icon img { width:54px; height:54px }
@@ -11442,7 +11405,16 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     background:var(--frame,linear-gradient(145deg,color-mix(in srgb,var(--tone,var(--tier-color)),white 12%),color-mix(in srgb,var(--tone,var(--tier-color)),black 24%))) border-box;
     box-shadow:var(--halo,none); animation:none; content-visibility:visible; margin-bottom:24px;
 }
-#view-home[data-view="home"] .champ[aria-expanded=true] { outline:2px solid var(--accent); outline-offset:2px }
+/* Replace the tier frame in place. The draft corner dot still identifies the side. */
+#view-home[data-view="home"] .tier-grid > .champ:is([aria-expanded=true],.pick-selected,:focus-visible),
+.draft-pool .draft-champ[data-tier]:is([aria-selected=true],:focus-visible) {
+    border-color:transparent;
+    animation:none;
+    background:var(--text);
+    box-shadow:none;
+    outline:2px solid transparent;
+    outline-offset:-2px;
+}
 #view-home[data-view="home"] .champ .wr {
     left:0; right:0; bottom:0; padding:19px 0 3px; text-align:center; border-radius:0 0 6px 6px;
     background:linear-gradient(transparent,#03030a65 32%,#03030ad9 71%,#03030af5);
