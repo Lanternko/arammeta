@@ -120,33 +120,35 @@
     .dw-heat i:nth-child(3) { height: 16px; }
     .dw-heat[data-lv='1'] i:nth-child(-n+1),
     .dw-heat[data-lv='2'] i:nth-child(-n+2),
-    .dw-heat[data-lv='3'] i { background: var(--text-muted); }
+    .dw-heat[data-lv='3'] i { background: var(--text); }
     .dw-chev { width: 7px; height: 7px; justify-self: center; border-right: 1.5px solid var(--text-dim); border-bottom: 1.5px solid var(--text-dim); transform: rotate(45deg) translate(-2px, -2px); }
     details[open] > .dw-sum .dw-chev { transform: rotate(-135deg) translate(-1px, -1px); }
     details[open] > .dw-sum { background: var(--surface-2); }
     .dw-more { padding: 4px 6px 14px; background: var(--surface-2); font-size: 13px; }
-    .dw-more-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .dw-more-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .dw-more-champ { color: var(--text); font-weight: 600; text-decoration: none; }
+    a.dw-more-champ { text-decoration: underline; text-decoration-color: var(--text-dim); text-underline-offset: 3px; }
     a.dw-more-champ:hover { color: var(--accent-soft); }
     .dw-prev { color: var(--text-dim); font-size: 11px; }
     .dw-sec { margin: 12px 0 6px; color: var(--text-muted); font-size: 12px; }
     /* Item table: icon | name | win rate (+gain) | pick-rate bar. */
     .dw-items { margin: 0; padding: 0; list-style: none; }
-    .dw-it { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 92px; align-items: center; column-gap: 10px; padding: 4px 0; }
+    .dw-it { display: grid; grid-template-columns: 28px minmax(0, 1fr) 98px 92px; align-items: center; column-gap: 10px; padding: 4px 0; }
     .dw-it-head { padding: 0 0 4px; color: var(--text-dim); font-size: 11px; }
     .dw-it-head span:nth-child(n+3) { text-align: right; }
     .dw-it-name { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-muted); white-space: nowrap; }
     .dw-it-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .dw-it.is-rec .dw-it-name { color: var(--text); font-weight: 600; }
-    .dw-tag { flex: none; padding: 0 5px; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent-soft); font-size: 10px; font-weight: 500; line-height: 16px; }
+    .dw-tag { flex: none; padding: 1px 5px; background: var(--border); border-radius: 4px; color: var(--text); font-size: 10px; font-weight: 500; line-height: 16px; }
     .dw-c-wr { display: flex; align-items: baseline; justify-content: flex-end; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .dw-c-wr b { color: var(--text); font-weight: 600; }
-    .dw-c-wr .dw-lift { font-size: 11px; }
+    .dw-c-wr b { color: var(--text); font-weight: 650; }
+    .dw-c-wr.is-strong b { color: color-mix(in srgb, var(--wr-6) 72%, var(--text)); font-weight: 700; }
+    .dw-c-wr .dw-lift { flex: 0 0 48px; text-align: right; font-size: 11px; }
     .dw-c-pick { display: grid; grid-template-columns: minmax(0, 1fr) 38px; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
     .dw-bar { height: 6px; overflow: hidden; border-radius: 3px; background: var(--border); }
-    .dw-bar i { display: block; height: 100%; border-radius: 3px; background: var(--text-dim); }
-    .dw-it.is-rec .dw-bar i { background: var(--accent); }
-    @media (max-width: 720px) { .dw-it { grid-template-columns: 28px minmax(0, 1fr) auto 72px; column-gap: 8px; } .dw-c-pick { grid-template-columns: minmax(0, 1fr) 34px; gap: 4px; } }
+    .dw-bar i { display: block; height: 100%; border-radius: 3px; background: var(--text-muted); }
+    .dw-it.is-rec .dw-bar i { background: var(--text); }
+    @media (max-width: 720px) { .dw-it { grid-template-columns: 28px minmax(0, 1fr) 98px 78px; column-gap: 7px; } .dw-c-pick { grid-template-columns: minmax(0, 1fr) 38px; gap: 4px; } }
     /* Build order: numbered steps under each icon instead of arrows. */
     .dw-build { display: flex; margin: 0; padding: 0; list-style: none; }
     .dw-build li { display: flex; align-items: center; }

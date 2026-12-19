@@ -30,7 +30,7 @@ HEAT_MID = 0.30
 HEAT_HIGH = 0.60
 _COPY = {
     "zh-Hant": {
-        "more": "展開", "m_best": "推薦", "m_alt": "", "m_build": "建議出裝", "m_page": "英雄頁", "h1": "命定武器", "m_list": "推定首件", "m_item": "裝備", "m_rec": "推薦",
+        "more": "展開", "m_best": "推薦", "m_alt": "", "m_build": "建議出裝", "m_page": "英雄頁", "h1": "命定武器", "m_item": "裝備", "m_rec": "推薦",
         "prefix": "", "language": "語言", "theme": "切換主題",
         "crumb": "增幅", "title": "命定武器推薦裝備",
         "page_title": "命定武器推薦裝備：每隻英雄第一件出什麼",
@@ -52,7 +52,7 @@ _COPY = {
         "or": "", "prev": "上版資料", "version": "版本", "empty": "找不到這隻英雄",
     },
     "zh-Hans": {
-        "more": "展开", "m_best": "推荐", "m_alt": "", "m_build": "建议出装", "m_page": "英雄页", "h1": "命定武器", "m_list": "推定首件", "m_item": "装备", "m_rec": "推荐",
+        "more": "展开", "m_best": "推荐", "m_alt": "", "m_build": "建议出装", "m_page": "英雄页", "h1": "命定武器", "m_item": "装备", "m_rec": "推荐",
         "prefix": "/zh-cn", "language": "语言", "theme": "切换主题",
         "crumb": "海克斯", "title": "命定武器推荐装备",
         "page_title": "命定武器推荐装备：每个英雄第一件出什么",
@@ -74,7 +74,7 @@ _COPY = {
         "or": "", "prev": "上版数据", "version": "版本", "empty": "找不到这个英雄",
     },
     "en": {
-        "more": "Details", "m_best": "Pick", "m_alt": "", "m_build": "Suggested build", "m_page": "Champion page", "h1": "Weapon of Destiny", "m_list": "Estimated first items", "m_item": "Item", "m_rec": "Pick",
+        "more": "Details", "m_best": "Pick", "m_alt": "", "m_build": "Suggested build", "m_page": "Champion page", "h1": "Weapon of Destiny", "m_item": "Item", "m_rec": "Pick",
         "prefix": "/en", "language": "Language", "theme": "Toggle theme",
         "crumb": "Augments", "title": "Weapon of Destiny: Best Item",
         "page_title": "Weapon of Destiny: Best First Item for Every Champion",
@@ -635,29 +635,39 @@ def render_destiny_page(
             "<span class='dw-chev' aria-hidden='true'></span></summary>"
         )
         champ_line = (
-            f"<a class='dw-more-champ' href='{prefix}/champions/{r['slug']}/'>{name} › {copy['m_page']}</a>"
+            f"<a class='dw-more-champ' href='{prefix}/champions/{r['slug']}/' aria-label='{name} · {copy['m_page']}'>{name}</a>"
             if r["slug"] else f"<span class='dw-more-champ'>{name}</span>"
         )
         prev = f"<span class='dw-prev'>{copy['prev']}</span>" if r["prev"] else ""
         rec_ids = {r["best"]["id"], *([r["alt"]["id"]] if r["alt"] else [])}
 
         if r["baseline"] is not None:
-            label = {"en": "Champion WR", "zh-Hans": "英雄胜率"}.get(locale, "英雄勝率")
-            champ_line += f"<span>{label} {_pct(r['baseline'])}</span>"
+            champ_line += f"<span>{copy['h_wr']} {_pct(r['baseline'])}</span>"
         if r["common_only"]:
             rec_ids.clear()
             common = {"en": "Common pick", "zh-Hans": "常见首件"}.get(locale, "常見首件")
             champ_line += f"<span>{common}</span>"
 
+        # Compare first items within this champion. Numeric labels and the
+        # collapsed meter retain their absolute rates.
+        peak = max((it["pick"] or 0 for it in r["listed"]), default=0)
+        scale_hint = {
+            "en": "Full bar = this champion’s highest pick rate",
+            "zh-Hans": "满格为该英雄最高选用率",
+        }.get(locale, "滿格為該英雄最高選用率")
+
         def list_row(it: dict) -> str:
             rec = it["id"] in rec_ids
             tag = f"<span class='dw-tag'>{copy['m_rec']}</span>" if rec else ""
+            strong = it["wr"] is not None and it["wr"] >= 0.55 and it["lift"] >= 0
+            wr_class = "dw-c-wr is-strong" if strong else "dw-c-wr"
             wr_cell = (
-                f"<span class='dw-c-wr'><b>{_pct(it['wr'])}</b>" if it["wr"] is not None
+                f"<span class='{wr_class}'><b>{_pct(it['wr'])}</b>" if it["wr"] is not None
                 else "<span class='dw-c-wr'>"
             ) + f"<span class='dw-lift {_lift_class(it['lift'])}'>({_signed(it['lift'])})</span></span>"
+            width = max(0, it["pick"] or 0) / peak if peak > 0 else 0
             pick_cell = (
-                f"<span class='dw-c-pick'><span class='dw-bar'><i style='width:{max(0.0, min(1.0, it['pick'])) * 100:.1f}%'></i></span>"
+                f"<span class='dw-c-pick'><span class='dw-bar' aria-hidden='true'><i style='width:{width * 100:.1f}%'></i></span>"
                 f"<span>{_pct(it['pick'])}</span></span>" if it["pick"] is not None else "<span class='dw-c-pick'></span>"
             )
             return (
@@ -667,10 +677,9 @@ def render_destiny_page(
 
         lines = [
             f"<div class='dw-more-head'>{champ_line}{prev}</div>",
-            f"<div class='dw-sec'>{copy['m_list']}</div>",
             f"<div class='dw-it dw-it-head' aria-hidden='true'><span></span><span>{copy['m_item']}</span>"
             f"<span title='{esc(copy['t_wr'], quote=True)}'>{copy['h_wr']}</span>"
-            f"<span title='{esc(copy['t_pick'], quote=True)}'>{copy['h_pick']}</span></div>",
+            f"<span title='{esc(copy['t_pick'], quote=True)} · {scale_hint}'>{copy['h_pick']}</span></div>",
             f"<ol class='dw-items'>{''.join(list_row(it) for it in r['listed'])}</ol>",
         ]
         if r.get("build"):

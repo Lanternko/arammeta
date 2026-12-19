@@ -217,10 +217,15 @@ def test_destiny_rows_show_item_win_rate_with_gain_and_pick_rate(tmp_path):
     assert kayle.split("</summary>", 1)[0].count("width:40px;height:40px") == 2
     assert "<span class='dw-alt'><span class='dw-or' aria-hidden='true'>/</span><span class='sr-only'>或</span>" in kayle
     kayle = kayle[:kayle.index("</details>")]
+    assert "› 英雄頁" not in kayle and ">推定首件</div>" not in kayle
     table = kayle[kayle.index("<ol class='dw-items'>"):]
     assert table.index("死亡之帽") < table.index("芮蘭颶風箭")
     assert "<b>55.0%</b><span class='dw-lift is-neg'>(-3.1%)</span>" in table
-    assert "style='width:61.0%'" in table and table.count("class='dw-tag'") == 2
+    assert "style='width:100.0%'" in table and "style='width:41.6%'" in table
+    assert ">61.0%</span>" in table and ">25.4%</span>" in table
+    assert table.count("class='dw-tag'") == 2
+    assert "dw-c-wr is-strong'><b>61.2%" in table
+    assert "dw-c-wr'><b>55.0%" in table  # negative lift stays neutral
 
 
 
@@ -300,5 +305,5 @@ def test_estimate_explains_baseline_and_does_not_endorse_common_only(tmp_path):
     (tmp_path / "api/tier-list.json").write_text(json.dumps(data), encoding="utf-8")
     write_destiny_pages(tmp_path)
     page = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
-    assert "英雄勝率 55.0%" in page and "常見首件" in page
+    assert ">勝率 55.0%</span>" in page and "常見首件" in page
     assert "每場只計一件" in page and "class='dw-tag'" not in page
