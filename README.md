@@ -22,7 +22,7 @@
 
 **爬蟲與演算法**歡迎使用或改寫。請在你的 README 或網站說明頁標註來源，以下兩種寫法擇一即可。
 
-> 爬蟲與統計方法參考 [Lanternko 的 ARAM Mayhem Database](https://github.com/Lanternko/ARAM-Mayhem-Database)。
+> 爬蟲與統計方法參考 [Lanternko/arammeta](https://github.com/Lanternko/arammeta)。
 >
 > 爬蟲與統計方法參考 [arammeta](https://arammeta.com/)。
 
