@@ -59,6 +59,6 @@ def test_public_css_keeps_champion_controls_and_mobile_banner():
     from tierlist_render import _read_site_template, _retire_player_history_css
 
     css = _retire_player_history_css(_read_site_template("site.css"))
-    assert '.champ-hero[data-tier="T1"]' in css
+    assert '.champ-hero.prism-cover' in css
     assert '.detail .quick-route-choices button[aria-pressed="true"]' in css
     assert '[data-ad-host="mobile-t3"]' in css

@@ -5272,8 +5272,6 @@
     /** Champion page banner: splash art, name, tier and headline rates. */
     function buildChampHero(cid, info, overview, copy) {
         const tier = draftAssignTier(info.wr);
-        const tierColors = ((DATA && DATA.tiers) || {}).colors || {};
-        const tierColor = (tierColors[tier] && tierColors[tier].color) || 'var(--accent)';
         const key = String(info.imageDdragon || info.image || '').split('/').pop().replace(/\.png$/i, '');
         const splash = key ? `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${encodeURIComponent(key)}_0.jpg` : '';
         const name = champName(info, cid);
@@ -5282,28 +5280,23 @@
                 ? `<small>${escHtml(copy.overviewRank(Number(r), Number(overview.rankTotal)))}</small>`
                 : ''
         );
-        const stat = (value, label, r, cls = '') => `
-            <div class="champ-hero-stat${cls}">
+        const stat = (value, label, r) => `
+            <div class="champ-hero-stat">
                 <dt>${escHtml(label)}</dt>
                 <dd><b>${value}</b>${r || ''}</dd>
             </div>`;
         return `
-            <header class="champ-hero" data-tier="${tier}" style="--tier-color:${tierColor}">
+            <header class="champ-hero prism-cover">
                 ${splash ? `<div class="champ-hero-art" aria-hidden="true"><img src="${splash}" alt="" decoding="async" fetchpriority="high"></div>` : ''}
-                <div class="champ-hero-body">
-                    ${info.image ? `<span class="champ-hero-avatar"><img src="${info.image}" alt=""></span>` : ''}
-                    <div class="champ-hero-id">
-                        <div class="champ-hero-kicker">
-                            <span class="champ-hero-tier" title="${escHtml(pickLang('梯隊', 'Tier'))} ${tier}"><b>${tier}</b></span>
-                            ${buildDetailRoleTags(info)}
-                        </div>
-                        <h1 class="cname" id="detail-title-${cid}">${escHtml(name)}</h1>
-                    </div>
-                    <dl class="champ-hero-stats">
-                        ${stat(pct(info.wr), copy.overviewWrLabel, rank(overview.wrRank), ` is-wr wr-${info.wr >= 0.52 ? 'hi' : info.wr < 0.48 ? 'lo' : 'mid'}`)}
-                        ${stat(pct(overview.pickRate), copy.overviewPickLabel, rank(overview.pickRank))}
-                    </dl>
+                <div class="prism-mode">
+                    <span class="prism-caption"><b>${tier}</b></span>
+                    ${buildDetailRoleTags(info)}
                 </div>
+                <h1 class="cname prism-title prism-ink" id="detail-title-${cid}">${escHtml(name)}</h1>
+                <dl class="champ-hero-stats">
+                    ${stat(pct(info.wr), copy.overviewWrLabel, rank(overview.wrRank))}
+                    ${stat(pct(overview.pickRate), copy.overviewPickLabel, rank(overview.pickRank))}
+                </dl>
             </header>`;
     }
     /** Fade the splash in once decoded; drop it if the CDN has no art for this key. */
