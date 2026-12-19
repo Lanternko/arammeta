@@ -3292,6 +3292,17 @@
         // shows a "raw … · n=" line — hover tip already carries WR / pick / games.
         const ariaLabel = copy.augAria(name, pct(entry.wr), signed(entry.lift), entry.g, desc);
         const tipHtml = buildAugTipHtml(entry, onBoard);
+        if (onBoard) {
+            const frame = {kGold:'gold', kSilver:'silver', kPrismatic:'prismatic'}[rarity] || 'silver';
+            return `<button type="button" class="aug board-aug rarity-${rarity} has-item-tip" data-frame="${frame}"
+                data-aug-id="${escHtml(String(entry.id))}" data-wr="${Number(entry.wr || 0)}" data-pick="${pickRate}"
+                data-match-text="${escHtml(matchText)}" data-cats="${escHtml(cats)}" aria-label="${escHtml(ariaLabel)}">
+                ${hotBadge}<span class="board-icon">${icon ? `<img loading="lazy" src="${escHtml(icon)}" alt="">` : ''}</span>
+                <b class="aug-tile-wr wr-${wrToneTier(entry)}">${pct(entry.wr)}</b>
+                <span class="board-name">${escHtml(name)}</span>
+                <span class="aug-tile-pick">${escHtml(pickLang('每場', 'Per game'))} ${pickPct}</span>
+                ${itemTipSource(tipHtml)}</button>`;
+        }
         // Card: icon → name → WR% → pick% (two bare numbers, stacked). Labels
         // for 勝率 / 選用率 live in the left rarity rail (with sort controls).
         return `
@@ -3395,7 +3406,7 @@
         // Pick-order curve: x = round, y = deviation from the augment's own
         // mean across rounds (dashed baseline), clamped at ±AUG_SLOT_DEV_FULL.
         // Numbers stay absolute WR; the curve only shows the early/late shape.
-        const W = 280, H = 88, X0 = 35, DX = 70, BASE = 52, AMP = 16;
+        const W = 280, H = 94, X0 = 35, DX = 70, BASE = 65, AMP = 19;
         const xs = i => X0 + i * DX;
         const pts = cells.map((c, i) => {
             if (!c) return null;
@@ -3415,8 +3426,10 @@
             const label = pickLang(`第${i + 1}選`, `Pick ${i + 1}`);
             return `<text class="aug-pt-label${c ? '' : ' is-empty'}" x="${xs(i)}" y="11" text-anchor="middle">${escHtml(label)}</text>`;
         }).join('');
-        // Round never offered: a faint dark column with diagonal hatching (plain
-        // lines, since a shared <pattern> id breaks inside hidden tip sources).
+        const guides = pts.map((p, i) => p
+            ? `<line class="aug-guide" x1="${xs(i)}" x2="${xs(i)}" y1="39" y2="89"/>` : '').join('');
+        const area = runs.map(r => `M${r[0].x} 90 ` + r.map(p => `L${p.x} ${p.y.toFixed(1)}`).join(' ') + ` L${r[r.length-1].x} 90Z`).join(' ');
+        // Avoid shared SVG IDs because tooltip sources are cloned into the detail.
         const naWord = pickLang('未開放', 'N/A');
         const naColumn = i => {
             const x0 = xs(i) - DX / 2;
@@ -3440,8 +3453,8 @@
             const c = p.c;
             const tone = p.t >= 0 ? 'is-up' : 'is-down';
             const strength = Math.round(Math.abs(p.t) * 100);
-            const num = c.coarse ? '' : pct(c.wr) + (c.prev > 0 ? '*' : '');
-            const numY = p.t >= 0 ? p.y - 9 : p.y + 17;
+            const num = c.coarse ? '–' : pct(c.wr) + (c.prev > 0 ? '*' : '');
+            const numY = 31;
             const title = c.coarse
                 ? pickLang(`${label}：樣本不足，位置依全英雄趨勢`, `${label}: thin sample, position from all champions`)
                 : `${label}: ${pct(c.wr)} · ${pickLang('比同輪平均', 'vs round avg')} ${signed(c.lift)} · ${pickLang('比它自己平均', 'vs its own avg')} ${signed(c.dev)} · ${fmtInt(c.g)}${pickLang(' 場', ' games')}`;
@@ -3452,15 +3465,22 @@
                 + `</g>`;
         }).join('');
         const notes = [];
+        if (tile) notes.push(pickLang('虛線為各輪相對強度的平均值', 'Dashed line: average relative strength across rounds'));
         if (anyPrev) notes.push(pickLang('* 含上一版樣本', '* includes last patch'));
         if (anyCoarse) notes.push(pickLang('空心點＝樣本不足，位置依全英雄趨勢', 'Hollow dot = thin sample, shape from all champions'));
         let aria = pickLang('第幾個選它的勝率', 'Win rate by pick round');
         notOffered.forEach((na, i) => {
+            const c = cells[i];
+            if (c) {
+                const value = c.coarse ? pickLang('樣本不足', 'Thin sample') : pct(c.wr);
+                aria += pickLang(`；第${i + 1}選：${value}`, `; Pick ${i + 1}: ${value}`);
+            }
             if (na) aria += pickLang(`；第${i + 1}選：未開放`, `; Pick ${i + 1}: N/A`);
         });
         return `<div class="aug-slots${tile ? ' is-tile' : ''}">`
             + (tile ? `<div class="aug-slots-head">${escHtml(pickLang('第幾選的勝率', 'Win rate by pick'))}</div>` : '')
             + `<svg class="aug-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(aria)}">`
+            + guides + (area ? `<path class="aug-curve-area" d="${area}"/>` : '')
             + `<line class="aug-curve-base" x1="12" x2="${W - 12}" y1="${BASE}" y2="${BASE}"/>`
             + (path ? `<path class="aug-curve-line" d="${path}"/>` : '')
             + labels + marks
@@ -3999,10 +4019,10 @@
     const AUG_TIER_PCT = [['OP',0.08],['T1',0.17],['T2',0.25],['T3',0.25],['T4',0.17],['T5',0.08]];
     const AUG_RARITY_LABELS = {
         kPrismatic: { zh: '棱彩', en: 'Prismatic' },
-        kGold:      { zh: '金',   en: 'Gold' },
-        kSilver:    { zh: '銀',   en: 'Silver' },
+        kGold:      { zh: '金色', en: 'Gold' },
+        kSilver:    { zh: '銀色', en: 'Silver' },
     };
-    const AUG_RARITY_ORDER = ['', 'kPrismatic', 'kGold', 'kSilver'];
+    const AUG_RARITY_ORDER = ['', 'kSilver', 'kGold', 'kPrismatic'];
     let augTierRarity = '';
     const augTierCats = new Set();
 
@@ -4068,7 +4088,7 @@
     let augMode = 'tier';
     const augPools = {
         data: null, loading: false, failed: false, champ: null, q: '', role: '',
-        openRow: null, openPool: null, byId: null, members: null,
+        view: 'available', query: '', openRow: null, openPool: null, byId: null, members: null,
     };
     const APOOL_FAMILIES = [
         ['stat', '屬性池', 'Stat pools',
@@ -4446,7 +4466,7 @@
         const aug = apoolAug(entry.id);
         const stats = statsById.get(String(entry.id));
         const info = (DATA.champs || {})[cid] || {};
-        const context = [champName(info, cid), DATA.patch_prefix, stats ? pickLang(`${fmtInt(stats.g)} 場`, `${fmtInt(stats.g)} games`) : pickLang('尚無統計', 'No stats available')].filter(Boolean).join(' · ');
+        const context = [champName(info, cid), DATA.patch_prefix, stats ? null : pickLang('尚無統計', 'No stats available')].filter(Boolean).join(' · ');
         const statHtml = `<div class="champ-pool-tip-stats"><div class="champ-pool-tip-context">${escHtml(context)}</div><dl>`
             + [[pickLang('勝率', 'Win rate'), stats && stats.wr], [pickLang('選取率', 'Pick rate'), stats && stats.pick],
                 [pickLang('整場出現上界', 'Encounter cap'), offerRates && offerRates.get(entry.id)]]
@@ -4466,9 +4486,9 @@
         const tip = baseTip.replace('class="item-tip-card"', 'class="item-tip-card champ-pool-tip"')
             .replace('<div class="item-tip-desc">', statHtml + '<div class="item-tip-desc">')
             .replace(/<\/div>$/, (baseTip.includes('class="item-tip-desc"') ? '' : statHtml) + sourceHtml + '</div>');
-        return `<li><button type="button" class="champ-pool-augment has-item-tip" data-pool-augment="${escHtml(entry.id)}">`
-            + (aug.icon ? `<img src="${escHtml(aug.icon)}" alt="" loading="lazy" width="32" height="32">` : '')
-            + `<span>${escHtml(aug.name)}</span>${itemTipSource(tip)}</button></li>`;
+        return `<li><button type="button" class="champ-pool-augment has-item-tip" data-pool-name="${escHtml(aug.name)}" data-pool-rarity="${escHtml(aug.rarity)}" data-pool-augment="${escHtml(entry.id)}">`
+            + (aug.icon ? `<span class="pool-icon"><img src="${escHtml(aug.icon)}" alt="" loading="lazy"></span>` : '')
+            + `<span class="pool-label">${escHtml(aug.name)}<small>${escHtml(rarity)}</small></span>${itemTipSource(tip)}</button></li>`;
     }
     const championPoolRarity = new Map();
     const championPoolPurpose = new Map();
@@ -4533,7 +4553,7 @@
                 <div class="champ-pool-complexity-ends"><span>${escHtml(pickLang('第一名', 'First'))}<b>${escHtml(quantity(complexity.min))}</b></span><span>${escHtml(pickLang('最後一名', 'Last'))}<b>${escHtml(quantity(complexity.max))}</b></span></div>
             </div>
         </div>`;
-        return `<p class="champ-pools-summary">${escHtml(pickLang(`${entries.length} 種增幅`, `${entries.length} augments`))} <button type="button" class="champ-pools-rank has-item-tip" aria-label="${escHtml(rankLabel)}">#${complexity.rank}/${complexity.total}${itemTipSource(rankTip)}</button></p>`
+        return `<p class="champ-pools-summary">${escHtml(pickLang(`${entries.length} 種增幅`, `${entries.length} augments`))} <button type="button" class="champ-pools-rank has-item-tip" aria-label="${escHtml(rankLabel)}">${escHtml(pickLang('複雜度', 'Complexity'))} #${complexity.rank}/${complexity.total}${itemTipSource(rankTip)}</button></p>`
             + `<div class="champ-pools-filters aug-cat-bar aug-rarity-bar" role="group" aria-label="${escHtml(pickLang('篩選增幅稀有度', 'Filter augment rarity'))}">${filters}</div>`
             + `<div class="champ-pools-filters champ-pools-purpose-filters aug-cat-bar" role="group" aria-label="${escHtml(pickLang('篩選增幅用途', 'Filter augment purpose'))}">${purposeFilters}</div>`
             + (groups || `<p class="champ-pools-status" role="status">${escHtml(pickLang('此篩選組合沒有可用增幅，請切換稀有度或用途。', 'No augments match. Try another rarity or purpose.'))}</p>`)
@@ -4557,6 +4577,7 @@
         const value = button.getAttribute(attr);
         (isRarity ? championPoolRarity : championPoolPurpose).set(cid, value);
         host.innerHTML = championPoolsHtml(cid, championPoolRarity.get(cid) || '', championPoolPurpose.get(cid) || '');
+        if (host.closest('#apool-results')) filterPoolAugments();
         host.querySelector(`[${attr}="${value}"]`)?.focus({preventScroll: true});
     });
     document.addEventListener('change', ev => {
@@ -4581,21 +4602,13 @@
             if (!augPools.failed) loadAugPools();
             return;
         }
-        const nPools = (d.pools || []).length;
-        const nChamps = Object.keys(d.champs || {}).length;
-        const patch = d.patch || '';
         const searchLbl = pickLang('搜尋英雄', 'Search champions');
-        host.innerHTML =
-            `<div class="apool-intro">`
-            + `<p class="apool-lede">${escHtml(pickLang(
-                '每位英雄只會從自己所屬的池子抽增幅，每個池子各有權重。選一位英雄，看它屬於哪些池子。',
-                'Each champion only draws augments from the pools it belongs to, and each pool carries a weight. Pick a champion to see its pools.'))}</p>`
-            + `<p class="apool-meta">${escHtml(pickLang(
-                `版本 ${patch} · ${nPools} 個池子 · ${nChamps} 位英雄 · 來源：遊戲資料`,
-                `Patch ${patch} · ${nPools} pools · ${nChamps} champions · Source: game data`))}</p>`
-            + apoolFrozenHtml(d)
-            + `</div>`
-            + `<section class="apool-panel" aria-label="${escHtml(pickLang('用英雄查池子', 'Pools by champion'))}">`
+        const observed = apoolObservedPatch(d);
+        const scope = observed
+            ? pickLang(`公開池 ${d.patch} · 對局校正 ${observed} · 實際發放可能不同`, `Pools ${d.patch} · Matches ${observed} · Actual offers may vary`)
+            : pickLang(`公開池 ${d.patch} · 實際發放可能不同`, `Pools ${d.patch} · Actual offers may vary`);
+        host.innerHTML = `<section class="apool-explorer">
+            <details class="apool-select"><summary id="apool-current">${apoolSelectionHtml()}</summary>`
             + `<div class="apool-picker">`
             + `<label class="apool-picker-label" for="apool-search">${escHtml(pickLang("選擇英雄", "Choose a champion"))}</label>`
             + `<input class="apool-search" id="apool-search" type="search" autocomplete="off" `
@@ -4606,15 +4619,72 @@
             + `<p class="apool-empty apool-champ-empty" id="apool-champ-empty" hidden>`
             + escHtml(pickLang('沒有符合的英雄', 'No champions match'))
             + `</p>`
-            + `</div></div>`
-            + `<div class="apool-detail" id="apool-detail">${apoolDetailHtml(d)}</div>`
-            + `</section>`
-            + `<section class="apool-section" id="apool-all">${apoolAllHtml(d)}</section>`
-            + apoolDiffHtml(d)
-            + apoolNotesHtml(d);
+            + `</div></div></details>
+                <div class="apool-workspace">
+                    <div class="apool-views">${[['available','可抽增幅','Available'],['sources','來源權重','Weights'],['library','全部池子','All pools']].map(([key,zh,en]) =>
+                        `<button type="button" data-pool-view="${key}" aria-pressed="${augPools.view===key}">${escHtml(pickLang(zh,en))}</button>`).join('')}</div>
+                    <details class="apool-scope"><summary>${escHtml(scope)}</summary>${apoolFrozenHtml(d)}</details>
+                    <div id="apool-results"></div>
+                </div></section>`;
         const input = document.getElementById('apool-search');
-        if (input && augPools.q) input.value = augPools.q;
+        input.value = augPools.q;
         apoolFilter();
+        renderPoolResults();
+    }
+    function apoolSelectionHtml() {
+        const c = apoolChamp(augPools.champ);
+        return `${c.image ? `<img src="${escHtml(c.image)}" width="52" height="52" alt="">` : ''}
+            <strong>${escHtml(c.name)}</strong><span>${escHtml(pickLang('更換英雄','Change champion'))} ⌄</span>`;
+    }
+    async function renderPoolResults() {
+        const host = document.getElementById('apool-results');
+        if (!host) return;
+        const { data, champ, view } = augPools;
+        if (view === 'library') {
+            host.innerHTML = `<section id="apool-all">${apoolAllHtml(data)}</section>` + apoolDiffHtml(data) + apoolNotesHtml(data);
+            return;
+        }
+        if (view === 'sources') {
+            host.innerHTML = `<div class="apool-detail" id="apool-detail">${apoolDetailHtml(data)}</div>`;
+            return;
+        }
+        host.innerHTML = `<p role="status">${escHtml(pickLang('載入增幅…','Loading augments…'))}</p>`;
+        const pending = host.firstChild;
+        try {
+            await ensureChampDetail(champ);
+        } catch {
+            if (pending.isConnected) host.innerHTML = `<button type="button" class="tool-btn" data-pool-view="available">${escHtml(pickLang('重新載入','Retry'))}</button>`;
+            return;
+        }
+        if (!pending.isConnected) return;
+        const search = escHtml(pickLang('搜尋增幅名稱', 'Search augments'));
+        host.innerHTML = `<div class="apool-lookup"><input type="search" id="apool-lookup" class="apool-search" aria-label="${search}" placeholder="${search}" value="${escHtml(augPools.query)}"><output for="apool-lookup"></output></div><div class="champ-pools" data-champ-pools="${escHtml(champ)}">${championPoolsHtml(champ, championPoolRarity.get(champ) || '', championPoolPurpose.get(champ) || '')}</div>`;
+        filterPoolAugments();
+    }
+    function filterPoolAugments() {
+        const root = document.getElementById('apool-results');
+        const output = root?.querySelector('.apool-lookup output');
+        if (!output) return;
+        const needle = normalizeSearchText(augPools.query);
+        let matches = 0;
+        root.querySelectorAll('.champ-pool-category').forEach(section => {
+            const before = matches;
+            section.querySelectorAll('.champ-pool-weight-group').forEach(group => {
+                const start = matches;
+                group.querySelectorAll('[data-pool-augment]').forEach(button => {
+                    const name = button.dataset.poolName;
+                    const show = !needle || normalizeSearchText(name).includes(needle);
+                    button.closest('li').hidden = !show;
+                    if (show) matches++;
+                });
+                group.hidden = start === matches;
+            });
+            section.hidden = before === matches;
+            section.querySelector('h3 small').textContent = pickLang(`${matches-before} 種增幅`, `${matches-before} augments`);
+        });
+        const cid = augPools.champ;
+        output.hidden = !needle && !championPoolRarity.get(cid) && !championPoolPurpose.get(cid);
+        output.textContent = matches ? pickLang(`符合 ${matches} 種`, `${matches} matches`) : pickLang('沒有符合的增幅', 'No matches');
     }
     function apoolSearchKey(cid) {
         const info = (DATA && DATA.champs && DATA.champs[cid]) || {};
@@ -4932,6 +5002,13 @@
             return;
         }
         if (!ev.target.closest('#aug-pools-host') || !augPools.data) return;
+        const view = ev.target.closest('[data-pool-view]');
+        if (view) {
+            augPools.view = view.dataset.poolView;
+            document.querySelectorAll('.apool-views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.poolView === augPools.view)));
+            renderPoolResults();
+            return;
+        }
         const roleChip = ev.target.closest('.apool-role-chip');
         if (roleChip) {
             ev.preventDefault();
@@ -4954,8 +5031,13 @@
                 btn.classList.toggle('is-active', on);
                 btn.setAttribute('aria-pressed', String(on));
             });
-            const detail = document.getElementById('apool-detail');
-            if (detail) detail.innerHTML = apoolDetailHtml(augPools.data);
+            const current = document.getElementById('apool-current');
+            current.innerHTML = apoolSelectionHtml();
+            current.parentElement.open = false;
+            current.focus({preventScroll:true});
+            if (augPools.view === 'library') {
+                document.querySelector('[data-pool-view="available"]').click();
+            } else renderPoolResults();
             trackEvent('aug_pool_champ', { champ: augPools.champ });
             return;
         }
@@ -4982,6 +5064,10 @@
         }
     });
     document.addEventListener('input', (ev) => {
+        if (ev.target?.id === 'apool-lookup') {
+            augPools.query = ev.target.value;
+            filterPoolAugments();
+        }
         if (ev.target && ev.target.id === 'apool-search') {
             augPools.q = ev.target.value;
             apoolFilter();
@@ -5065,6 +5151,7 @@
                 const hide = !(okRar && okCat);
                 card.classList.toggle('hidden', hide);
                 if (!hide) shown++;
+                card.classList.toggle('board-featured', !hide && block.dataset.tier === 'OP' && shown <= 4);
             });
             const num = block.querySelector('.aug-tier-count-num');
             if (num) num.textContent = shown;
