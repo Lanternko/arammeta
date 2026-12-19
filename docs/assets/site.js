@@ -5003,11 +5003,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
         };
     }
 
-    /** Champion page banner: splash art, name, tier and the three headline numbers. */
+    /** Champion page banner: splash art, name, tier and headline rates. */
     function buildChampHero(cid, info, overview, copy) {
         const tier = draftAssignTier(info.wr);
-        const tierColors = ((DATA && DATA.tiers) || {}).colors || {};
-        const tierColor = (tierColors[tier] && tierColors[tier].color) || 'var(--accent)';
         const key = String(info.imageDdragon || info.image || '').split('/').pop().replace(/\.png$/i, '');
         const splash = key ? `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${encodeURIComponent(key)}_0.jpg` : '';
         const name = champName(info, cid);
@@ -5016,29 +5014,23 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 ? `<small>${escHtml(copy.overviewRank(Number(r), Number(overview.rankTotal)))}</small>`
                 : ''
         );
-        const stat = (value, label, r, cls = '') => `
-            <div class="champ-hero-stat${cls}">
+        const stat = (value, label, r) => `
+            <div class="champ-hero-stat">
                 <dt>${escHtml(label)}</dt>
                 <dd><b>${value}</b>${r || ''}</dd>
             </div>`;
         return `
-            <header class="champ-hero" style="--tier-color:${tierColor}">
+            <header class="champ-hero prism-cover">
                 ${splash ? `<div class="champ-hero-art" aria-hidden="true"><img src="${splash}" alt="" decoding="async" fetchpriority="high"></div>` : ''}
-                <div class="champ-hero-body">
-                    ${info.image ? `<span class="champ-hero-avatar"><img src="${info.image}" alt=""></span>` : ''}
-                    <div class="champ-hero-id">
-                        <div class="champ-hero-kicker">
-                            <span class="champ-hero-tier" title="${escHtml(pickLang('梯隊', 'Tier'))} ${tier}"><b>${tier}</b></span>
-                            ${buildDetailRoleTags(info)}
-                        </div>
-                        <h1 class="cname" id="detail-title-${cid}">${escHtml(name)}</h1>
-                    </div>
-                    <dl class="champ-hero-stats">
-                        ${stat(pct(info.wr), copy.overviewWrLabel, rank(overview.wrRank), ` is-wr wr-${info.wr >= 0.52 ? 'hi' : info.wr < 0.48 ? 'lo' : 'mid'}`)}
-                        ${stat(pct(overview.pickRate), copy.overviewPickLabel, rank(overview.pickRank))}
-                        ${stat(fmtInt(info.g), copy.overviewGamesLabel, '')}
-                    </dl>
+                <div class="prism-mode">
+                    <span class="prism-caption"><b>${tier}</b></span>
+                    ${buildDetailRoleTags(info)}
                 </div>
+                <h1 class="cname prism-title prism-ink" id="detail-title-${cid}">${escHtml(name)}</h1>
+                <dl class="champ-hero-stats">
+                    ${stat(pct(info.wr), copy.overviewWrLabel, rank(overview.wrRank))}
+                    ${stat(pct(overview.pickRate), copy.overviewPickLabel, rank(overview.pickRank))}
+                </dl>
             </header>`;
     }
     /** Fade the splash in once decoded; drop it if the CDN has no art for this key. */
@@ -5078,7 +5070,17 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const items = complete ? completion.filter(item => Number(item.id) !== Number(boot.id)) : core.items;
         const spell = info.spells?.top?.[0];
         const missing = `<p class="quick-empty">${escHtml(tr().insufficient)}</p>`;
-        const choices = groups.length > 1 ? `<div class="quick-route-choices" role="group" aria-label="${escHtml(pickLang('出裝路線', 'Build path'))}">${groups.map((g, i) => `<button type="button" data-quick-route="${i}" aria-pressed="${i === selected}"><span>${escHtml((g.core || []).map(itemDisplayName).join(' + '))}</span>${Number(g.pick) > 0 ? `<small>${escHtml(pickLang('選用', 'Pick'))} ${pct(g.pick)}</small>` : ''}</button>`).join('')}</div>` : '';
+        const choices = groups.length > 1 ? `<div class="quick-route-choices" role="group" aria-label="${escHtml(pickLang('出裝路線', 'Build path'))}">${groups.map((g, i) => {
+            const path = g.core || [];
+            const names = path.map(itemDisplayName).join(' + ');
+            const pick = Number(g.pick) > 0 ? pct(g.pick) : '';
+            const label = pickLang('選用率', 'Pick rate');
+            const description = pick ? `${names} · ${label} ${pick}` : names;
+            return `<button type="button" data-quick-route="${i}" aria-pressed="${i === selected}" aria-label="${escHtml(description)}" title="${escHtml(names)}">
+                <span class="quick-route-icons" aria-hidden="true">${path.map(item => itemIconHtml(item, 'quick-route-icon', itemDisplayName(item))).join('')}</span>
+                ${pick ? `<span class="quick-route-pick"><small>${escHtml(label)}</small><b>${pick}</b></span>` : ''}
+            </button>`;
+        }).join('')}</div>` : '';
         const rate = Number(core.g) > 0 && Number.isFinite(core.wr)
             ? `<div class="quick-build-rate" title="${escHtml(pickLang('依核心組合歷史勝率平滑估計；後續裝備與鞋子不計入此數字，並非單場勝負預測。', 'Smoothed historical win rate of this core combination; excludes later items and boots, not a prediction of a single match.'))}"><span>${escHtml(pickLang('預估勝率', 'Estimated win rate'))}</span><strong>${pct(core.wr)}</strong></div>` : '';
         const rarities = [['kSilver', 'silver', '銀色', 'Silver'], ['kGold', 'gold', '金色', 'Gold'], ['kPrismatic', 'prismatic', '彩色', 'Prismatic']];
@@ -5775,7 +5777,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         };
         const mainTabLabels = currentLang === 'en'
             ? { overview: 'Overview', compare: 'Compare', items: 'Items', augments: 'Augments', pools: 'Augment pools', compfit: 'Other' }
-            : { overview: zhUi('概覽'), compare: zhUi('詳細比較'), items: zhUi('裝備'), augments: zhUi('增幅裝置'), pools: zhUi('增幅池'), compfit: zhUi('其他') };
+            : { overview: zhUi('概覽'), compare: zhUi('比較'), items: zhUi('裝備'), augments: zhUi('增幅'), pools: zhUi('增幅池'), compfit: zhUi('其他') };
         const bootItemTitle = pickLang('推薦鞋子', 'Recommended Boots');
         const bootItemMeta = pickLang('勝率 · 選取率', 'WR · pick');
         const spellRailTitle = pickLang('召喚師技能組合', 'Summoner Spell Pairs');
@@ -11859,7 +11861,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         catch (err) { console.warn('ad push failed', err); aside.remove(); }
     }
     // Footer unit only on views that have no in-content unit, so the list and
-    // champion pages show one ad.  Once pushed it is only hidden, never
+    // champion pages skip the footer ad.  Once pushed it is only hidden, never
     // re-requested, when the reader moves to one of those views.
     function syncFooterAd(view) {
         const host = document.querySelector('.site-ad-footer-host');
@@ -11871,7 +11873,33 @@ const feedbackFab = document.querySelector('.feedback-fab');
         host.append(aside);
         pushInlineAd(aside);
     }
+    // Keep one node across filtering, resizing and route changes. Only request
+    // the second banner as the reader approaches the end of T3.
+    function syncMobileTierAd() {
+        if (!AD_INLINE) return;
+        const tier = document.querySelector('#view-home .main-col > .tier-block[data-tier="T3"]');
+        if (!tier) return;
+        let host = document.querySelector('[data-ad-host="mobile-t3"]');
+        const visible = isMobileViewport() && tier.offsetWidth > 0;
+        if (host) {
+            host.hidden = !visible;
+            return;
+        }
+        if (!visible) return;
+        host = document.createElement('div');
+        host.dataset.adHost = 'mobile-t3';
+        tier.after(host);
+        const observer = new IntersectionObserver(entries => {
+            if (!entries.some(entry => entry.isIntersecting) || !host.offsetWidth) return;
+            observer.disconnect();
+            const aside = buildInlineAd('site-ad-slot--inline site-ad-slot--mobile');
+            host.append(aside);
+            pushInlineAd(aside);
+        }, { rootMargin: '300px 0px' });
+        observer.observe(host);
+    }
     function mountHomeAd() {
+        syncMobileTierAd();
         if (!AD_INLINE) return;
         let slot = document.querySelector('#view-home .site-ad-inline-host');
         if (!slot) {
@@ -12499,6 +12527,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         clearTimeout(resizeT);
         resizeT = setTimeout(() => {
             updateSearchPlaceholder();
+            syncMobileTierAd();
             renderSidePanel();
             syncHeaderHeight();  // header is 1 row on desktop, 2 on mobile
             moveTabIndicator();
@@ -12844,6 +12873,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (homeDetailCard?.classList.contains('hidden')) closeHomeDetail();
         else positionHomeDetail();
         renderChampionTable();
+        syncMobileTierAd();
         // NOTE: refreshSecondaryRoleBadges() is intentionally NOT called here.
         // The badges depend ONLY on filterState.role, not the query, so running
         // that full 173-card innerHTML walk on every keystroke was pure waste.

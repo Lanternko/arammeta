@@ -1861,8 +1861,7 @@
         border-radius: 6px;
     }
     .champ .champ-portrait img,
-    .draft-champ .champ-portrait img,
-    .champ-hero-avatar img {
+    .draft-champ .champ-portrait img {
         width: 114%;
         height: 114%;
         max-width: none;
@@ -2112,7 +2111,7 @@
     .champion-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
     .champion-table th,
     .champion-table td { padding: 12px 18px; border-bottom: 1px solid var(--border); white-space: nowrap; text-align: right; }
-    .champion-table thead th { padding: 0; font-weight: 500; color: var(--text-muted); border-bottom-color: var(--border-strong); }
+    .champion-table thead th { padding: 0; background: var(--surface-2); font-weight: 600; color: var(--text-muted); border-bottom-color: var(--border-strong); }
     .champion-table thead button { display: block; width: 100%; min-height: 44px; padding: 12px 18px; background: none; border: 0; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
     .champion-table thead [aria-sort] { color: var(--text); }
     .champion-table thead button:hover { color: var(--accent-soft); }
@@ -2129,6 +2128,7 @@
     .champion-table-item:hover { padding: 4px; border: 0; background: transparent; }
     .champion-table th:first-child { width: 20%; }
     .champion-table tbody th { font-weight: 600; }
+    .champion-table tbody tr > * { background: var(--surface); }
     .champion-table tbody tr:hover > * { background: var(--surface-2); }
     .champion-table td { color: var(--text-muted); }
     .champion-table .champion-table-wr { color: var(--text); font-weight: 600; }
@@ -4033,6 +4033,11 @@
     }
     .site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
     /* In-content unit: between the first tiers on the list, under the champion hero. */
+    .site-ad-slot--mobile ins { min-height: 60px; }
+    [data-ad-host="mobile-t3"]:empty { min-height: 1px; }
+    @media (min-width: 701px) {
+        [data-ad-host="mobile-t3"] { display: none; }
+    }
     .site-ad-slot.site-ad-slot--inline { margin: 4px auto 20px; }
     .site-ad-slot.site-ad-slot--champ { margin: 16px auto; }
     .site-ad-label {
@@ -10850,160 +10855,6 @@
     }
     .detail-page .detail-main-tabs > .detail-tab-rail { top: calc(var(--header-h, 56px) - 10px); }
 
-    /* Champion hero: splash art fading into the page, name, tier word and the
-       three numbers a player checks first. */
-    .champ-hero {
-        position: relative;
-        isolation: isolate;
-        margin: 0 0 4px;
-        padding: 56px 0 22px;
-    }
-    .champ-hero-art {
-        position: absolute;
-        inset: 0 0 0 18%;
-        z-index: -1;
-        opacity: 0;
-        transition: opacity .5s ease;
-        -webkit-mask-image:
-            linear-gradient(90deg, transparent 0%, #000 35%, #000 82%, transparent 100%),
-            linear-gradient(180deg, transparent 0%, #000 28%, #000 58%, transparent 100%);
-        -webkit-mask-composite: source-in;
-        mask-image:
-            linear-gradient(90deg, transparent 0%, #000 35%, #000 82%, transparent 100%),
-            linear-gradient(180deg, transparent 0%, #000 28%, #000 58%, transparent 100%);
-        mask-composite: intersect;
-    }
-    .champ-hero-art.is-loaded { opacity: 1; }
-    .champ-hero-art img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: 70% 22%;
-    }
-    .champ-hero-art::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: color-mix(in oklab, var(--bg) 25%, transparent);
-    }
-    [data-theme="light"] .champ-hero-art::after { background: none; }
-    .champ-hero-body {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 18px 22px;
-    }
-    .champ-hero-avatar {
-        display: block;
-        overflow: hidden;
-        width: 88px;
-        height: 88px;
-        border-radius: 18px;
-        border: 1px solid var(--border-strong);
-    }
-    .champ-hero-id {
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 8px;
-    }
-    .champ-hero-kicker {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 0;
-    }
-    .champ-hero-tier {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 0;
-        color: var(--text-muted);
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 1;
-    }
-    .champ-hero-tier b {
-        display: inline-flex;
-        align-items: center;
-        height: 22px;
-        padding: 0 7px;
-        border-radius: 5px;
-        background: color-mix(in oklab, var(--tier-color) 12%, var(--bg));
-        color: color-mix(in oklab, var(--tier-color) 70%, var(--text));
-        font-size: 11px;
-        font-weight: 800;
-    }
-    .champ-hero .detail-role-tag {
-        height: 22px;
-        padding: 0;
-        color: var(--text-muted);
-        background: none;
-        font-size: 11px;
-        font-weight: 500;
-        letter-spacing: .06em;
-    }
-    .champ-hero .detail-role-tag::before,
-    .champ-hero .detail-role-tag::after { content: none; }
-    .champ-hero .cname {
-        margin: 0;
-        font-size: clamp(30px, 4.2vw, 46px);
-        font-weight: 800;
-        line-height: 1;
-        letter-spacing: -0.02em;
-    }
-    .champ-hero-stats {
-        display: flex;
-        gap: 6px;
-        margin: 0;
-        padding: 6px;
-        border: 1px solid color-mix(in oklab, var(--text) 10%, transparent);
-        border-radius: 14px;
-        background: color-mix(in oklab, var(--bg) 62%, transparent);
-        -webkit-backdrop-filter: blur(10px);
-        backdrop-filter: blur(10px);
-    }
-    .champ-hero-stat { min-width: 92px; padding: 8px 12px; }
-    .champ-hero-stat + .champ-hero-stat { border-left: 1px solid color-mix(in oklab, var(--text) 10%, transparent); }
-    .champ-hero-stat dt {
-        color: var(--text-muted);
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: .04em;
-    }
-    .champ-hero-stat dd {
-        display: flex;
-        align-items: baseline;
-        gap: 6px;
-        margin: 4px 0 0;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-    }
-    .champ-hero-stat dd b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
-    .champ-hero-stat.is-wr dd b { font-size: 26px; }
-    .champ-hero-stat.wr-hi dd b { color: var(--wr-5); }
-    .champ-hero-stat.wr-lo dd b { color: var(--wr-1); }
-    .champ-hero-stat dd small { color: var(--text-muted); font-size: 11px; font-weight: 700; }
-    [data-theme="light"] .champ-hero-tier b {
-        color: color-mix(in oklab, var(--tier-color) 40%, var(--text));
-    }
-    @media (max-width: 900px) {
-        .champ-hero-body { grid-template-columns: auto minmax(0, 1fr); }
-        .champ-hero-stats { grid-column: 1 / -1; }
-        .champ-hero-stat { flex: 1 1 0; min-width: 0; }
-    }
-    @media (max-width: 700px) {
-        .champ-hero { padding: 40px 0 12px; }
-        .champ-hero-art { left: 25%; }
-        .champ-hero-body { gap: 14px; }
-        .champ-hero-avatar { width: 64px; height: 64px; border-radius: 14px; }
-        .champ-hero .cname { font-size: 28px; }
-        .champ-hero-stat { padding: 6px 8px; }
-        .champ-hero-stat dd b, .champ-hero-stat.is-wr dd b { font-size: 19px; }
-        .champ-hero-stat dd { flex-wrap: wrap; gap: 2px 6px; }
-    }
     @media (max-width: 700px) {
         .champ-page-bar { gap: 8px; margin-bottom: 10px; }
         .champ-page-search { flex-basis: 100%; max-width: none; }
@@ -11013,11 +10864,11 @@
     /* Light theme: augment icons are pale line art, give them a dark disc. */
     [data-theme="light"] .aug-tile-icon { background: #1b2030; }
 
-    /* Champion page tabs follow the site's gold accent, at a readable size. */
+    /* Champion navigation */
     .detail-page .detail-main-tabs > .detail-tab-rail {
         background: color-mix(in oklab, var(--bg) 90%, transparent);
     }
-    .detail-page .detail-tab-label { font-size: 14px; min-height: 40px; }
+    .detail-page .detail-tab-label { font-size: 14px; min-height: 44px; }
     .detail-page .detail-sub-tabs .detail-tab-label { font-size: 13px; min-height: 36px; }
     .detail-page .detail-tabset > .detail-tab-input:nth-of-type(1):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(1),
     .detail-page .detail-tabset > .detail-tab-input:nth-of-type(2):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(2),
@@ -11025,18 +10876,9 @@
     .detail-page .detail-tabset > .detail-tab-input:nth-of-type(4):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(4),
     .detail-page .detail-tabset > .detail-tab-input:nth-of-type(5):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(5),
     .detail-page .detail-tabset > .detail-tab-input:nth-of-type(6):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(6) {
-        color: var(--accent);
-        border-bottom-color: var(--accent);
-        background: color-mix(in oklab, var(--accent) 10%, transparent);
-    }
-    [data-theme="light"] .detail-page .detail-tabset > .detail-tab-input:nth-of-type(1):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(1),
-    [data-theme="light"] .detail-page .detail-tabset > .detail-tab-input:nth-of-type(2):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(2),
-    [data-theme="light"] .detail-page .detail-tabset > .detail-tab-input:nth-of-type(3):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(3),
-    [data-theme="light"] .detail-page .detail-tabset > .detail-tab-input:nth-of-type(4):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(4),
-    [data-theme="light"] .detail-page .detail-tabset > .detail-tab-input:nth-of-type(5):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(5),
-    [data-theme="light"] .detail-page .detail-tabset > .detail-tab-input:nth-of-type(6):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(6) {
-        color: var(--accent-soft);
-        border-bottom-color: var(--accent);
+        color: var(--text);
+        border-bottom-color: currentColor;
+        background: transparent;
     }
 
 /* Transparent augment art requires the same black backing in both themes.
@@ -11083,15 +10925,52 @@
 
 /* Champion quick overview shares the detail panel's flat surface. */
 .champ-overview [hidden] { display: none !important; }
-.quick-route-choices { display: flex; flex-wrap: wrap; gap: 4px; }
-.quick-route-choices button {
-    color: var(--text-muted); background: transparent; border: 0; cursor: pointer;
-    font: inherit; min-height: 40px; padding: 8px 12px; border-radius: var(--r-sm);
+/* Keep both native radio targets and the existing panel order in one split control. */
+.detail-main-tabs > .detail-tab-rail .detail-tab-list { gap:0 }
+.detail .detail-main-tabs .detail-tab-list .detail-tab-label:is([for$="-overview"],[for$="-compare"]) {
+    position:relative; isolation:isolate; padding-inline:14px; min-height:44px;
+    border:0; color:var(--text-muted); background:transparent;
 }
-.quick-route-choices { margin: 8px 0 12px; }
-.quick-route-choices button { display: grid; gap: 2px; font-size: 12px; border: 1px solid var(--border); text-align: left; }
-.quick-route-choices button small { font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.quick-route-choices button[aria-pressed="true"] { color: var(--accent-soft); background: var(--surface-2); border-color: var(--accent); }
+.detail-main-tabs .detail-tab-label[for$="-overview"] { margin-right:-1px }
+.detail-main-tabs .detail-tab-label[for$="-compare"] { margin-right:6px }
+.detail-main-tabs .detail-tab-label:is([for$="-overview"],[for$="-compare"])::before {
+    content:""; position:absolute; inset:5px -4px; z-index:-1; background:var(--surface-2);
+}
+.detail-main-tabs .detail-tab-label[for$="-overview"]::before {
+    left:0; clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);
+}
+.detail-main-tabs .detail-tab-label[for$="-compare"]::before {
+    right:0; clip-path:polygon(10px 0,100% 0,100% 100%,0 100%);
+}
+.detail .detail-tabset.detail-main-tabs > .detail-tab-input[id$="-overview"]:checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label[for$="-overview"],
+.detail .detail-tabset.detail-main-tabs > .detail-tab-input[id$="-compare"]:checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label[for$="-compare"] {
+    color:var(--nfx-on-fg);
+}
+.detail-main-tabs > input[id$="-overview"]:checked ~ .detail-tab-rail label[for$="-overview"]::before,
+.detail-main-tabs > input[id$="-compare"]:checked ~ .detail-tab-rail label[for$="-compare"]::before {
+    background:var(--nfx-fg);
+}
+@media(max-width:700px) {
+    .detail-main-tabs .detail-tab-list .detail-tab-label { min-height:44px; padding-inline:clamp(7px, 5vw - 9px, 14px); font-size:14px }
+    .detail .detail-main-tabs .detail-tab-list .detail-tab-label:is([for$="-overview"],[for$="-compare"]) { padding-inline:10px }
+}
+
+/* Compare the same two-item identities used by the route engine. */
+.quick-route-choices { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 16px }
+.quick-route-choices button {
+    display:flex; gap:12px; align-items:center; justify-content:center; padding:8px 12px;
+    border:1px solid var(--nfx-line); border-radius:2px; background:transparent;
+    font:inherit; color:var(--nfx-fg); cursor:pointer;
+}
+.quick-route-icons, .quick-route-pick { display:flex; align-items:center; gap:4px }
+.quick-route-icon { width:32px; height:32px; border-radius:4px }
+.quick-route-pick { flex-direction:column; align-items:flex-start; gap:1px }
+.quick-route-pick small { font-size:11px; color:var(--text-muted) }
+.quick-route-pick b { font:700 19px/1.1 Barlow,var(--font-ui); font-variant-numeric:tabular-nums }
+.detail .quick-route-choices button[aria-pressed="true"] {
+    color:var(--nfx-on-fg); background:var(--nfx-fg); border-color:var(--nfx-fg);
+}
+.quick-route-choices button[aria-pressed="true"] small { color:inherit }
 .champ-overview button:hover { background-color: var(--surface-2); }
 .champ-overview button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .quick-overview h3 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--text); }
@@ -11126,13 +11005,16 @@
 .quick-augment-icon { width: 36px; height: 36px; background: var(--augment-icon-surface); border-radius: 6px; }
 .quick-augment-icon img { width: 100%; height: 100%; object-fit: contain; }
 .quick-augment-name { min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quick-augment b { font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 500; }
+.quick-augment b { font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 650; }
 @media (max-width: 1000px) {
     .quick-loadout { grid-template-columns: 1fr; gap: 20px; }
     .quick-utilities { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--border); grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 700px) {
-    .quick-route-choices button { flex: 1 1 100%; }
+    .quick-route-choices button { flex:1 1 29%; flex-direction:column; gap:6px; padding:8px 3px }
+    .quick-route-pick { flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:baseline; gap:2px 4px }
+    .quick-route-pick small { font-size:11px }
+    .quick-route-pick b { font-size:18px }
     .quick-build-line > .quick-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .quick-build-line > .quick-items .quick-item { width: 100%; }
     .quick-build-rate { grid-template-columns: auto auto; align-items: baseline; width: 100%; }
@@ -11199,12 +11081,12 @@ html:not(.nfx-off) .header-actions .icon-btn{border:0!important;background:trans
   .aug-mode-tab{padding:7px 16px 9px!important}}
 
 /* inactive */
-html:not(.nfx-off) .nav-tab{color:var(--nfx-fg)!important;background:transparent!important}
+html:not(.nfx-off) .nav-tab{color:var(--text-muted)!important;background:transparent!important;border:0!important;border-radius:0!important;min-height:40px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab){
   color:var(--nfx-fg)!important;background:transparent!important;border:1px solid var(--nfx-line)!important}
 html:not(.nfx-off) :is(.nav-tab,.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab):not([aria-selected=true]):not(.is-active):not(.active):hover{border-color:var(--nfx-fg)!important;color:var(--nfx-strong)!important}
-/* active: desktop nav = soft pill, everything else = solid reverse */
-html:not(.nfx-off) .nav-tab:is([aria-selected=true],[aria-current=page]){background:var(--nfx-tab-active)!important;color:var(--nfx-strong)!important}
+/* Navigation uses a text underline. Filters use a reversed fill. */
+html:not(.nfx-off) .nav-tab:is([aria-selected=true],[aria-current=page]){box-shadow:inset 0 -2px currentColor!important;color:var(--nfx-strong)!important}
 html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab):is(.is-active,.active){
   background:var(--nfx-fg)!important;color:var(--nfx-on-fg)!important;border-color:var(--nfx-fg)!important}
 /* segmented container + icon role bar. The bar used to be one connected, clipped segment;
@@ -11279,9 +11161,7 @@ html:not(.nfx-off) .aug-mode-tabs .aug-mode-tab.is-active{background:var(--nfx-f
  .lang-toggle #lang-toggle-label{display:none}
  .nav-tabs{gap:8px!important;padding:6px 16px 10px!important;overflow-x:auto;scrollbar-width:none}
  .nav-tab{font-size:15px!important;padding:9px 16px!important}
- html:not(.nfx-off) .nav-tab{border:1px solid var(--nfx-line)!important}
- html:not(.nfx-off) .nav-tab[aria-selected=true],
- html:not(.nfx-off) .nav-tab[aria-selected=true]:hover{background:var(--nfx-fg)!important;color:var(--nfx-on-fg)!important;border-color:var(--nfx-fg)!important}
+
 }
 
 /* ── filter chips go square (esports), rarity row = 4-way slash slab ── */
@@ -11300,7 +11180,7 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip:is([data-rarity=""],[data-ch
 /* 年度回顧 header link: lilac pill, same shape as the other tabs */
 .nav-tab.nav-wrapped{--lilac:#cbb8ff;--lilac-bg:rgba(184,164,255,.14);text-decoration:none;white-space:nowrap}
 :root[data-theme=light] .nav-tab.nav-wrapped{--lilac:#6a4fd0;--lilac-bg:rgba(122,95,214,.11)}
-html:not(.nfx-off) .nav-tab.nav-wrapped{color:var(--lilac)!important;background:var(--lilac-bg)!important;border-color:transparent!important}
+html:not(.nfx-off) .nav-tab.nav-wrapped{color:var(--lilac)!important;background:transparent!important;border-color:transparent!important}
 html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;background:color-mix(in srgb,var(--lilac) 24%,transparent)!important}
 
 /* First-visit language suggestion bar: fixed bottom-right so it adds zero CLS. */
@@ -11383,7 +11263,7 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
     :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-neg { color: var(--wr-1); }
     .aug-slots.is-tile .aug-pt.wr-6 { --slot-ink: var(--wr-6); }
 
-/* Prismatic home. Keep expanded details and the Champions list independent. */
+/* Shared prismatic covers and home tier list. */
 html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 .site-header #lang-toggle-label { display:none }
 .site-header .header-actions #lang-toggle { width:46px; height:46px!important }
@@ -11392,18 +11272,18 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 .nav-tabs.more-right { --fade-end:transparent }
 .site-header .nav-tabs .nav-tab { padding:10px 8px!important; white-space:nowrap; text-decoration:none }
 .prism-cover { display:none }
-#view-home[data-view="home"] {
+.champ-hero, #view-home[data-view="home"] {
     --prism: radial-gradient(ellipse at 24% 64%,#8669fb,transparent 39%),radial-gradient(ellipse at 78% 34%,#66deff,transparent 38%),linear-gradient(155deg,#fff 12%,#e2ccff 38%,#aacfff 60%,#fff 88%);
     --filter-row-h:46px;
     font-family:Barlow,var(--font-ui);
 }
-#view-home[data-view="home"] .prism-cover {
+.champ-hero.prism-cover, #view-home[data-view="home"] .prism-cover {
     display:block; position:relative; isolation:isolate; overflow:hidden;
     color:white; background:radial-gradient(ellipse at 29% 105%,#211339,transparent 54%),#040407;
     padding:26px 3%; margin:0 0 18px;
 }
 .prism-cover::before,.prism-cover::after { content:""; position:absolute; inset:0; z-index:-1 }
-.prism-cover::before {
+.prism-cover:not(.champ-hero)::before {
     left:35%; background:url('/assets/covers/kayle-88.jpg') center top/cover no-repeat;
     mask-image:linear-gradient(90deg,transparent,black 45%,black 91%,transparent);
 }
@@ -11466,8 +11346,8 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     #view-home[data-view="home"] .search-rail { width:100%; margin:8px 0 16px!important }
 }
 @media(max-width:600px) {
-    #view-home[data-view="home"] .prism-cover { padding:20px 3% }
-    .prism-cover::before { left:27%; background-position:41% top }
+    .champ-hero.prism-cover, #view-home[data-view="home"] .prism-cover { padding:20px 3% }
+    .prism-cover:not(.champ-hero)::before { left:27%; background-position:41% top }
     .prism-title { font-size:43px; line-height:1.08 }
     :lang(en) .prism-title { font-size:49px }
     .prism-ink { display:block; width:fit-content; margin:0 }
@@ -11477,7 +11357,42 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     #view-home[data-view="home"] .champ .name { font-size:13px }
 }
 
-/* ===== Player history lookup =====
+/* Use the home cover's ink, texture and typography with per-champion art. */
+.champ-hero-art {
+    position:absolute; inset:0 -5% 0 30%; z-index:-1; opacity:0;
+    mask-image:linear-gradient(90deg,transparent,black 44%,black 85%,transparent);
+}
+.champ-hero-art.is-loaded { opacity:1 }
+.champ-hero-art img { width:100%; height:100%; object-fit:cover; object-position:50% 27% }
+.champ-hero .detail-role-tag {
+    padding:0; height:auto; background:none; color:inherit;
+    font:inherit; letter-spacing:inherit;
+}
+.champ-hero .detail-role-tag::before, .champ-hero .detail-role-tag::after { content:none }
+.champ-hero .prism-title {
+    width:fit-content; max-width:56%; overflow-wrap:anywhere;
+    font-size:clamp(42px,6vw,76px); margin:9px 0 16px;
+}
+.champ-hero-stats { display:flex; gap:22px; margin:0; text-shadow:0 1px 4px #040407 }
+.champ-hero-stat dt { font-size:12px; font-weight:600; color:#dedceb }
+.champ-hero-stat dd { display:flex; align-items:baseline; gap:6px; margin:0; font-variant-numeric:tabular-nums }
+.champ-hero-stat dd b { font:800 26px/1.15 Barlow,var(--font-ui) }
+.champ-hero-stat small { font-size:11px; color:#dedceb }
+@media(max-width:700px) {
+    .champ-hero-art { inset:0 -19% 0 23%; mask-image:linear-gradient(90deg,transparent,black 50%) }
+    .champ-hero-art::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 45%,#040407e6) }
+    .champ-hero .prism-title { font-size:clamp(32px,10vw,46px); margin:10px 0 24px }
+    .champ-hero-stat dd b { font-size:22px }
+    .champ-hero-stats { gap:16px }
+}
+
+.detail .quick-augment { border-bottom:1px solid var(--border); border-radius:0 }
+.detail .aug-tile-sort { min-height:36px }
+@media (hover:hover) {
+    .quick-route-choices button:hover { border-color:var(--nfx-fg) }
+}
+
+    /* ===== Player history lookup =====
        One quiet secondary panel on Home. It uses the shared theme tokens and
        hairline section rules, with no nested cards or decorative gradients. */
     .player-history-panel {
