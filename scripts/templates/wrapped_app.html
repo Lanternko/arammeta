@@ -166,10 +166,10 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 <div class="bg-grain" aria-hidden="true"></div>
 <header class="top">
   <a class="wm" href="https://arammeta.com/"><span class="a">aram</span><span class="m">meta</span></a>
-  <nav aria-label="????">
-    <a href="/champions/">??</a><a href="/augments/">??</a>
-    <a href="/augments/weapon-of-destiny/">????</a><a href="/changes/">????</a>
-    <a href="/draft/">????</a><a href="/wrapped/" aria-current="page">???? ? ?????</a>
+  <nav aria-label="主要分頁">
+    <a href="/champions/">英雄</a><a href="/augments/">增幅</a>
+    <a href="/augments/weapon-of-destiny/">命定武器</a><a href="/changes/">改版資訊</a>
+    <a href="/draft/">陣容推薦</a><a href="/wrapped/" aria-current="page">年度回顧 · 僅限台港澳</a>
   </nav>
 </header>
 <script type="speculationrules">{"prefetch":[{"source":"document","where":{"selector_matches":".top a[href]"},"eagerness":"moderate"}]}</script>
@@ -274,9 +274,10 @@ function absolutize(text) {
   function col(k) { const x = k * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)); return lerp(STOPS[i], STOPS[i + 1], x - i); }
   const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
   const N = 18;
-  let energy = 1, phase = 0, lastT = 0;
+  let energy = 1, phase = 0, lastT = 0, waveFrame = 0, suspended = false;
   function draw(t) {
-    if (!reduce && lastT && t - lastT < 32) { requestAnimationFrame(draw); return; }
+    if (suspended) return;
+    if (!reduce && lastT && t - lastT < 32) { waveFrame = requestAnimationFrame(draw); return; }
     const storyEl = $("story");
     if (!storyEl || !storyEl.classList.contains("open")) {
       const dt = lastT ? Math.min(0.05, (t - lastT) * 0.001) : 0.016;
@@ -330,10 +331,10 @@ function absolutize(text) {
       g.addColorStop(0, "rgba(11,11,16,0)"); g.addColorStop(1, "rgba(11,11,16,1)");
       cx.fillStyle = g; cx.fillRect(0, 0, W, H);
     }
-    if (!reduce) requestAnimationFrame(draw);
+    if (!reduce) waveFrame = requestAnimationFrame(draw);
   }
   if (reduce) draw(0);
-  else requestAnimationFrame(draw);
+  else waveFrame = requestAnimationFrame(draw);
 
   /* ---------- 查詢 ---------- */
   const hintsEl = $("msg-hints"), goLabel = goBtn.querySelector("span");
@@ -357,6 +358,7 @@ function absolutize(text) {
     if (clearBusyMsg && msg.textContent === CD_BUSY_MSG) msg.textContent = "";
   }
   function tickCooldown() {
+    if (suspended) return;
     const rem = cdUntil - Date.now();
     if (rem <= 0) { stopCooldown(true); return; }
     const frac = Math.max(0, Math.min(1, rem / (cdTotal || 30000)));
@@ -687,6 +689,7 @@ function absolutize(text) {
     if (!reduce) timer = requestAnimationFrame(tick);
   }
   function tick(now) {
+    if (suspended) return;
     if (!holds.size) elapsed += now - t0;
     t0 = now;
     bars.children[idx].querySelector("b").style.width = Math.min(100, elapsed / DUR * 100) + "%";
@@ -791,6 +794,34 @@ function absolutize(text) {
     if (e.key === "ArrowLeft") show(idx - 1);
   });
 
+  // Only the selected feature owns animation work. Preserve the current card,
+  // progress and form in this document without copying identifiers into the SPA.
+  if (window.frameElement?.classList.contains("feature-frame")) {
+    document.querySelector(".top").remove();
+    addEventListener("feature-hide", () => {
+      suspended = true;
+      cancelAnimationFrame(waveFrame);
+      cancelAnimationFrame(timer);
+      cancelAnimationFrame(cdRaf);
+      clearTimeout(cdRaf);
+    });
+    addEventListener("feature-show", () => {
+      if (!suspended) return;
+      suspended = false;
+      size();
+      lastT = 0;
+      draw(performance.now());
+      if (cdUntil) tickCooldown();
+      if (story.classList.contains("open")) {
+        rescale();
+        t0 = performance.now();
+        if (!reduce) timer = requestAnimationFrame(tick);
+      }
+    });
+    window.frameElement.dispatchEvent(new Event("feature-ready"));
+    size();
+    if (reduce) draw(0);
+  }
   const pre = new URLSearchParams(location.search).get("p");
   if (pre) lookup(pre);
 })();

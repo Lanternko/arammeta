@@ -886,7 +886,7 @@
     const THEME_KEY = 'aram-mayhem-site-theme';
     const SEARCH_SCOPE_KEY = 'aram-mayhem-site-search-scope';
     // Home is reached through the brand; Champions owns list/detail navigation.
-    const VIEWS = ['home', 'champions', 'augments', 'draft', 'game', 'changes', 'champ'];
+    const VIEWS = ['destiny', 'wrapped', 'home', 'champions', 'augments', 'draft', 'game', 'changes', 'champ'];
     // Player-history copy is kept separate from the legacy game copy table so
     // the optional panel can fail closed without affecting other views. The
     // zh-CN shell follows the existing Traditional-to-Simplified proxy.
@@ -11303,6 +11303,8 @@
     // on load so old links still open the right panel.
     function pathForRoute(view, sub) {
         const prefix = langMeta(currentLang).prefix;
+        if (view === 'destiny') return prefix + '/augments/weapon-of-destiny/';
+        if (view === 'wrapped') return '/wrapped/';
         if (!view || view === 'home') return prefix ? prefix + '/' : '/';
         if (view === 'augments' && sub === 'pools') return prefix + '/' + view + '/pools/';
         if (view === 'champ') return prefix + '/champions/' + (sub ? sub + '/' : '');
@@ -11356,6 +11358,10 @@
         if (segs[0] === 'champions') {
             return { view: segs[1] ? 'champ' : 'champions', sub: champPageSlug(segs[1] || ''), urlLang, legacyHash: false };
         }
+        if (segs.join('/') === 'augments/weapon-of-destiny') {
+            return { view: 'destiny', sub: '', urlLang, legacyHash: false };
+        }
+        if (segs[0] === 'wrapped') urlLang = currentLang;
         const view = segs[0];
         if (!VIEWS.includes(view)) return { view: 'home', sub: '', urlLang, legacyHash: false };
         const sub = (view === 'augments' && segs[1] === 'pools') ? 'pools' : '';
@@ -11393,12 +11399,103 @@
         const mode = legacyHash ? 'replace' : (historyMode || 'replace');
         setActiveView(VIEWS.includes(view) ? view : 'home', instant, mode, sub);
     }
+    // Keep each standalone document isolated. No frame, page fetch or feature
+    // initialization until the user actually selects the corresponding route.
+    const featureFrames = new Map();
+    let activeFeature = '';
+    function syncFeature(name) {
+        const next = name === 'wrapped' || name === 'destiny' ? name : '';
+        if (!next && !activeFeature) return;
+        if (activeFeature && activeFeature !== next) {
+            const previous = featureFrames.get(activeFeature);
+            if (previous) {
+                previous.hidden = true;
+                previous.contentWindow?.dispatchEvent(new Event('feature-hide'));
+            }
+            const link = document.getElementById('nav-' + activeFeature);
+            link.removeAttribute('aria-current');
+            link.classList.remove('active');
+        }
+        activeFeature = next;
+        document.querySelector('main.site-main').hidden = !!next;
+        document.getElementById('feature-status')?.remove();
+        if (!next) return;
+
+        const link = document.getElementById('nav-' + name);
+        link.classList.add('active');
+        link.setAttribute('aria-current', 'page');
+        const url = location.origin + pathForRoute(name);
+        let frame = featureFrames.get(name);
+        if (frame && frame.src !== url) {
+            frame.remove();
+            featureFrames.delete(name);
+            frame = null;
+        }
+        document.title = link.textContent + ' · arammeta';
+        if (frame?.dataset.ready) {
+            frame.hidden = false;
+            frame.contentDocument.documentElement.dataset.theme = document.documentElement.dataset.theme;
+            frame.contentWindow.dispatchEvent(new Event('feature-show'));
+            return;
+        }
+        const message = document.createElement('div');
+        message.id = 'feature-status';
+        message.className = 'site-main';
+        message.setAttribute('role', 'status');
+        const fallback = document.createElement('a');
+        fallback.href = url;
+        fallback.textContent = link.textContent + ' ↗';
+        const progress = document.createElement('span');
+        progress.textContent = pickLang('載入中…', 'Loading…');
+        message.append(progress, ' ', fallback);
+        document.body.append(message);
+        if (frame) {
+            frame.hidden = false;
+            return;
+        }
+        frame = document.createElement('iframe');
+        frame.className = 'feature-frame';
+        frame.title = link.textContent;
+        frame.src = url;
+        featureFrames.set(name, frame);
+        frame.addEventListener('feature-ready', () => {
+            frame.dataset.ready = '1';
+            if (name === 'destiny') {
+                frame.contentDocument.addEventListener('click', ev => {
+                    const anchor = ev.target.closest('a[href]');
+                    if (!anchor || anchor.target || ev.defaultPrevented || ev.button !== 0
+                        || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+                    const path = anchor.pathname.replace(/^\/(en|zh-cn)\//, '/');
+                    ev.preventDefault();
+                    if (path === '/') setActiveView('home', false, 'push');
+                    else if (path.startsWith('/champions/')) setActiveView('champ', false, 'push', path.split('/')[2]);
+                    else if (path.startsWith('/augments/')) setActiveView('augments', false, 'push', path.includes('/pools/') ? 'pools' : '');
+                    else location.assign(anchor.href);
+                });
+            }
+            if (frame.hidden) {
+                frame.contentWindow.dispatchEvent(new Event('feature-hide'));
+                return;
+            }
+            document.getElementById('feature-status')?.remove();
+            frame.contentDocument.documentElement.dataset.theme = document.documentElement.dataset.theme;
+        }, { once: true });
+        frame.addEventListener('load', () => {
+            if (frame.dataset.ready || featureFrames.get(name) !== frame) return;
+            // An HTTP error page also fires load. Keep the direct link usable.
+            featureFrames.delete(name);
+            frame.remove();
+            if (!frame.hidden) document.querySelector('#feature-status span').textContent = pickLang('載入失敗，請直接開啟', 'Load failed. Open directly');
+        }, { once: true });
+        document.body.append(frame);
+    }
     const listScrollY = { home: 0, champions: 0 };
     function setActiveView(name, instant, historyMode, sub) {
         // Old /settings bookmarks land on home (settings chrome was removed).
         if (name === 'settings' || !VIEWS.includes(name)) name = 'home';
         if (historyMode == null) historyMode = 'replace';
         const apply = () => {
+            syncFeature(name);
             const tabs = [...document.querySelectorAll('.nav-tab[data-nav-tab]')];
             let activeTab = null;
             const navName = name === 'champ' ? 'champions' : name;
@@ -11440,7 +11537,7 @@
                 applyAugModeChrome();
                 document.title = augmentsPageTitle();
                 renderAugmentTier();
-            } else if (name !== 'champ') {
+            } else if (name !== 'champ' && !activeFeature) {
                 document.title = BASE_TITLE;
             }
             syncRouteIntro();
@@ -11481,6 +11578,8 @@
         // new palette instead of sticking mid-transition (see .no-theme-transition).
         root.classList.add('no-theme-transition');
         root.setAttribute('data-theme', t);
+        const destiny = featureFrames.get('destiny');
+        if (destiny?.contentDocument) destiny.contentDocument.documentElement.dataset.theme = t;
         setTimeout(() => root.classList.remove('no-theme-transition'), 60);
         syncThemeToggleLabels();
         try { localStorage.setItem(THEME_KEY, t); } catch {}
@@ -11695,12 +11794,13 @@
         // Keep the path prefix in sync with language so shared links stay bilingual.
         if (historyMode !== 'none') {
             const active = document.querySelector('.view.is-active');
-            let view = (active && active.getAttribute('data-view')) || 'home';
+            let view = activeFeature || (active && active.getAttribute('data-view')) || 'home';
             if (!VIEWS.includes(view)) view = 'home';
             const sub = (view === 'column' && columnArticle) ? columnArticle
                 : (view === 'augments' ? augmentsSub() : (view === 'champ' ? champPageSlugNow : ''));
             syncUrlToRoute(view, sub, historyMode);
             if (view === 'augments') document.title = augmentsPageTitle();
+            if (view === 'destiny' || view === 'wrapped') syncFeature(view);
         }
     }
 
@@ -12124,7 +12224,7 @@
     function syncFooterAd(view) {
         const host = document.querySelector('.site-ad-footer-host');
         if (!host || !AD_INLINE || !AD_INLINE.footerSlot) return;
-        const quiet = view === 'home' || view === 'champions' || view === 'champ';
+        const quiet = view === 'destiny' || view === 'wrapped' || view === 'home' || view === 'champions' || view === 'champ';
         host.hidden = quiet;
         if (quiet || host.firstChild || !host.offsetWidth) return;
         const aside = buildInlineAd('', AD_INLINE.footerSlot);
@@ -12493,13 +12593,15 @@
             trackEvent('github_star_click', { location: 'footer' });
             return;
         }
-        const draftLink = ev.target.closest('a[data-href-zh="/draft/"]');
-        if (draftLink && !PLAYER_HISTORY_ROUTE && !ev.defaultPrevented && ev.button === 0
+        const routeLink = ev.target.closest('a[data-href-zh="/draft/"], #nav-destiny, .destiny-all, #nav-wrapped');
+        if (routeLink && !PLAYER_HISTORY_ROUTE && !ev.defaultPrevented && ev.button === 0
             && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.altKey
-            && !draftLink.target && document.getElementById('view-draft')) {
+            && !routeLink.target && document.getElementById('view-draft')) {
             ev.preventDefault();
-            setActiveView('draft', false, 'push');
-            trackEvent('view_change', { view: 'draft' });
+            const view = routeLink.id === 'nav-wrapped' ? 'wrapped'
+                : routeLink.matches('[data-href-zh="/draft/"]') ? 'draft' : 'destiny';
+            setActiveView(view, false, 'push');
+            trackEvent('view_change', { view });
             return;
         }
         const navTab = ev.target.closest('[data-nav-tab]');
