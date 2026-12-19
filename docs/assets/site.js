@@ -5192,9 +5192,17 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const route = event.target.closest('[data-quick-route]');
         if (route) {
             const host = route.closest('.champ-overview'), cid = host.dataset.overviewCid;
+            if (route.getAttribute('aria-pressed') === 'true') return;
             quickOverviewRoutes.set(cid, Number(route.dataset.quickRoute));
-            host.querySelector('.quick-overview').innerHTML = buildQuickOverview(cid, DATA.champs[cid]);
-            host.querySelector(`[data-quick-route="${route.dataset.quickRoute}"]`)?.focus({preventScroll: true});
+            const next = document.createElement('template');
+            next.innerHTML = buildQuickOverview(cid, DATA.champs[cid]);
+            // Keep route buttons, spells and augment icons mounted during a switch.
+            for (const selector of ['.quick-build h3', '.quick-build-line', '.quick-utilities section:first-child']) {
+                host.querySelector(selector).replaceWith(next.content.querySelector(selector));
+            }
+            host.querySelectorAll('[data-quick-route]').forEach(button => {
+                button.setAttribute('aria-pressed', String(button === route));
+            });
         }
     });
 
@@ -5911,7 +5919,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             </div>
         `;
         const heroHtml = opts.inline
-            ? `<div class="detail-head">${info.image ? `<span class="detail-avatar"><img src="${info.image}" alt=""></span>` : ''}<div class="inline-champ-id"><div class="inline-champ-title"><h2 class="cname">${escHtml(champName(info, cid))}</h2>${buildDetailRoleTags(info)}</div><span class="inline-champ-stats"><b>${pct(info.wr)}</b> · ${Number(info.g || 0).toLocaleString()} ${escHtml(pickLang('場', 'games'))}</span></div>${opts.actions || ''}</div>`
+            ? `<div class="detail-head">${info.image ? `<span class="detail-avatar"><img src="${info.image}" alt=""></span>` : ''}<div class="inline-champ-id"><div class="inline-champ-title"><h2 class="cname">${escHtml(champName(info, cid))}</h2>${buildDetailRoleTags(info)}</div><span class="inline-champ-stats"><b>${pct(info.wr)}</b></span></div>${opts.actions || ''}</div>`
             : buildChampHero(cid, info, overview, copy);
         const detailTabs = buildDetailTabSet('main', [
             { key: 'overview', label: mainTabLabels.overview, content: overviewTabContent },
@@ -11844,17 +11852,19 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
     }
 
+    let detailGridWidth = 0;
     function positionHomeDetail() {
         if (!homeDetailCard || !homeDetailHost) return;
-        // Remove the full-width row before measuring, so it cannot distort the
-        // row positions when switching champions or resizing the grid.
-        homeDetailHost.remove();
+        // Measure without the full-width row, but retain focus if its anchor is unchanged.
+        detailGridWidth = homeDetailCard.parentElement.clientWidth;
+        homeDetailHost.style.display = 'none';
         const top = homeDetailCard.offsetTop;
         let anchor = homeDetailCard;
         homeDetailCard.parentElement.querySelectorAll(':scope > .champ:not(.hidden)').forEach(card => {
             if (Math.abs(card.offsetTop - top) < 2) anchor = card;
         });
-        anchor.after(homeDetailHost);
+        if (anchor.nextElementSibling !== homeDetailHost) anchor.after(homeDetailHost);
+        homeDetailHost.style.removeProperty('display');
     }
 
     function openHomeDetail(card, force = false) {
@@ -12761,7 +12771,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
             renderSidePanel();
             syncHeaderHeight();  // header is 1 row on desktop, 2 on mobile
             moveTabIndicator();
-            positionHomeDetail();
+            // Safari's collapsing toolbar changes height while scrolling, not the grid.
+            if (homeDetailCard && homeDetailCard.parentElement.clientWidth !== detailGridWidth) {
+                positionHomeDetail();
+            }
         }, 120);
     });
 
