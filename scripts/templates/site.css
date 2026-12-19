@@ -11383,6 +11383,100 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
     :is(.wr-delta, .dw-gain, .dw-lift, .dw-slot-d, .change-delta, .augch-val, .item-tip-delta, .item-tip-row > b).is-neg { color: var(--wr-1); }
     .aug-slots.is-tile .aug-pt.wr-6 { --slot-ink: var(--wr-6); }
 
+/* Prismatic home. Keep expanded details and the Champions list independent. */
+html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
+.site-header #lang-toggle-label { display:none }
+.site-header .header-actions #lang-toggle { width:46px; height:46px!important }
+.nav-tabs { min-width:0; mask-image:linear-gradient(90deg,var(--fade-start,black),black 22px,black calc(100% - 22px),var(--fade-end,black)) }
+.nav-tabs.more-left { --fade-start:transparent }
+.nav-tabs.more-right { --fade-end:transparent }
+.site-header .nav-tabs .nav-tab { padding:10px 8px!important; white-space:nowrap; text-decoration:none }
+.prism-cover { display:none }
+#view-home[data-view="home"] {
+    --prism: radial-gradient(ellipse at 24% 64%,#8669fb,transparent 39%),radial-gradient(ellipse at 78% 34%,#66deff,transparent 38%),linear-gradient(155deg,#fff 12%,#e2ccff 38%,#aacfff 60%,#fff 88%);
+    --filter-row-h:46px;
+    font-family:Barlow,var(--font-ui);
+}
+#view-home[data-view="home"] .prism-cover {
+    display:block; position:relative; isolation:isolate; overflow:hidden;
+    color:white; background:radial-gradient(ellipse at 29% 105%,#211339,transparent 54%),#040407;
+    padding:26px 3%; margin:0 0 18px;
+}
+.prism-cover::before,.prism-cover::after { content:""; position:absolute; inset:0; z-index:-1 }
+.prism-cover::before {
+    left:35%; background:url('/assets/covers/kayle-88.jpg') center top/cover no-repeat;
+    mask-image:linear-gradient(90deg,transparent,black 45%,black 91%,transparent);
+}
+.prism-cover::after {
+    background:radial-gradient(circle,#c4bbff66 1.25px,transparent 1.6px) 0 0/7px 7px;
+    mask-image:linear-gradient(117deg,transparent 4%,#0007 10%,transparent 19%,transparent 41%,#0009 49%,transparent 58%,transparent 90%,#000);
+}
+.prism-mode,.prism-caption { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase }
+.prism-mode { letter-spacing:2.6px }
+.prism-mode::before { content:""; width:27px; height:10px; background:repeating-linear-gradient(110deg,#bfacff 0 5px,transparent 5px 8px) }
+.prism-title { font:900 clamp(46px,8vw,96px)/1.17 var(--font-ui); margin:8px 0 15px; text-transform:uppercase }
+:lang(en) .prism-title { font:900 clamp(56px,9.6vw,110px)/1.02 "Barlow Condensed",sans-serif; letter-spacing:-.025em }
+.prism-ink { background:var(--prism); background-clip:text; color:transparent; margin-left:.045em }
+.prism-caption b { background:#f4f4ff; color:#11111d; padding:4px 13px; clip-path:polygon(0 0,100% 0,94% 100%,6% 100%) }
+#view-home[data-view="home"] .chip-label,#view-home[data-view="home"] .shown-count { display:none }
+#view-home[data-view="home"] .filter-bar { padding:0 }
+#view-home[data-view="home"] .role-chip-bar { display:grid; grid-template-columns:repeat(7,44px); gap:6px; border:0; background:none }
+#view-home[data-view="home"] .chip.role-seg { width:100%; height:42px; padding:0!important; justify-content:center }
+#view-home[data-view="home"] .role-seg-icon { width:23px; height:23px }
+#view-home[data-view="home"] .search-rail { width:calc(100% - 364px); margin:-46px 0 16px auto!important }
+#view-home[data-view="home"] .search-wrap { width:100%; max-width:none; flex:auto }
+#view-home[data-view="home"] .search { height:44px!important; font-size:16px!important }
+#view-home[data-view="home"] .tier-heading { margin:16px 0 12px; gap:12px }
+#view-home[data-view="home"] .tier-pill {
+    font:900 35px/1.1 "Barlow Condensed",sans-serif; padding:0; color:var(--tone,var(--tier-color));
+    background:none; animation:none; box-shadow:none; text-shadow:none;
+}
+#view-home[data-view="home"] .tier-pill::before { display:none }
+#view-home[data-view="home"] [data-tier="OP"] .tier-pill span { background:var(--op-ink,var(--prism)); background-clip:text; color:transparent }
+#view-home[data-view="home"] .tier-grid { grid-template-columns:repeat(auto-fill,minmax(83px,1fr)); gap:16px 12px }
+#view-home[data-view="home"] .tier-block[data-tier="OP"] {
+    --frame:conic-gradient(from 32deg,#fff,#69edff 8%,#5040ce 16%,#edbcff 24%,white 28%,#78eaff 39%,#404ddd 48%,#ad68fa 58%,white 66%,#6eddff 75%,#5541c8 87%,#ffa9ee 94%,white);
+    --edge:4px; --halo:0 0 10px #7757fa45;
+}
+#view-home .tier-block[data-tier="T1"] { --tone:#ff806c; --frame:linear-gradient(130deg,#ffb88b,#fa543d 21%,#b22d39 42%,#ff9777 62%,#ed493a 79%,#8c2533) }
+#view-home .tier-block[data-tier="T2"] { --tone:#eabe72; --frame:linear-gradient(140deg,#ffe3a5,#ba8146 41%,#f8d88a 68%,#a57442) }
+#view-home .tier-block[data-tier="T3"] { --tone:#73c2c1 }
+#view-home .tier-block[data-tier="T4"] { --tone:#91a4c6; --edge:2px }
+#view-home .tier-block[data-tier="T5"] { --tone:#92929f; --edge:2px }
+[data-theme=light] #view-home[data-view="home"] .tier-block[data-tier="OP"] { --frame:var(--tier-op-frame); --op-ink:var(--tier-op-frame) }
+[data-theme=light] #view-home[data-view="home"] .tier-block:not([data-tier="OP"]) .tier-pill { color:color-mix(in srgb,var(--tone,var(--tier-color)),black 45%) }
+#view-home[data-view="home"] .tier-grid > .champ {
+    border:var(--edge,3px) solid transparent; border-radius:10px;
+    background:var(--frame,linear-gradient(145deg,color-mix(in srgb,var(--tone,var(--tier-color)),white 12%),color-mix(in srgb,var(--tone,var(--tier-color)),black 24%))) border-box;
+    box-shadow:var(--halo,none); animation:none; content-visibility:visible; margin-bottom:24px;
+}
+#view-home[data-view="home"] .champ[aria-expanded=true] { outline:2px solid var(--accent); outline-offset:2px }
+#view-home[data-view="home"] .champ .wr {
+    left:0; right:0; bottom:0; padding:19px 0 3px; text-align:center; border-radius:0 0 6px 6px;
+    background:linear-gradient(transparent,#03030a65 32%,#03030ad9 71%,#03030af5);
+    color:white; font:700 16px/1.2 Barlow,var(--font-ui); text-shadow:0 1px 2px black;
+}
+#view-home[data-view="home"] .champ .name {
+    opacity:1; top:calc(100% + 8px); bottom:auto; left:-4px; right:-4px;
+    background:none; padding:0; color:var(--text); font:700 14px/1.4 Barlow,var(--font-ui);
+}
+@media(max-width:850px) {
+    #view-home[data-view="home"] .role-chips { width:100% }
+    #view-home[data-view="home"] .role-chip-bar { width:100%; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px }
+    #view-home[data-view="home"] .search-rail { width:100%; margin:8px 0 16px!important }
+}
+@media(max-width:600px) {
+    #view-home[data-view="home"] .prism-cover { padding:20px 3% }
+    .prism-cover::before { left:27%; background-position:41% top }
+    .prism-title { font-size:43px; line-height:1.08 }
+    :lang(en) .prism-title { font-size:49px }
+    .prism-ink { display:block; width:fit-content; margin:0 }
+    .prism-mode,.prism-caption { font-size:10px }
+    #view-home[data-view="home"] .tier-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 8px }
+    #view-home[data-view="home"] .champ .wr { font-size:14px }
+    #view-home[data-view="home"] .champ .name { font-size:13px }
+}
+
 /* ===== Player history lookup =====
        One quiet secondary panel on Home. It uses the shared theme tokens and
        hairline section rules, with no nested cards or decorative gradients. */

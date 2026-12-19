@@ -12743,6 +12743,19 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (location.hash) routeFromLocation(false, 'replace');
     });
     // WAI-ARIA tablist keyboard nav: arrows / Home / End move focus + activate.
+    // Keep the scroll hint off the first and last reachable labels.
+    const prismNav = document.querySelector('.nav-tabs');
+    if (prismNav) {
+        const updateEdges = () => {
+            prismNav.classList.toggle('more-left', prismNav.scrollLeft > 1);
+            prismNav.classList.toggle('more-right',
+                prismNav.scrollWidth - prismNav.clientWidth - prismNav.scrollLeft > 1);
+        };
+        prismNav.addEventListener('scroll', updateEdges, { passive: true });
+        const observer = new ResizeObserver(updateEdges);
+        observer.observe(prismNav);
+        prismNav.querySelectorAll('.nav-tab').forEach(tab => observer.observe(tab));
+    }
     document.querySelector('.nav-tabs')?.addEventListener('keydown', (ev) => {
         const tabs = [...document.querySelectorAll('.nav-tab[data-nav-tab]')];
         const idx = tabs.indexOf(document.activeElement);

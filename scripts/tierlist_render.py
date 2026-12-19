@@ -822,9 +822,8 @@ def _header_role_search_html() -> str:
 def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> str:
     """Canonical product header shared by the app and feedback page.
 
-    ``patch_label`` (e.g. "16.21") names the patch-changes tab; pages that do
-    not know the build patch fall back to 版本變動.  ``role_search`` adds the
-    header role-filter popover, which needs the app runtime (site.js).
+    Keep patch_label for existing callers. The home cover now shows the patch.
+    role_search enables the app header with the role popover and Draft link.
     """
     parts: list[str] = []
     globe_icon = (
@@ -846,8 +845,8 @@ def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> st
     NAV_TABS = (
         ("champions", "英雄", "Champions", None),
         ("augments", "增幅", "Augments", "海克斯"),
-        # Draft (#draft) and Meta Pick (#game) remain routable; Draft moved to the footer.
-        ("changes", patch_label or "版本變動", patch_label or "Patch Changes", None),
+        # Draft (#draft) and Meta Pick (#game) remain routable; Draft is a direct link.
+        ("changes", "改版資訊", "Patch Notes", "版本更新"),
         # 專欄 is unpublished; keep its draft source out of the public shell.
         # ("column", "專欄", "Articles", None),
     )
@@ -882,12 +881,6 @@ def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> st
         "</button>"
     )
     parts.append("<nav class='nav-tabs' role='tablist' aria-label='主要分頁'>")
-    # Year-in-review link, first right after the brand: a plain link out of the SPA
-    # (no data-nav-tab, so the tablist JS ignores it).
-    parts.append(
-        "<a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/' "
-        "data-i18n-zh='年度回顧' data-i18n-zh-cn='年度回顾' data-i18n-en='Year in Review'>年度回顧</a>"
-    )
     for i, (nav_key, nav_zh, nav_en, nav_zh_cn) in enumerate(NAV_TABS):
         # Home is reached through the brand, so no product tab starts selected.
         panel_key = "home" if nav_key == "champions" else nav_key
@@ -910,6 +903,14 @@ def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> st
                 "data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' "
                 "data-i18n-en='Weapon of Destiny'>命定武器</a>"
             )
+    if role_search:
+        parts.append(
+            "<a class='nav-tab' href='/draft/' data-href-zh='/draft/' data-href-zh-cn='/zh-cn/draft/' "
+            "data-href-en='/en/draft/' data-i18n-zh='陣容推薦' data-i18n-zh-cn='阵容推荐' data-i18n-en='Draft'>陣容推薦</a>"
+        )
+    parts.append(
+        "<a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧 · 僅限台港澳</a>"
+    )
     parts.append("<span class='nav-ind' aria-hidden='true'></span>")
     parts.append("</nav>")
     parts.append("<div class='header-actions'>")
@@ -4219,9 +4220,10 @@ def render_html(
     # while every glyph already has a swap fallback anyway.
     _fonts_css_url = (
         "https://fonts.googleapis.com/css2"
-        "?family=Outfit:wght@500;600;700"
-        "&family=Noto+Sans+TC:wght@400;500;600;700"
-        "&family=Noto+Sans+SC:wght@400;500;600;700"
+        "?family=Barlow:wght@500;700&family=Barlow+Condensed:wght@900"
+        "&family=Outfit:wght@500;600;700"
+        "&family=Noto+Sans+TC:wght@400;500;600;700;900"
+        "&family=Noto+Sans+SC:wght@400;500;600;700;900"
         "&family=Noto+Serif+TC:wght@400;500"
         "&family=Noto+Serif+SC:wght@400;500"
         "&display=swap"
@@ -4294,6 +4296,15 @@ def render_html(
     )
     parts.append("<div class='app-shell'>")
     parts.append("<div class='main-col'>")
+    parts.append(
+        "<div class='prism-cover' aria-hidden='true' data-nosnippet>"
+        "<div class='prism-mode'>ARAM MAYHEM</div>"
+        "<div class='prism-title'><span data-i18n-zh='英雄' data-i18n-en='Tier'>英雄</span>"
+        "<span class='prism-ink' data-i18n-zh='排行' data-i18n-en='List'>排行</span></div>"
+        f"<div class='prism-caption'><b><span data-i18n-zh='版本' data-i18n-en='Patch'>版本</span> {html.escape(display_patch)}</b>"
+        "<span data-i18n-zh='大亂鬥勝率排行' data-i18n-zh-cn='大乱斗胜率排行' "
+        "data-i18n-en='Champion rankings'>大亂鬥勝率排行</span></div></div>"
+    )
     parts.append("<div class='champion-list-intro' data-nosnippet>"
                  "<div class='champion-list-heading'>"
                  "<h1 id='champion-list-title' class='sr-only'>ARAM 大亂鬥英雄勝率排行</h1>"
