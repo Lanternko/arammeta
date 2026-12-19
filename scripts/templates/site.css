@@ -10478,10 +10478,24 @@
     .aug-tile.rarity-gold { --rar-frame: var(--home-gold-frame); }
     .aug-tile.rarity-silver { --rar-frame: linear-gradient(135deg,#8595b4,#f5f9ff 36%,#8391ad 62%,#dae6ff); }
     .aug-tile:hover { border-color: color-mix(in oklab, var(--rar) 45%, var(--border)); }
+    /* Keep a single rarity frame. Grow inward without shifting the grid. */
     .aug-tile:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
+        outline: 2px solid transparent;
+        outline-offset: -2px;
     }
+    .aug-tile:is(:focus-visible,[aria-expanded="true"])::before {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        padding: 3px;
+        background: var(--rar-frame, var(--rar));
+        mask: linear-gradient(black,black) content-box, linear-gradient(black,black);
+        mask-composite: exclude;
+        pointer-events: none;
+    }
+    .aug-tile.is-podium::before { inset: -2px; }
+    .aug-tile:focus-visible::before { padding: 4px; }
     .aug-tile[aria-expanded="true"] {
         border-color: var(--rar);
         background: color-mix(in oklab, var(--rar) 10%, var(--surface));
@@ -11203,7 +11217,6 @@ html:not(.nfx-off) .nav-tab.nav-wrapped:hover{color:var(--lilac)!important;backg
 .aug-tile.rarity-prismatic:not(.is-podium):is(:hover,:focus-visible,[aria-expanded="true"]) {
     --frame-shade: transparent;
 }
-.aug-tile.rarity-prismatic.is-podium[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--text); }
 @media (prefers-reduced-motion: no-preference) {
     .aug-tile.rarity-prismatic.is-podium::after {
         content: "";
@@ -11242,14 +11255,13 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:focus-visi
 
 /* Pick-order strip. One number row, then the deviations on a shared baseline. */
 .aug-curve .aug-guide { stroke:var(--border); stroke-dasharray:1 3 }
-.aug-curve-area { fill:color-mix(in srgb,var(--accent) 10%,transparent) }
-.aug-slots .aug-curve .aug-curve-line { stroke:var(--accent); stroke-width:1.8; stroke-opacity:1 }
+.aug-curve-area { fill:var(--text-muted); fill-opacity:.08 }
+.aug-slots .aug-curve .aug-curve-line { stroke:var(--text-muted); stroke-width:1.6; stroke-opacity:.9 }
 .aug-slots .aug-curve .aug-curve-base { stroke:var(--text-muted); stroke-width:1; stroke-dasharray:3 4; stroke-opacity:.45 }
 .aug-slots .aug-curve .aug-pt text { font:800 15px Barlow,var(--font-ui); stroke:none; font-variant-numeric:tabular-nums }
 .aug-slots .aug-curve .aug-pt-label { font-size:9px; font-weight:600; fill:var(--text-muted) }
 .aug-slots .aug-curve .aug-pt circle { stroke-width:2; stroke:var(--tip-surface) }
 .aug-slots .aug-curve .aug-pt.is-coarse circle { stroke:var(--text-muted) }
-.aug-slots.is-tile .aug-slots-head::before { content:""; display:inline-block; width:20px; height:8px; margin-right:6px; background:repeating-linear-gradient(110deg,var(--accent) 0 4px,transparent 4px 7px) }
 
 /* Board and pool catalogue use the same rarity frames as champion detail. */
 [data-frame=prismatic], [data-pool-rarity=kPrismatic] { --rar-frame:var(--home-prism-frame) }
