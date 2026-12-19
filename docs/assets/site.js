@@ -5919,7 +5919,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
             </div>
         `;
         const heroHtml = opts.inline
-            ? `<div class="detail-head">${info.image ? `<span class="detail-avatar"><img src="${info.image}" alt=""></span>` : ''}<div class="inline-champ-id"><div class="inline-champ-title"><h2 class="cname">${escHtml(champName(info, cid))}</h2>${buildDetailRoleTags(info)}</div><span class="inline-champ-stats"><b>${pct(info.wr)}</b></span></div>${opts.actions || ''}</div>`
+            ? `<div class="detail-head">
+                <a class="inline-champ-link" href="${escHtml(pathForRoute('champ', champSlugForCid(cid)))}" target="_blank" rel="noopener" data-champ-page="${escHtml(champSlugForCid(cid))}"
+                   title="${escHtml(pickLang('查看完整英雄分析', 'View full champion analysis'))}">
+                ${info.image ? `<span class="detail-avatar"><img src="${info.image}" alt=""></span>` : ''}<div class="inline-champ-id"><div class="inline-champ-title"><h2 class="cname">${escHtml(champName(info, cid))}</h2>${buildDetailRoleTags(info)}</div><span class="inline-champ-stats"><b>${pct(info.wr)}</b></span></div>
+                <span class="sr-only">${escHtml(pickLang('查看完整英雄分析（另開分頁）', 'View full champion analysis (new tab)'))}</span>
+                </a>${opts.actions || ''}</div>`
             : buildChampHero(cid, info, overview, copy);
         const detailTabs = buildDetailTabSet('main', [
             { key: 'overview', label: mainTabLabels.overview, content: overviewTabContent },
@@ -11885,7 +11890,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         card.classList.add('detail-selected');
         card.setAttribute('aria-expanded', 'true');
         card.setAttribute('aria-controls', host.id);
-        const actions = `<div class="inline-detail-actions"><a href="${escHtml(pathForRoute('champ', champSlugForCid(cid)))}" target="_blank" rel="noopener" data-champ-page="${escHtml(champSlugForCid(cid))}" aria-label="${escHtml(pickLang('查看完整英雄分析', 'View full champion analysis'))}" title="${escHtml(pickLang('查看完整英雄分析', 'View full champion analysis'))}"><span class="inline-detail-link-text">${escHtml(pickLang('完整分析', 'Full analysis'))}</span><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></a><button class="inline-detail-close" type="button" data-home-detail-close aria-label="${escHtml(pickLang('收合', 'Collapse'))}" title="${escHtml(pickLang('收合', 'Collapse'))}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`;
+        const actions = `<div class="inline-detail-actions"><button class="inline-detail-close" type="button" data-home-detail-close aria-label="${escHtml(pickLang('收合', 'Collapse'))}" title="${escHtml(pickLang('收合', 'Collapse'))}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`;
         host.innerHTML = `<div class="detail detail-inline">${actions}<div class="detail-skeleton" aria-hidden="true"></div></div>`;
         positionHomeDetail();
         const token = ++homeDetailToken;
@@ -11902,6 +11907,17 @@ const feedbackFab = document.querySelector('.feedback-fab');
             }
             if (tab === 'compfit') renderChampionAnalysis();
             if (filterState.q.trim()) applySearchHighlights(host);
+            // Reveal the overview once, without chasing Safari toolbar resizes or manual scrolling.
+            if (!force && matchMedia('(max-width: 700px)').matches && Math.abs(window.scrollY - savedScroll) < 2) {
+                const bounds = host.getBoundingClientRect();
+                const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
+                const available = window.visualViewport?.height || window.innerHeight;
+                // Let the selected row scroll under the header when the overview needs the space.
+                const delta = bounds.bottom > available - 8
+                    ? bounds.top - headerBottom - 4
+                    : 0;
+                if (delta > 0) window.scrollBy(0, delta);
+            }
         }).catch(err => {
             if (token !== homeDetailToken) return;
             console.error('home champion detail load failed', cid, err);
