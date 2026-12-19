@@ -565,6 +565,7 @@ def render_destiny_page(
     include_adsense: bool = False,
     details: dict[str, dict] | None = None,
     header_html: str = "",
+    spa: dict | None = None,
 ) -> str:
     """``header_html`` is the product header (tierlist_render.static_site_header_html);
     without it the page falls back to the minimal classic-status header."""
@@ -789,6 +790,36 @@ def render_destiny_page(
 <button class='classic-status-theme' type='button' aria-label='{copy['theme']}' title='{copy['theme']}'><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.6' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'></path></svg></button>
 </div></div></header>"""
     )
+    def layout(listing: str) -> str:
+        return f"""<p class='dw-crumb'><a href='{prefix}/augments/'>{copy['crumb']}</a><span aria-hidden='true'>›</span>{copy['version']} {esc(patch)}</p>
+<div class='dw-head'>{icon}<h1>{esc(copy['h1'])}</h1></div>
+<p class='dw-lede'>{esc(copy['lede'])}</p>
+{slots_section}
+<section class='dw-common' aria-label='{copy['common']}'><h2>{copy['common']}</h2><ul>{common}</ul></section>
+<div class='filter-bar dw-toolbar'>
+<div class='role-chips'>
+<div class='role-seg-bar role-chip-bar' role='group' aria-label='{esc(copy['role_group'], quote=True)}'>{role_buttons}</div>
+<span class='shown-count'><span id='dw-shown-n'>{len(rows)}</span> / {len(rows)}</span>
+</div>
+<label class='search-wrap dw-search-wrap'>{search_icon}<input class='search dw-search' type='search' placeholder='{esc(copy['search'], quote=True)}' aria-label='{esc(copy['search'], quote=True)}' autocomplete='off' spellcheck='false'></label>
+</div>
+<div class='dw-table'>{thead}<ul class='dw-list'>{listing}</ul></div>
+<p class='dw-empty' hidden>{copy['empty']}</p>
+{faq_section}
+"""
+
+    # Native layout reuses the SEO page's chrome, but no repeated item statistics.
+    if spa is not None:
+        spa.update(
+            version=data.get("detailVersion", ""),
+            layout=layout("") + footer_html,
+            labels={k: copy[k] for k in ("m_build", "m_page", "m_item", "m_rec", "h_wr",
+                                         "h_build", "h_pick", "t_pick", "t_wr", "prev")},
+            heat=[HEAT_MID, HEAT_HIGH],
+            rows=[[r["cid"], r["keys"], r["slug"], [i["id"] for i in r["build"]]]
+                  for r in rows],
+        )
+    content = layout("".join(row_html(r) for r in rows))
     return f"""<!doctype html>
 <html lang='{locale}'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -812,32 +843,11 @@ def render_destiny_page(
 {beacon_tag}
 </head><body class='{body_class}'>
 {header}
-<main class='site-main dw-main'>
-<p class='dw-crumb'><a href='{prefix}/augments/'>{copy['crumb']}</a><span aria-hidden='true'>›</span>{copy['version']} {esc(patch)}</p>
-<div class='dw-head'>{icon}<h1>{esc(copy['h1'])}</h1></div>
-<p class='dw-lede'>{esc(copy['lede'])}</p>
-{slots_section}
-<section class='dw-common' aria-label='{copy['common']}'><h2>{copy['common']}</h2><ul>{common}</ul></section>
-<div class='filter-bar dw-toolbar'>
-<div class='role-chips'>
-<div class='role-seg-bar role-chip-bar' role='group' aria-label='{esc(copy['role_group'], quote=True)}'>{role_buttons}</div>
-<span class='shown-count'><span id='dw-shown-n'>{len(rows)}</span> / {len(rows)}</span>
-</div>
-<label class='search-wrap dw-search-wrap'>{search_icon}<input class='search dw-search' type='search' placeholder='{esc(copy['search'], quote=True)}' aria-label='{esc(copy['search'], quote=True)}' autocomplete='off' spellcheck='false'></label>
-</div>
-<div class='dw-table'>{thead}<ul class='dw-list'>{''.join(row_html(r) for r in rows)}</ul></div>
-<p class='dw-empty' hidden>{copy['empty']}</p>
-{faq_section}
+<main class='site-main dw-main'>{content}
 </main>
 {footer_html}
 <script>(()=>{{const t=document.querySelector('[data-theme-toggle],.classic-status-theme');if(t)t.addEventListener('click',()=>{{const theme=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=theme;try{{localStorage.setItem('aram-mayhem-site-theme',theme)}}catch{{}}}});const paths={{zh:'/{DESTINY_SLUG}/','zh-CN':'/zh-cn/{DESTINY_SLUG}/',en:'/en/{DESTINY_SLUG}/'}};for(const b of document.querySelectorAll('.site-header [data-lang]'))b.addEventListener('click',()=>{{try{{localStorage.setItem('aram-mayhem-site-lang',b.dataset.lang)}}catch{{}}location.assign(paths[b.dataset.lang]||paths.zh)}});const close=e=>{{for(const m of document.querySelectorAll('.site-header details[open]'))if(e.type==='keydown'?e.key==='Escape':!m.contains(e.target))m.open=false}};document.addEventListener('click',close);document.addEventListener('keydown',close)}})();
 (()=>{{const norm=v=>{{let t=String(v||'');try{{t=t.normalize('NFKC')}}catch{{}}t=t.toLocaleLowerCase();try{{t=t.normalize('NFD')}}catch{{}}return t.replace(/[\\u0300-\\u036f]/g,'').replace(/[\\u200b-\\u200d\\ufeff]/g,'')}};const compact=v=>norm(v).replace(/[^a-z0-9\\u3400-\\u9fff]+/g,'');const tokens=v=>norm(v).replace(/[^a-z0-9\\u3400-\\u9fff]+/g,' ').split(/\\s+/).filter(Boolean);const subseq=(q,c)=>{{let at=0;for(const ch of c){{if(ch===q[at])at+=1;if(at===q.length)return true}}return false}};const editWithin=(a,b,lim)=>{{if(Math.abs(a.length-b.length)>lim)return lim+1;let prev=Array.from({{length:b.length+1}},(_,i)=>i),pp=null;for(let i=1;i<=a.length;i+=1){{const next=[i];for(let j=1;j<=b.length;j+=1){{const cost=a[i-1]===b[j-1]?0:1;let val=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+cost);if(pp&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])val=Math.min(val,pp[j-2]+1);next.push(val)}}pp=prev;prev=next}}return prev[b.length]}};const tokMatch=(q,c)=>{{if(!q||!c)return false;if(c.includes(q))return true;const min=/[\\u3400-\\u9fff]/.test(q)?4:5;if(q.length<min)return false;if(subseq(q,c))return true;const max=1;if(c.length>=Math.max(3,q.length-max))for(let s=0;s+q.length<=c.length;s+=1)if(editWithin(q,c.slice(s,s+q.length),max)<=max)return true;return c.length>=3&&Math.abs(c.length-q.length)<=max&&editWithin(q,c,max)<=max}};const matchesText=(h,q)=>{{const nq=norm(String(q||'').trim());if(!nq)return false;const nt=norm(h);if(nt.includes(nq))return true;const cq=compact(nq);if(cq&&compact(nt).includes(cq))return true;const qt=tokens(nq),tt=tokens(nt);return Boolean(qt.length&&tt.length&&qt.every(t=>tt.some(c=>tokMatch(t,c))))}};const hasExact=(h,q)=>{{const cq=compact(String(q||'').trim());return Boolean(cq&&tokens(h).includes(cq))}};const q=document.querySelector('.dw-search'),rows=[...document.querySelectorAll('.dw-row')],btns=[...document.querySelectorAll('.dw-common-btn')],roleBtns=[...document.querySelectorAll('.dw-toolbar .role-seg')],shownEl=document.getElementById('dw-shown-n'),empty=document.querySelector('.dw-empty');let activeItem='',activeRole='';const apply=()=>{{const query=q.value.trim();const exact=query?new Set(rows.filter(r=>hasExact(r.dataset.k||'',query))):null;let n=0;for(const r of rows){{const tags=(r.dataset.tags||'').split(' ');const hit=(!activeItem||r.dataset.item===activeItem)&&(!activeRole||tags.includes(activeRole))&&(!query||(exact.size?exact.has(r):matchesText(r.dataset.k||'',query)));r.hidden=!hit;if(hit)n++}}if(shownEl)shownEl.textContent=String(n);empty.hidden=n>0}};q.addEventListener('input',apply);for(const b of btns){{b.addEventListener('click',()=>{{activeItem=activeItem===b.dataset.item?'':b.dataset.item;for(const o of btns)o.setAttribute('aria-pressed',String(o.dataset.item===activeItem));apply()}})}}for(const rb of roleBtns){{rb.addEventListener('click',()=>{{activeRole=rb.dataset.role||'';for(const o of roleBtns){{const on=(o.dataset.role||'')===activeRole;o.classList.toggle('active',on);o.setAttribute('aria-pressed',String(on))}}apply()}})}}}})();</script>
-<script>
-if (window.frameElement?.classList.contains('feature-frame')) {{
-    document.querySelector('.site-header')?.remove();
-    window.frameElement.dispatchEvent(new Event('feature-ready'));
-}}
-</script>
 </body></html>
 """
 
@@ -865,14 +875,21 @@ def write_destiny_pages(
     for locale, copy in _COPY.items():
         path = root / copy["prefix"].lstrip("/") / DESTINY_SLUG / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
+        spa = {}
         path.write_text(
             render_destiny_page(
-                data, cn, locale=locale, site_url=site_url or "https://arammeta.com",
+                data, cn, spa=spa, locale=locale, site_url=site_url or "https://arammeta.com",
                 css_version=version, champion_slugs=slugs,
                 include_adsense=include_adsense, details=details,
                 header_html=(header_html or {}).get(locale, ""),
             ),
             encoding="utf-8",
         )
+        path.with_name("view.json").write_text(
+            json.dumps(spa, ensure_ascii=False, separators=(",", ":")), encoding="utf-8",
+        )
+        if not copy["prefix"]:
+            module = Path(__file__).resolve().parents[3] / "scripts/templates/destiny-view.js"
+            path.with_name("view.js").write_bytes(module.read_bytes())
         written.append(path)
     return written

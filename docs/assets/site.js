@@ -11227,7 +11227,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     const featureFrames = new Map();
     let activeFeature = '';
     function syncFeature(name) {
-        const next = name === 'wrapped' || name === 'destiny' ? name : '';
+        const next = name === 'wrapped' ? name : '';
         if (!next && !activeFeature) return;
         if (activeFeature && activeFeature !== next) {
             const previous = featureFrames.get(activeFeature);
@@ -11283,19 +11283,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
         featureFrames.set(name, frame);
         frame.addEventListener('feature-ready', () => {
             frame.dataset.ready = '1';
-            if (name === 'destiny') {
-                frame.contentDocument.addEventListener('click', ev => {
-                    const anchor = ev.target.closest('a[href]');
-                    if (!anchor || anchor.target || ev.defaultPrevented || ev.button !== 0
-                        || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-                    const path = anchor.pathname.replace(/^\/(en|zh-cn)\//, '/');
-                    ev.preventDefault();
-                    if (path === '/') setActiveView('home', false, 'push');
-                    else if (path.startsWith('/champions/')) setActiveView('champ', false, 'push', path.split('/')[2]);
-                    else if (path.startsWith('/augments/')) setActiveView('augments', false, 'push', path.includes('/pools/') ? 'pools' : '');
-                    else location.assign(anchor.href);
-                });
-            }
             if (frame.hidden) {
                 frame.contentWindow.dispatchEvent(new Event('feature-hide'));
                 return;
@@ -11311,6 +11298,52 @@ const feedbackFab = document.querySelector('.feedback-fab');
             if (!frame.hidden) document.querySelector('#feature-status span').textContent = pickLang('載入失敗，請直接開啟', 'Load failed. Open directly');
         }, { once: true });
         document.body.append(frame);
+    }
+    // Deduplicate idle warmup and clicks, keeping locale and snapshot together.
+    const destinyLoads = new Map();
+    const destinyState = {};
+    function loadDestiny() {
+        const lang = currentLang;
+        if (!destinyLoads.has(lang)) {
+            const root = location.origin + '/augments/weapon-of-destiny/';
+            const version = '363271814824';
+            const url = location.origin + pathForRoute('destiny') + 'view.json?v='
+                + version + '-' + encodeURIComponent(DATA.detailVersion || '');
+            const pending = Promise.all([import(root + 'view.js?v=' + version),
+                fetch(url, { priority: 'low' }).then(response => {
+                    if (!response.ok) throw new Error('Destiny layout unavailable');
+                    return response.json();
+                })]).then(([module, layout]) => {
+                    if (layout.version !== (DATA.detailVersion || '')) throw new Error('Stale Destiny layout');
+                    return [module, layout];
+                }).catch(error => { destinyLoads.delete(lang); throw error; });
+            destinyLoads.set(lang, pending);
+        }
+        return destinyLoads.get(lang);
+    }
+    async function showDestiny() {
+        const host = document.getElementById('view-destiny');
+        const lang = currentLang;
+        document.title = document.getElementById('nav-destiny').textContent + ' · arammeta';
+        if (host.dataset.lang === lang) return;
+        host.textContent = pickLang('載入中…', 'Loading…');
+        delete host.dataset.lang;
+        try {
+            const [module, layout] = await loadDestiny();
+            if (currentLang !== lang || !host.classList.contains('is-active') || host.dataset.lang === lang) return;
+            module.mount(host, layout, destinyState, {
+                DATA, champName, itemCatalogEntry, itemDisplayName, liftToneClass, escHtml,
+                searchMatchesText, searchHasExactToken, setActiveView, pathForRoute,
+            });
+            host.dataset.lang = lang;
+        } catch (error) {
+            if (currentLang !== lang) return;
+            console.warn('Destiny view unavailable', error);
+            const link = document.createElement('a');
+            link.href = pathForRoute('destiny');
+            link.textContent = pickLang('開啟命定武器獨立頁', 'Open Weapon of Destiny');
+            host.replaceChildren(link);
+        }
     }
     const listScrollY = { home: 0, champions: 0 };
     function setActiveView(name, instant, historyMode, sub) {
@@ -11348,6 +11381,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
             document.querySelectorAll('.view[data-view]').forEach(v => {
                 v.classList.toggle('is-active', v.getAttribute('data-view') === name);
             });
+            const destinyLink = document.getElementById('nav-destiny');
+            destinyLink?.classList.toggle('active', name === 'destiny');
+            if (name === 'destiny') destinyLink.setAttribute('aria-current', 'page');
+            else destinyLink?.removeAttribute('aria-current');
             if (isList) { syncChampionListChrome(); mountHomeAd(); }
             columnArticle = null;
             if (name === 'champ') {
@@ -11360,6 +11397,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 applyAugModeChrome();
                 document.title = augmentsPageTitle();
                 renderAugmentTier();
+            } else if (name === 'destiny') {
+                showDestiny();
             } else if (name !== 'champ' && !activeFeature) {
                 document.title = BASE_TITLE;
             }
@@ -11401,8 +11440,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
         // new palette instead of sticking mid-transition (see .no-theme-transition).
         root.classList.add('no-theme-transition');
         root.setAttribute('data-theme', t);
-        const destiny = featureFrames.get('destiny');
-        if (destiny?.contentDocument) destiny.contentDocument.documentElement.dataset.theme = t;
         setTimeout(() => root.classList.remove('no-theme-transition'), 60);
         syncThemeToggleLabels();
         try { localStorage.setItem(THEME_KEY, t); } catch {}
@@ -11623,7 +11660,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 : (view === 'augments' ? augmentsSub() : (view === 'champ' ? champPageSlugNow : ''));
             syncUrlToRoute(view, sub, historyMode);
             if (view === 'augments') document.title = augmentsPageTitle();
-            if (view === 'destiny' || view === 'wrapped') syncFeature(view);
+            if (view === 'destiny') showDestiny();
+            if (view === 'wrapped') syncFeature(view);
         }
     }
 
@@ -12910,6 +12948,14 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
     }
 
+    if (!IS_EMBED && !PLAYER_HISTORY_ROUTE && !navigator.connection?.saveData
+            && !/2g/.test(navigator.connection?.effectiveType || '')) {
+        const warm = () => loadDestiny().catch(() => {});
+        // Wait until the first interactive paint, not long-running third-party ads.
+        requestAnimationFrame(() => requestAnimationFrame(() => whenIdle(warm)));
+        document.getElementById('nav-destiny')?.addEventListener('pointerenter', warm);
+    }
+
     // Prepare the hidden roster on explicit intent without requesting portraits.
     const draftNav = document.querySelector('.nav-tab[data-href-zh="/draft/"]');
     draftNav?.addEventListener('pointerenter', renderDraftChampList, { once: true });
@@ -13095,7 +13141,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
 
     function setActiveChip(role) {
-        document.querySelectorAll('.chip').forEach(chip => {
+        document.querySelectorAll('.chip:not(#view-destiny .chip)').forEach(chip => {
             chip.classList.toggle('active', chip.getAttribute('data-role') === role);
         });
     }
@@ -13110,7 +13156,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     let roleFilterToken = 0;
     document.addEventListener('click', (ev) => {
         const chip = ev.target.closest('.chip');
-        if (!chip) return;
+        if (!chip || chip.closest('#view-destiny')) return;
         filterState.role = chip.getAttribute('data-role') || '';
         setActiveChip(filterState.role);
         const token = ++roleFilterToken;

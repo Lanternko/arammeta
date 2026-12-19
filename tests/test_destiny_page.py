@@ -68,6 +68,14 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     pages = write_destiny_pages(tmp_path)
 
     assert len(pages) == 3
+    for page in pages:
+        view = json.loads(page.with_name("view.json").read_text(encoding="utf-8"))
+        assert [r[0] for r in view["rows"]] == ["1", "10"]
+        assert "class='dw-list'></ul>" in view["layout"]
+        assert "<script" not in view["layout"]
+        assert "class='dw-row'" not in view["layout"]
+        assert "destinyItem" not in view
+    assert (tmp_path / "augments/weapon-of-destiny/view.js").is_file()
     zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "<h1>命定武器</h1>" in zh
     assert zh.count("class='dw-row'") == 2 and "歐拉夫" not in zh

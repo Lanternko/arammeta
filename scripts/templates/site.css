@@ -43,6 +43,7 @@
        names and the build path live in each row's dropdown. */
     .destiny-page .brand, .destiny-page .nav-tab { text-decoration: none; }
     .site-main.dw-main { padding-top: 40px; }
+    #view-destiny { padding-top: 16px; }
     .dw-crumb { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--text-muted); font-size: 12px; }
     .dw-crumb a { color: var(--text-muted); text-decoration: none; }
     .dw-crumb a:hover { color: var(--text); }

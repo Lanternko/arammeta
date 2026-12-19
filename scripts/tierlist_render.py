@@ -3366,6 +3366,9 @@ def render_site_script(template: str, *, payload_expr: str, meta_pick_api_url: s
         "background:#2a1216;color:#ffd7dc;border-radius:8px\">" \
         "資料載入失敗，請稍後再試。</div>`);\n" \
         "});"
+    js = js.replace("__DESTINY_VERSION__", hashlib.sha256(
+        _read_site_template("destiny-view.js").encode("utf-8")
+    ).hexdigest()[:12])
     js = js.replace("__PAYLOAD__", payload_expr)
     js = js.replace("__AUGMENT_TAXONOMY__", json.dumps(augment_taxonomy_payload(), ensure_ascii=False))
     js = js.replace("__HEADER_TITLE_ZH__", "(__BUILD.headerTitleZh || 'arammeta')")
@@ -4809,6 +4812,8 @@ def render_html(
         "</div>"
         "</section>"
     )
+
+    parts.append("<section class='view dw-main' id='view-destiny' data-view='destiny' aria-labelledby='nav-destiny'></section>")
 
     # Theme + language live in the header; about / source sit in the home footer.
     # Each route's own explanation sits under the active view.
