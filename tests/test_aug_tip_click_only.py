@@ -132,7 +132,7 @@ def test_verdict_stays_in_details_and_sort_sits_beside_rarity():
     assert "aug-sort-dir" in build and "aria-pressed" in build
 
 
-def test_featured_rows_fit_the_panel_and_share_the_home_frame():
+def test_featured_rows_fit_the_panel_and_keep_rarity_separate_from_home_tiers():
     js, css = _js(), _css()
     layout = _between(js, "function layoutChampAugGrid", "function closeAugDetail")
     assert "const featured = wide ? cols / 2 : 4;" in layout
@@ -140,7 +140,11 @@ def test_featured_rows_fit_the_panel_and_share_the_home_frame():
     assert "--tracks: 6; --plain-span: 2; --featured-span: 3;" in css
     assert "grid-column: span var(--featured-span)" in css
     assert "--rar-frame: var(--home-prism-frame)" in css
-    assert "--frame:var(--home-prism-frame)" in css
+    # OP portraits use a stationary blue-purple frame, independent of rarity.
+    op = _between(css, '#view-home[data-view="home"] .tier-block[data-tier="OP"] {', '}')
+    assert "--frame:linear-gradient(" in op
+    assert "--home-prism-frame" not in op
+    assert "edge-orbit" not in css
 
 
 def test_tile_tip_sits_beside_the_tile_and_stays_in_view():
