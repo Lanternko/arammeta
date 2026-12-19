@@ -1959,9 +1959,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!cid || !DATA || !DATA.champs || !DATA.champs[cid]) return '';
         const name = champName(DATA.champs[cid], cid);
         if (!name) return '';
-        if (currentLang === 'en') return `Search e.g. ${name}`;
-        if (currentLang === 'zh-CN') return `搜索英雄（例：${name}）`;
-        return `搜尋英雄（例：${name}）`;
+        if (currentLang === 'en') return `Search · ${name}`;
+        if (currentLang === 'zh-CN') return `搜索 · ${name}`;
+        return `搜尋 · ${name}`;
     }
 
     function trackChampionSearchSelect(cid, source) {
@@ -1986,21 +1986,35 @@ const feedbackFab = document.querySelector('.feedback-fab');
             : (all ? copy.searchPlaceholderAllDesktop : copy.searchPlaceholderDesktop);
     }
 
+    function resetSearchHints() {
+        const eligible = new Set();
+        document.querySelectorAll('#view-home .tier-grid > .champ[data-cid]').forEach(card => {
+            if (!filterState.role || (card.dataset.tags || '').split(' ').includes(filterState.role)) {
+                eligible.add(card.dataset.cid);
+            }
+        });
+        searchHintPool = buildSearchHintPool().filter(cid => eligible.has(cid));
+        if (!searchHintPool.length) searchHintPool = shuffleCopy([...eligible]);
+        searchHintIdx = 0;
+        activeSearchHintCid = searchHintPool[0] || '';
+        updateSearchPlaceholder();
+    }
+
+    function displayedSearchHint(input) {
+        if (filterState.scope === 'all' || prefersReducedMotion() || !activeSearchHintCid) return '';
+        const hint = formatSearchHintPlaceholder(activeSearchHintCid);
+        return hint && input.placeholder === hint ? champName(DATA.champs[activeSearchHintCid], activeSearchHintCid) : '';
+    }
+
     function startSearchHintRotation() {
         const searchEl = document.getElementById('champ-search');
         if (!searchEl || prefersReducedMotion()) return;
-        if (!searchHintPool.length) searchHintPool = buildSearchHintPool();
-        if (!searchHintPool.length) return;
-        if (searchHintIdx < 0) {
-            searchHintIdx = 0;
-            activeSearchHintCid = searchHintPool[0];
-            updateSearchPlaceholder();
-        }
+        if (!searchHintPool.length) resetSearchHints();
         if (searchHintTimer) return;
         searchHintTimer = setInterval(() => {
             if (document.hidden || prefersReducedMotion()) return;
             if (filterState.scope === 'all') return;
-            if (document.activeElement === searchEl || (searchEl.value || '').trim()) return;
+            if (searchEl.closest('.search-rail')?.matches(':focus-within, :hover') || (searchEl.value || '').trim()) return;
             if (!searchHintPool.length) return;
             searchHintIdx = (searchHintIdx + 1) % searchHintPool.length;
             activeSearchHintCid = searchHintPool[searchHintIdx];
@@ -2019,7 +2033,16 @@ const feedbackFab = document.querySelector('.feedback-fab');
             searchEl.setAttribute('aria-describedby', 'search-scope-hint');
         }
         const scopeHint = document.getElementById('search-scope-hint');
-        if (scopeHint) scopeHint.textContent = copy.searchScopeHint;
+        const accept = document.getElementById('accept-search-hint');
+        const name = searchEl && displayedSearchHint(searchEl);
+        const action = currentLang === 'en' ? 'When empty, press Enter to search for ' :
+            currentLang === 'zh-CN' ? '留空按 Enter 搜索' : '留空按 Enter 搜尋';
+        if (accept) {
+            accept.hidden = !name;
+            accept.title = name ? action + name : '';
+            accept.setAttribute('aria-label', accept.title);
+        }
+        if (scopeHint) scopeHint.textContent = copy.searchScopeHint + (name ? ' · ' + action + name : '');
         const scopeValue = document.getElementById('search-scope-value');
         if (scopeValue) scopeValue.textContent = all ? copy.searchScopeAll : copy.searchScopeChampions;
         const scopeSummary = document.getElementById('search-scope-summary');
@@ -13188,6 +13211,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!chip || chip.closest('#view-destiny')) return;
         filterState.role = chip.getAttribute('data-role') || '';
         setActiveChip(filterState.role);
+        resetSearchHints();
         const token = ++roleFilterToken;
         yieldToMain().then(() => {
             if (token !== roleFilterToken) return;
@@ -13554,10 +13578,45 @@ const feedbackFab = document.querySelector('.feedback-fab');
             clearTimeout(searchDebounceT);
             searchDebounceT = setTimeout(() => { searchDebounceT = null; applyFilters(); }, 120);
         });
+        searchEl.enterKeyHint = 'search';
+        const accept = document.createElement('button');
+        accept.type = 'button';
+        accept.id = 'accept-search-hint';
+        accept.hidden = true;
+        accept.textContent = '↵';
+        searchEl.parentElement.after(accept);
+        function submitSearch() {
+            if (!searchEl.value) {
+                const name = displayedSearchHint(searchEl);
+                if (!name) return;
+                searchEl.value = name;
+                searchEl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            clearTimeout(searchDebounceT);
+            searchDebounceT = null;
+            applyFilters();
+            if (isMobileViewport()) searchEl.blur();
+            // Filtering a scrolled grid can leave the first hit behind the sticky rail.
+            const first = document.querySelector('#view-home .tier-grid > .champ:not(.hidden)');
+            if (first && first.getClientRects().length) {
+                const offset = first.getBoundingClientRect().top - searchEl.getBoundingClientRect().bottom - 16;
+                if (offset < 0) window.scrollBy({ top: offset, behavior: 'instant' });
+            }
+        }
+        accept.addEventListener('click', () => {
+            searchEl.focus({ preventScroll: true });
+            submitSearch();
+        });
         // Esc inside the search clears the filter and unfocuses, so the
         // typical "open, search, escape back to grid" flow works.  Immediate:
         // cancel any pending debounced pass and apply the cleared state now.
         searchEl.addEventListener('keydown', (ev) => {
+            if (ev.isComposing || ev.keyCode === 229) return;
+            if (ev.key === 'Enter' && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
+                ev.preventDefault();
+                if (!ev.repeat) submitSearch();
+                return;
+            }
             if (ev.key === 'Escape') {
                 clearTimeout(searchDebounceT);
                 searchDebounceT = null;
