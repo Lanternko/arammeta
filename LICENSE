@@ -23,7 +23,7 @@ Pass these conditions on to recipients. No endorsement is implied.
 2. Website - all rights reserved
 
 This section covers scripts/templates/, scripts/tierlist_render.py,
-scripts/build_tier_list.py, scripts/build_site_assets.py, scripts/build_wrapped*.py,
+scripts/_web_build.py, scripts/build_site_assets.py, scripts/build_wrapped*.py,
 src/aram_nn/site/{champion_shell,champion_analysis,column,destiny_page,route_intro,static_og,classic_status}.py
 and the original website HTML, CSS, JavaScript, artwork and copy under docs/.
 Normal browsing, linking and browser caching are permitted. No permission is

@@ -63,7 +63,7 @@ Mayhem 是產品與研究預設。ARAM（450）是歷史路徑；2450／4310 目
 - Desktop、mobile、鍵盤與 touch 是同一產品，不是縮小版補丁。互動元件必須有語義 HTML、focus state、ARIA 狀態與可達的 mobile layout。
 - 效能屬於設計品質：首屏 payload 保持精簡，champion detail 按需 shard，shared JS 可 cache 並以 content hash bust；UI-only 改動不可強迫重跑昂貴統計。
 - 繁中是 canonical product voice，簡中與英文必須保持相同資訊拓撲與決策含義，不可只翻表面 label。
-- UI source of truth 是 `scripts/templates/site.css`、`site.js` 與 renderer；`docs/` 是生成產物。完整品牌字標、頁面架構、CSS 美學、token 與驗證規範見根目錄 `DESIGN.md`。
+- UI source of truth 在私有倉 Lanternko/arammeta-web，公開倉只更新 web-revision.txt 與產物，詳見 runbooks/site-deploy.md。私有來源包含 `scripts/templates/site.css`、`site.js` 與 renderer；`docs/` 是生成產物。完整品牌字標、頁面架構、CSS 美學、token 與驗證規範見根目錄 `DESIGN.md`。
 
 ## Operations and Change Control
 - 先辨識 canonical source、資料 owner 與正在跑的 process，再修改；生成檔、live SQLite、ignored local service assets 與使用者 WIP 有不同風險邊界。

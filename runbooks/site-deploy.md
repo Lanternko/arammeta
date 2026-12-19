@@ -1,5 +1,13 @@
 # Site Publish Runbook
 
+## 私有網站原始碼
+
+網站原始碼由 [arammeta-web](https://github.com/Lanternko/arammeta-web) 管理。公開倉只追蹤 web-revision.txt 指定的完整 commit、建置入口和 docs/ 產物。舊 worktree 仍有追蹤中的 UI 時，勿直接合併或推送舊版來源。
+
+1. 在私有倉對應路徑修改、測試、提交並推送。公開倉另開乾淨 worktree，將 web-revision.txt 更新為私有 commit SHA。
+2. 執行下方 shell-only 指令會透過 Git 憑證自動載入指定版本。獨立工具或網站測試前可先執行 `python scripts/build_tier_list.py --prepare-web`。沒有私有權限仍可直接使用 tierlist_engine、爬蟲及模型。
+3. 公開 worktree 的私有檔案只是建置副本，勿直接編輯或強制加入 Git。切換 SHA 時使用新 worktree。依下方 lane 驗證並一起提交版本指標與產物。例行發布使用同一入口，毋須切換 Pages 或重啟服務。
+
 ## Mental model
 
 正式站是 GitHub Pages 的 `main` branch `/docs`。它是靜態檔案發布，不是常駐 website process：deploy 只會 build、commit、push，**不會重啟網站、crawler、watchdog、API、tunnel 或 League client**。不要把「full data build」說成「restart the full website」。

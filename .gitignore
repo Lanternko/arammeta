@@ -86,3 +86,19 @@ Thumbs.db
 # Local design-tool state and visual QA exports
 .impeccable/
 artifacts/
+
+# Private website sources (arammeta-web)
+/.web-ready
+/scripts/templates/
+/scripts/_web_build.py
+/scripts/build_site_assets.py
+/scripts/build_wrapped_page.py
+/scripts/build_wrapped_search.py
+/scripts/tierlist_render.py
+/src/aram_nn/site/champion_analysis.py
+/src/aram_nn/site/champion_shell.py
+/src/aram_nn/site/classic_status.py
+/src/aram_nn/site/column.py
+/src/aram_nn/site/destiny_page.py
+/src/aram_nn/site/route_intro.py
+/src/aram_nn/site/static_og.py
