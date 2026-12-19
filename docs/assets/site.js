@@ -6852,6 +6852,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function renderDraftChampList() {
         const host = document.getElementById('draft-champ-list');
         if (!host) return;
+        // Keep decoded portraits and keyboard focus when returning to the same roster.
+        const key = JSON.stringify([currentLang, !!NAMES_ZH_CN, draftQuery, draftRole, teamPicks, enemyPicks]);
+        if (host.firstChild && host.dataset.renderKey === key) return;
+        host.dataset.renderKey = key;
         const copy = tr();
         const allySet = new Set(teamPicks);
         const enemySet = new Set(enemyPicks);
@@ -11146,6 +11150,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 t.tabIndex = -1;
                 if (on) activeTab = t;
             });
+            const draftLink = document.querySelector('.nav-tab[data-href-zh="/draft/"]');
+            if (draftLink) {
+                draftLink.classList.toggle('active', name === 'draft');
+                if (name === 'draft') draftLink.setAttribute('aria-current', 'page');
+                else draftLink.removeAttribute('aria-current');
+            }
             // Roving tabindex: the selected tab is the only focusable tab.
             if (activeTab) activeTab.tabIndex = 0;
             else if (tabs[0]) tabs[0].tabIndex = 0;
@@ -11186,21 +11196,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 document.getElementById('champ-page-search')?.focus({ preventScroll: true });
             }
         };
-        // Cross-fade the panel via the View Transitions API; root is pinned so the
-        // header and the scrollTo above don't animate.  Skip on first paint
-        // (instant) and for reduced-motion / unsupported browsers.
-        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (instant || reduce || !document.startViewTransition) { apply(); return; }
-        // Flag the VT so .vt-running suppresses the indicator CSS tween while
-        // the snapshots are captured; clear it once the VT settles.
-        const root = document.documentElement;
-        root.classList.add('vt-running');
-        // A VT skipped (hidden tab, overlapping switch) rejects; that is benign.
-        const vt = document.startViewTransition(apply);
-        vt.ready.catch(() => {});
-        vt.finished.catch(() => {}).finally(() => {
-            root.classList.remove('vt-running');
-        });
+        // Switch in the click task. Capturing both long lists for a transition
+        // delayed the first frame and animated the panel vertically.
+        apply();
     }
     function syncThemeToggleLabels() {
         const btn = document.getElementById('theme-toggle');
@@ -12229,6 +12227,15 @@ const feedbackFab = document.querySelector('.feedback-fab');
             trackEvent('github_star_click', { location: 'footer' });
             return;
         }
+        const draftLink = ev.target.closest('a[data-href-zh="/draft/"]');
+        if (draftLink && !PLAYER_HISTORY_ROUTE && !ev.defaultPrevented && ev.button === 0
+            && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.altKey
+            && !draftLink.target && document.getElementById('view-draft')) {
+            ev.preventDefault();
+            setActiveView('draft', false, 'push');
+            trackEvent('view_change', { view: 'draft' });
+            return;
+        }
         const navTab = ev.target.closest('[data-nav-tab]');
         if (navTab) {
             const view = navTab.getAttribute('data-nav-tab');
@@ -12712,6 +12719,25 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
     }
 
+    // Prepare the hidden roster on explicit intent without requesting portraits.
+    const draftNav = document.querySelector('.nav-tab[data-href-zh="/draft/"]');
+    draftNav?.addEventListener('pointerenter', renderDraftChampList, { once: true });
+    draftNav?.addEventListener('focus', renderDraftChampList, { once: true });
+
+    // Warm only the card the pointer settles on. The detail loader deduplicates
+    // with clicks and removes failed requests so a click can retry.
+    if (!navigator.connection?.saveData) {
+        let warmTimer;
+        document.addEventListener('pointerover', ev => {
+            const card = ev.target.closest('a.champ[data-cid]');
+            if (!card || ev.pointerType !== 'mouse' || card.contains(ev.relatedTarget)) return;
+            clearTimeout(warmTimer);
+            warmTimer = setTimeout(() => {
+                if (card.matches(':hover')) ensureChampDetail(card.dataset.cid).catch(() => {});
+            }, 100);
+        });
+    }
+
     // First paint depends on the grid already being in the DOM (server-rendered).
     // Chrome was already flipped for /en at the top of this IIFE; applyLanguage
     // here finishes data-bound copy (cards, panels).  historyMode 'none': the
@@ -12742,7 +12768,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const savedTheme = localStorage.getItem(THEME_KEY);
             applyTheme(savedTheme === 'light' ? 'light' : 'dark');
         } catch { applyTheme('dark'); }
-        routeFromLocation(true, 'replace');  // instant: no View Transition on first paint
+        routeFromLocation(true, 'replace');
+        document.getElementById('champ-snapshot')?.remove();
+        document.documentElement.classList.remove('champ-loading');
         maybeShowLangSuggestBanner();
     }
     // Position the sliding indicator/thumb now (base CSS has transition:none so
@@ -13261,5 +13289,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // Ctrl+F / Cmd+F is left to the browser's native find on every view.
 })().catch(err => {
     console.error(err);
+    document.documentElement.classList.remove('champ-loading');
     document.body.insertAdjacentHTML('afterbegin', `<div style="margin:16px;padding:12px 14px;border:1px solid #7f1d1d;background:#2a1216;color:#ffd7dc;border-radius:8px">資料載入失敗，請稍後再試。</div>`);
 });
