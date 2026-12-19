@@ -779,7 +779,6 @@ def render_destiny_page(
         "<line x1='21' y1='21' x2='16.5' y2='16.5'></line></svg>"
     )
     icon = f"<img class='dw-aug' width='56' height='56' src='/{esc(summary['icon'], quote=True)}' alt=''>" if summary["icon"] else ""
-    font_region = "SC" if locale == "zh-Hans" else "TC"
     patch = summary["patch"]
     body_class = "destiny-page" if header_html else "classic-status-page destiny-page"
     header = header_html or (
@@ -803,7 +802,8 @@ def render_destiny_page(
 <meta property='og:url' content='{esc(canonical, quote=True)}'>
 <meta name='twitter:card' content='summary'>
 <link rel='icon' href='/favicon.svg' type='image/svg+xml'>
-<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&amp;family=Noto+Sans+{font_region}:wght@400;500;600;700&amp;display=swap'>
+<link rel='preload' as='style' href='https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&amp;family=Barlow+Condensed:wght@900&amp;family=Outfit:wght@500;600;700&amp;display=optional' onload="this.onload=null;this.rel='stylesheet'">
+<script type="speculationrules">{{"prefetch":[{{"source":"document","where":{{"selector_matches":".site-header a[href]"}},"eagerness":"moderate"}}]}}</script>
 <script>try{{document.documentElement.dataset.theme=localStorage.getItem('aram-mayhem-site-theme')==='light'?'light':'dark'}}catch{{}}</script>
 <link rel='stylesheet' href='/assets/site.css?v={css_version}'>
 {adsense_tag}

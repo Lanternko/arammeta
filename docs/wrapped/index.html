@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://arammeta.com/wrapped/og.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter:wght@500;600;700;800;900&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Outfit:wght@500;600;700&display=optional" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <script defer src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js"></script>
 <style>
 :root{--bg:#0b0b10;--ink:#f6f3ec;--mute:rgba(246,243,236,.68);--dim:rgba(246,243,236,.42);
@@ -29,7 +29,16 @@ canvas#waves{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-eve
 .bg-grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>")}
 @keyframes land-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
-.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:22px clamp(20px,4vw,48px)}
+.top{position:relative;z-index:2;display:flex;align-items:center;gap:32px;max-width:1320px;margin:auto;min-height:68px;padding:0 24px}
+.top nav{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none}
+.top nav a{flex:none;padding:10px 8px;color:var(--mute);text-decoration:none;font-size:17px;font-weight:500;letter-spacing:.02em}
+.top nav a:hover,.top nav a:focus-visible{color:var(--ink)}
+.top nav [aria-current]{color:var(--brand-hi);box-shadow:inset 0 -2px currentColor}
+@media(max-width:767px){
+  .top{flex-wrap:wrap;gap:0;padding:12px 12px 0}
+  .top nav{width:100%;gap:8px;padding:6px 0 10px}
+  .top nav a{font-size:15px}
+}
 .wm{font-family:Outfit,sans-serif;font-size:22px;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
 .wm .a{font-weight:500;color:var(--mute)}.wm .m{font-weight:700;color:var(--brand)}
 main{position:relative;z-index:1;min-height:calc(100dvh - 72px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:clamp(110px,26vh,280px) !important;
@@ -390,7 +399,13 @@ form button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 <div class="bg-grain" aria-hidden="true"></div>
 <header class="top">
   <a class="wm" href="https://arammeta.com/"><span class="a">aram</span><span class="m">meta</span></a>
+  <nav aria-label="????">
+    <a href="/champions/">??</a><a href="/augments/">??</a>
+    <a href="/augments/weapon-of-destiny/">????</a><a href="/changes/">????</a>
+    <a href="/draft/">????</a><a href="/wrapped/" aria-current="page">???? ? ?????</a>
+  </nav>
 </header>
+<script type="speculationrules">{"prefetch":[{"source":"document","where":{"selector_matches":".top a[href]"},"eagerness":"moderate"}]}</script>
 <main>
   <h1><span class="year">2026</span> <span class="hero-title">大亂鬥年度回顧</span></h1>
   <p class="intro">查看你在海克斯大亂鬥的本命英雄、最常選的海克斯與年度勝率。</p>

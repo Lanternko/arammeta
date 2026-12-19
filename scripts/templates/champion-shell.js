@@ -9,15 +9,11 @@
     const fallback = document.getElementById('champion-fallback');
     const host = shell.getElementById('champ-page-host');
     if (!host || !fallback) throw new Error('Missing champion shell host');
-    host.innerHTML = fallback.innerHTML;
+    host.innerHTML = '<div class="detail detail-page detail-loading"><div class="detail-skeleton" aria-hidden="true"></div></div>';
     shell.getElementById('view-home')?.classList.remove('is-active');
     shell.getElementById('view-champ')?.classList.add('is-active');
-    fallback.replaceWith(...shell.body.childNodes);
-    // The static rankings section is crawlable / no-JS content only; the
-    // interactive view renders the same data, so it must not linger next to it.
-    document.getElementById('champion-static')?.remove();
-    // The same analysis prose is rendered inside the champion page's Other tab.
-    document.getElementById('champion-analysis')?.remove();
+    document.getElementById('champ-pending')?.remove();
+    document.getElementById('champ-snapshot').after(...shell.body.childNodes);
     // Inline build config must precede the cached site.js startup.
     for (const source of scripts) {
         const script = document.createElement('script');
@@ -34,6 +30,7 @@
         }
     }
 })().catch(error => {
+    document.documentElement.classList.remove('champ-loading');
     console.error(error);
     const status = document.getElementById('champion-load-status');
     const language = document.documentElement.lang;

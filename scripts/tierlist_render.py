@@ -823,7 +823,7 @@ def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> st
     """Canonical product header shared by the app and feedback page.
 
     Keep patch_label for existing callers. The home cover now shows the patch.
-    role_search enables the app header with the role popover and Draft link.
+    role_search enables the app header with the role popover.
     """
     parts: list[str] = []
     globe_icon = (
@@ -903,11 +903,10 @@ def _site_header_html(*, patch_label: str = "", role_search: bool = False) -> st
                 "data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' "
                 "data-i18n-en='Weapon of Destiny'>命定武器</a>"
             )
-    if role_search:
-        parts.append(
-            "<a class='nav-tab' href='/draft/' data-href-zh='/draft/' data-href-zh-cn='/zh-cn/draft/' "
-            "data-href-en='/en/draft/' data-i18n-zh='陣容推薦' data-i18n-zh-cn='阵容推荐' data-i18n-en='Draft'>陣容推薦</a>"
-        )
+    parts.append(
+        "<a class='nav-tab' href='/draft/' data-href-zh='/draft/' data-href-zh-cn='/zh-cn/draft/' "
+        "data-href-en='/en/draft/' data-i18n-zh='陣容推薦' data-i18n-zh-cn='阵容推荐' data-i18n-en='Draft'>陣容推薦</a>"
+    )
     parts.append(
         "<a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧</a>"
     )
@@ -2990,7 +2989,10 @@ def write_spa_path_shells(
                 from aram_nn.site.champion_shell import champion_shell_html
                 route = routes_by_slug[slug]
                 body = champion_shell_html(
-                    body, route=route, record=records_by_cid.get(route["cid"], {}),
+                    body, pending_header=static_site_header_html(
+                        {"zh-Hant": "zh", "zh-Hans": "zh-CN", "en": "en"}[html_lang],
+                        active_id="tab-champions",
+                    ), route=route, record=records_by_cid.get(route["cid"], {}),
                     language=html_lang, shell_url=shell_url, loader_url=loader_url,
                     # The champion detail shards + name tables this build already
                     # published; read-only, used for the crawlable rankings.
@@ -3358,6 +3360,7 @@ def render_site_script(template: str, *, payload_expr: str, meta_pick_api_url: s
     js = _retire_public_column_code(template)
     js = "(async () => {\nconst __BUILD = window.__ARAM_BUILD__ || {};\n" + js.strip() + "\n})().catch(err => {\n" \
         "    console.error(err);\n" \
+        "    document.documentElement.classList.remove('champ-loading');\n" \
         "    document.body.insertAdjacentHTML('afterbegin', " \
         "`<div style=\"margin:16px;padding:12px 14px;border:1px solid #7f1d1d;" \
         "background:#2a1216;color:#ffd7dc;border-radius:8px\">" \
@@ -4212,28 +4215,14 @@ def render_html(
             f"<link rel='preload' href='{html.escape(preload_href, quote=True)}' "
             "as='fetch' crossorigin='anonymous'>"
         )
-    # Webfonts: Outfit = Latin wordmark; regional Noto Sans = UI body;
-    # regional Noto Serif = footnote captions. Only used faces fetch glyphs.
-    # `display=swap` lets system fallback paint immediately.  The stylesheet is
-    # loaded async (preload → flip to stylesheet onload): a render-blocking
-    # cross-origin CSS fetch held first paint hostage to fonts.googleapis.com
-    # while every glyph already has a swap fallback anyway.
-    _fonts_css_url = (
-        "https://fonts.googleapis.com/css2"
-        "?family=Barlow:wght@500;700&family=Barlow+Condensed:wght@900"
-        "&family=Outfit:wght@500;600;700"
-        "&family=Noto+Sans+TC:wght@400;500;600;700;900"
-        "&family=Noto+Sans+SC:wght@400;500;600;700;900"
-        "&family=Noto+Serif+TC:wght@400;500"
-        "&family=Noto+Serif+SC:wght@400;500"
-        "&display=swap"
-    )
+    # Apply saved colors before CSS paints. Use installed CJK fonts throughout
+    # the session and limit optional web fonts to the wordmark and numerals.
     parts.append(
-        "<link rel='preconnect' href='https://fonts.googleapis.com'>"
+        "<script>try{document.documentElement.dataset.theme=localStorage.getItem('aram-mayhem-site-theme')==='light'?'light':'dark'}catch{}</script>"
         "<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>"
-        f"<link rel='preload' as='style' href='{_fonts_css_url}' "
+        "<link rel='preload' as='style' href='https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&amp;family=Barlow+Condensed:wght@900&amp;family=Outfit:wght@500;600;700&amp;display=optional' "
         "onload=\"this.onload=null;this.rel='stylesheet'\">"
-        f"<noscript><link rel='stylesheet' href='{_fonts_css_url}'></noscript>"
+        """<script type="speculationrules">{"prefetch":[{"source":"document","where":{"selector_matches":"#nav-destiny, #nav-wrapped, a[data-champ-page]"},"eagerness":"moderate"}]}</script>"""
     )
     # __SITE_JS_PRELOAD_SLOT__ is replaced at the end of this function: when the
     # site script is emitted as an external asset its content hash isn't known

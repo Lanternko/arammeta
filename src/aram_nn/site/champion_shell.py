@@ -453,7 +453,7 @@ def _replace_og_image(head: str, og_image: str, *, alt: str) -> str:
 def champion_shell_html(
     localized_html: str, *, route: dict, record: dict, language: str,
     shell_url: str, loader_url: str, api_dir: Path | None = None,
-    og_image: str = "",
+    og_image: str = "", pending_header: str = "",
 ) -> str:
     """Keep the route's head and meaningful snapshot text, without redirecting."""
     match = _BUILD_RE.search(localized_html)
@@ -503,6 +503,10 @@ def champion_shell_html(
         f"<link rel='preload' as='fetch' crossorigin "
         f"href='{html.escape(shell_url, quote=True)}'>"
     )
+    payload = snapshot.get("payload", "")
+    if payload.startswith("api/tier-list.json?v=") and str(route.get("cid", "")).isdigit():
+        detail = f"/api/champions/{route['cid']}.json?{payload.split('?', 1)[1]}"
+        shell_preload += f"<link rel='preload' as='fetch' crossorigin href='{html.escape(detail, quote=True)}'>"
     head, closed = re.subn(r"</head>", lambda m: shell_preload + m[0], head, count=1, flags=re.I)
     if not closed:
         head += shell_preload
@@ -523,10 +527,17 @@ def champion_shell_html(
         languages=(language,),
     ).get(language))
     return (
-        head + "<body>" + fallback + analysis + static
+        head + "<body>"
+        "<script>document.documentElement.classList.add('champ-loading');"
+        "setTimeout(()=>document.documentElement.classList.remove('champ-loading'),12000)</script>"
+        "<div id='champ-pending'>" + pending_header
+        + f"<main class='site-main'><div class='detail detail-page detail-loading' role='status' aria-label='{copy[4]}'>"
+        "<div class='detail-skeleton' aria-hidden='true'></div></div></main></div>"
+        "<div id='champ-snapshot'>" + fallback + analysis + static + "</div>"
         # A deferred end-of-body script is low priority by default, which starved
         # this 2KB loader behind the 680KB payload.
         + f"<script src='{html.escape(loader_url, quote=True)}' fetchpriority='high' "
+        + "onerror=\"document.documentElement.classList.remove('champ-loading')\" "
         + f"data-app-shell='{html.escape(shell_url, quote=True)}' defer></script>"
         + "</body></html>\n"
     )

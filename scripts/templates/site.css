@@ -340,6 +340,7 @@
     /* During a theme flip, kill every transition for one tick so var()-driven
        backgrounds snap to the new palette instead of getting stuck mid-
        transition on the `background` shorthand. */
+    html { scrollbar-gutter: stable; }
     .no-theme-transition * { transition: none !important; }
     body {
         margin: 0;
@@ -2162,6 +2163,9 @@
        replaced with the real content after a yield.  Reserve a plausible panel
        height so swapping in the full detail does not shove the grid (no CLS). */
     .detail-loading { min-height: 320px; }
+    #champ-pending, .champ-loading #champ-snapshot { display: none; }
+    .champ-loading #champ-pending { display: block; }
+    html:not(.champ-loading) #champ-snapshot ~ .app-shell { display: none; }
     .detail-skeleton {
         height: 260px;
         border-radius: 8px;
@@ -5148,21 +5152,7 @@
        monitors so the brand and header actions don't drift to far corners. */
     .site-main { max-width: var(--container); margin: 0 auto; padding: 24px 24px 64px; }
     .view { display: none; }
-    .view.is-active { display: block; view-transition-name: view; }
-    /* Tab switches cross-fade + slide the active panel via the View Transitions
-       API (see setActiveView).  Root is pinned (animation:none) so only the named
-       `view` (panel) and `tab-ind` (underline) groups morph -- the fixed header
-       never flickers and the scrollTo during the swap can't drag the page.  The
-       old/new panels keep their own heights (height:auto) so a tall->short swap
-       cross-fades instead of squashing.  No-API browsers fall back to an instant
-       swap. */
-    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-    ::view-transition-group(view) { animation-duration: var(--dur-3); }
-    ::view-transition-old(view), ::view-transition-new(view) { height: auto; }
-    ::view-transition-old(view) { animation: vt-out 90ms var(--ease) both; }
-    ::view-transition-new(view) { animation: vt-in var(--dur-3) var(--ease) 60ms both; }
-    @keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
-    @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+    .view.is-active { display: block; }
     .view-narrow { max-width: 920px; margin: 0 auto; }
 
     /* ===== Draft tab: ally rail | champion pool | enemy rail (draftgap-style).

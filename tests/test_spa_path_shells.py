@@ -351,6 +351,9 @@ class SpaPathShellTests(unittest.TestCase):
                 self.assertNotIn("http-equiv='refresh'", body)
                 self.assertNotIn("noindex", body)
                 self.assertIn("champion-shell.js?v=", body)
+                self.assertIn("id='champ-pending'", body)
+                self.assertIn("id='champ-snapshot'", body)
+                self.assertLess(body.index("classList.add('champ-loading')"), body.index("id='champion-fallback'"))
                 # The shell downloads from the head, not after the loader runs.
                 preload = re.search(r"<link rel='preload' as='fetch' crossorigin href='([^']+)'>", body)
                 self.assertIsNotNone(preload)
@@ -478,7 +481,7 @@ class SpaPathShellTests(unittest.TestCase):
                 font_region = "SC" if lang == "zh-Hans" else "TC"
                 self.assertIn(f"family=Noto+Sans+{font_region}:wght@400;500;600;700", page)
                 self.assertIn(f"href='{prefix}/augments/weapon-of-destiny/'", page)
-                self.assertNotIn(f"href='{prefix}/draft/'", page)
+                self.assertIn(f"href='{prefix}/draft/'", page)
                 self.assertIn(f"href='{prefix}/augments/'", page)
                 self.assertNotIn("aria-controls='view-", page)
             cn = (root / "zh-cn/feedback/index.html").read_text(encoding="utf-8")
