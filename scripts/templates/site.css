@@ -5151,6 +5151,12 @@
     /* Shared content rail: chrome + grid align to one max-width on wide
        monitors so the brand and header actions don't drift to far corners. */
     .site-main { max-width: var(--container); margin: 0 auto; padding: 24px 24px 64px; }
+    .feature-frame {
+        width: 100%; height: calc(100dvh - var(--header-h)); border: 0;
+        display: block; background: var(--bg);
+    }
+    .feature-frame[hidden], .feature-frame:not([data-ready]) { display: none; }
+    #feature-status a { color: var(--text); }
     .view { display: none; }
     .view.is-active { display: block; }
     .view-narrow { max-width: 920px; margin: 0 auto; }

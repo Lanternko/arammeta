@@ -4222,7 +4222,7 @@ def render_html(
         "<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>"
         "<link rel='preload' as='style' href='https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&amp;family=Barlow+Condensed:wght@900&amp;family=Outfit:wght@500;600;700&amp;display=optional' "
         "onload=\"this.onload=null;this.rel='stylesheet'\">"
-        """<script type="speculationrules">{"prefetch":[{"source":"document","where":{"selector_matches":"#nav-destiny, #nav-wrapped, a[data-champ-page]"},"eagerness":"moderate"}]}</script>"""
+        """<script type="speculationrules">{"prefetch":[{"source":"document","where":{"selector_matches":"a[data-champ-page]"},"eagerness":"moderate"}]}</script>"""
     )
     # __SITE_JS_PRELOAD_SLOT__ is replaced at the end of this function: when the
     # site script is emitted as an external asset its content hash isn't known

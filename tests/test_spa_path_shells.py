@@ -298,6 +298,18 @@ class SpaPathShellTests(unittest.TestCase):
             self.assertIn("/og-image.png?v=old", root_body)
             self.assertIn("/og-image.png?v=old", en_body)
 
+    def test_optional_pages_are_not_in_the_initial_shell(self) -> None:
+        root = SCRIPTS.parent / "docs"
+        for route in ("", "draft", "champions", "augments", "changes", "en", "zh-cn"):
+            page = (root / route / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("html-to-image", page)
+            self.assertNotIn("id=\"waves\"", page)
+            self.assertNotIn("class='dw-list'", page)
+            self.assertNotRegex(page, r"<iframe[^>]+(?:wrapped|weapon-of-destiny)")
+            for rules in re.findall(r'<script type="speculationrules">(.*?)</script>', page, re.S):
+                self.assertNotIn("nav-wrapped", rules)
+                self.assertNotIn("nav-destiny", rules)
+
     def test_champion_page_slug_matches_site_js_rule(self) -> None:
         self.assertEqual(champion_page_slug("MonkeyKing"), "monkeyking")
         self.assertEqual(champion_page_slug("Kai'Sa"), "kaisa")
