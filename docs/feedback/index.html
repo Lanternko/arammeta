@@ -268,6 +268,7 @@
         --r-md: 12px;
         --r-lg: 16px;
         --shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+        --lift-shadow: 0 3px 4px rgb(0 0 0 / 32%);
         /* One ease-out curve + a 4-step duration scale = coherent motion. */
         --ease: cubic-bezier(0.16, 1, 0.3, 1);
         --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -332,6 +333,7 @@
         --radar-compare-fill: rgba(91, 100, 114, 0.12);
         --radar-compare-dot: rgba(70, 80, 94, 0.92);
         --shadow: 0 18px 50px rgba(31,41,55,0.16);
+        --lift-shadow: 0 3px 4px rgb(31 41 55 / 16%);
     }
     :root:lang(zh-Hans), :root:lang(zh-CN) {
         --font-ui: "Noto Sans SC", "Noto Sans TC", "Microsoft YaHei", "PingFang SC", -apple-system, "Segoe UI", sans-serif;
@@ -1733,16 +1735,9 @@
         display: block;
         color: inherit;
         text-decoration: none;
-        transition: transform .08s, box-shadow .08s, filter .08s;
     }
     @media (hover: hover) {
-        .champ:hover {
-            transform: translateY(-3px) scale(1.015);
-            border-color: color-mix(in srgb, var(--accent) 55%, var(--tier-color, #555));
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06),
-                        0 8px 24px -8px rgba(192, 132, 252, 0.35);
-            z-index: 1;
-        }
+        .champ:hover { z-index: 1; }
     }
     .champ.pick-selected::before {
         content: attr(data-pick-rank);
@@ -4590,19 +4585,19 @@
         white-space: nowrap;
         color: var(--text);
     }
-    .brand-title::before {
-        content: ""; display: inline-block; width: 1.31em; height: 1.31em;
-        margin-right: .06em; vertical-align: -.4em; background: var(--brand-mark) center/contain no-repeat;
+    /* Outline the approved Outfit 500/700 lockup so a cold font cache
+       cannot substitute a double-storey a. Keep link text for AT and print. */
+    @media screen and (forced-colors:none) {
+        .brand-title {
+            display:inline-block; width:5.963em; height:1.4em;
+            vertical-align:middle; background:var(--brand-lockup) center/contain no-repeat;
+        }
+        .brand-title > :is(.brand-aram,.brand-meta) {
+            position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+        }
     }
-    .brand-title { letter-spacing: -.038em; font-kerning: none }
-    .brand-aram { font-weight: 500; color: var(--brand-ink) }
-    .brand-meta { font-weight: 700; color: var(--accent) }
-    @supports (background-clip:text) {
-        .brand-meta { background: var(--brand-meta); background-clip: text; color: transparent }
-    }
-    @media (forced-colors:active) {
-        .brand-meta { color: LinkText }
-    }
+    .brand-aram { font-weight:500 }
+    .brand-meta { font-weight:700 }
     /* Game-mode switcher. It intentionally matches the Classic page so the
        control keeps one learned location, shape and state vocabulary. */
     .site-header .mode-menu {
@@ -5561,8 +5556,8 @@
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-gutter: stable;
-        /* Horizontal only — vertical air comes from .draft-pane gap (symmetric). */
-        padding: 0 2px;
+        /* Leave room for the first row to lift inside the scrollport. */
+        padding: 2px;
         min-width: 0;
         background: color-mix(in srgb, var(--surface, #11151d) 58%, transparent);
     }
@@ -5664,15 +5659,7 @@
         transition: opacity .15s;
     }
     @media (hover: hover) {
-        /* The first row touches the scroll edge. Moving it clips its frame. */
-        .draft-champ:hover {
-            filter: brightness(1.06);
-            z-index: 1;
-        }
-        .draft-champ:hover:not([data-tier="OP"],[data-tier="T1"],[aria-selected=true],:focus-visible) {
-            border-color: color-mix(in srgb, var(--tier-color, #555) 70%, #fff);
-            box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--tier-color, #555) 55%, transparent);
-        }
+        .draft-champ:hover { z-index: 1; }
         .draft-champ:hover .name { opacity: 1; }
     }
     .draft-champ:focus-visible .name { opacity: 1; }
@@ -7732,7 +7719,6 @@
     .aug-champ-card:hover {
         border-color: var(--accent, var(--aug-gold));
         background: color-mix(in oklch, var(--accent) 7%, var(--surface-raised));
-        transform: translateY(-2px);
     }
     .aug-champ-card:focus-visible {
         outline: 2px solid var(--text); outline-offset: -2px;
@@ -7802,7 +7788,6 @@
         cursor: pointer;
     }
     button.aug-draft-card:where(:not(.is-picked)):hover {
-        transform: translateY(-2px);
         border-color: var(--aug-colour);
         background: color-mix(in oklch, var(--aug-colour) 7%, var(--surface-raised));
     }
@@ -11270,11 +11255,10 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     background:none; animation:none; box-shadow:none; text-shadow:none;
 }
 #view-home[data-view="home"] .tier-pill::before { display:none }
-#view-home[data-view="home"] [data-tier="OP"] .tier-pill span { background:var(--op-ink,var(--prism)); background-clip:text; color:transparent }
 #view-home[data-view="home"] .tier-grid { grid-template-columns:repeat(auto-fill,minmax(83px,1fr)); gap:16px 12px }
 #view-home[data-view="home"] .tier-block[data-tier="OP"] {
-    --frame:var(--home-prism-frame);
-    --edge:4px; --halo:0 0 10px #7757fa45;
+    --frame:linear-gradient(125deg,#95b6df,#c4a4e7 54%,#9083cc);
+    --edge:4px;
 }
 #view-home .tier-block[data-tier="T1"] { --tone:#ff806c; --frame:linear-gradient(130deg,#ffb88b,#fa543d 21%,#b22d39 42%,#ff9777 62%,#ed493a 79%,#8c2533) }
 #view-home .tier-block[data-tier="T2"] { --tone:#eabe72; --frame:var(--home-gold-frame) }
@@ -11282,12 +11266,32 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 #view-home .tier-block[data-tier="T4"] { --tone:#91a4c6; --edge:2px }
 #view-home .tier-block[data-tier="T5"] { --tone:#92929f; --edge:2px }
 [data-theme=light] { --home-prism-frame:var(--tier-op-frame) }
-[data-theme=light] #view-home[data-view="home"] .tier-block[data-tier="OP"] { --op-ink:var(--tier-op-frame) }
 [data-theme=light] #view-home[data-view="home"] .tier-block:not([data-tier="OP"]) .tier-pill { color:color-mix(in srgb,var(--tone,var(--tier-color)),black 45%) }
 #view-home[data-view="home"] .tier-grid > .champ {
     border:var(--edge,3px) solid transparent; border-radius:10px;
     background:var(--frame,linear-gradient(145deg,color-mix(in srgb,var(--tone,var(--tier-color)),white 12%),color-mix(in srgb,var(--tone,var(--tier-color)),black 24%))) border-box;
     box-shadow:var(--halo,none); animation:none; content-visibility:visible; margin-bottom:24px;
+}
+/* Lift the existing silhouette without painting over its tier or focus frame. */
+:is(.champ, .draft-champ, .board-aug, .aug-tile, .aug-champ-card, button.aug-draft-card,
+    .champ-pool-augment, .quick-route-choices button, .dw-common-btn):not(:disabled) {
+    --lift-time: 150ms;
+    transition: transform var(--lift-time) var(--ease), filter var(--lift-time) var(--ease),
+                border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        &:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.06) drop-shadow(var(--lift-shadow));
+        }
+    }
+    &:is(:active, .is-touch-pressed) {
+        filter: brightness(.92);
+        @media (prefers-reduced-motion: no-preference) {
+            --lift-time: var(--dur-1);
+            transform: translateY(1px) scale(.97);
+        }
+    }
+    &.is-touch-pressed { --lift-time: 0ms; }
 }
 /* Replace the tier frame in place. The draft corner dot still identifies the side. */
 #view-home[data-view="home"] .tier-grid > .champ:is([aria-expanded=true],.pick-selected,:focus-visible),
@@ -11356,34 +11360,30 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 
 /* M-05 B. One radial field per silhouette, one continuous gradient across meta. */
 :root {
-    --brand-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='mdarkB-contrast' gradientUnits='userSpaceOnUse' cx='82' cy='21' r='81'%3E%3Cstop offset='0%' stop-color='%23ffc2d8'/%3E%3Cstop offset='27%' stop-color='%23ffa0df'/%3E%3Cstop offset='63%' stop-color='%23c49bfc'/%3E%3Cstop offset='100%' stop-color='%23869eff'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='%23dea6ff' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z'/%3E%3Cpath class='tint' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z' fill='url(%23mdarkB-contrast)' opacity='0.75'/%3E%3C/svg%3E");
-    --brand-ink: #eeeaf5;
-    --brand-meta: linear-gradient(to top right,#b6a2ff,#d2a1fe 37%,#eda3f1 73%,#edb3ed);
-    --cover-ink: linear-gradient(108deg,#bcb5fe 0%,#fcdeff 14%,#b57cef 27%,#e9d3ff 36%,#fff2fa 40%,#b397ff 54%,#e848ff 66%,#f0beff 78%,#fff1fa 89%,#bdb2ff);
+    --brand-lockup: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -950 5963 1400' role='img' aria-label='arammeta'%3E%3Cdefs%3E%3ClinearGradient id='dark1g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%' stop-color='%23b6a2ff'/%3E%3Cstop offset='37%' stop-color='%23d2a1fe'/%3E%3Cstop offset='73%' stop-color='%23eda3f1'/%3E%3Cstop offset='100%' stop-color='%23edb3ed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(0 -910) scale(13.1)'%3E%3Cdefs%3E%3CradialGradient id='dark1m' gradientUnits='userSpaceOnUse' cx='82' cy='21' r='81'%3E%3Cstop offset='0%' stop-color='%23ffc2d8'/%3E%3Cstop offset='27%' stop-color='%23ffa0df'/%3E%3Cstop offset='63%' stop-color='%23c49bfc'/%3E%3Cstop offset='100%' stop-color='%23869eff'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='%23dea6ff' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z'/%3E%3Cpath class='tint' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z' fill='url(%23dark1m)' opacity='0.75'/%3E%3C/g%3E%3Cpath fill='%23eeeaf5' d='M1632 10Q1567 10 1514.5 -23.0Q1462 -56 1431.5 -112.5Q1401 -169 1401 -239Q1401 -310 1431.5 -366.5Q1462 -423 1514.5 -456.5Q1567 -490 1632 -490Q1687 -490 1729.5 -466.5Q1772 -443 1797.0 -402.0Q1822 -361 1822 -309V-171Q1822 -119 1797.5 -78.0Q1773 -37 1730.0 -13.5Q1687 10 1632 10ZM1650 -94Q1711 -94 1748.5 -135.0Q1786 -176 1786 -240Q1786 -283 1769.0 -316.0Q1752 -349 1721.5 -367.5Q1691 -386 1650 -386Q1610 -386 1579.5 -367.5Q1549 -349 1531.5 -316.0Q1514 -283 1514 -240Q1514 -197 1531.5 -164.0Q1549 -131 1579.5 -112.5Q1610 -94 1650 -94ZM1779 0V-129L1798 -246L1779 -362V-480H1889V0ZM1973 0V-480H2083V0ZM2083 -267 2045 -286Q2045 -377 2085.5 -433.5Q2126 -490 2208 -490Q2244 -490 2273.0 -477.0Q2302 -464 2327 -435L2255 -361Q2242 -375 2226.0 -381.0Q2210 -387 2189 -387Q2143 -387 2113.0 -358.0Q2083 -329 2083 -267ZM2561 10Q2496 10 2443.5 -23.0Q2391 -56 2360.5 -112.5Q2330 -169 2330 -239Q2330 -310 2360.5 -366.5Q2391 -423 2443.5 -456.5Q2496 -490 2561 -490Q2616 -490 2658.5 -466.5Q2701 -443 2726.0 -402.0Q2751 -361 2751 -309V-171Q2751 -119 2726.5 -78.0Q2702 -37 2659.0 -13.5Q2616 10 2561 10ZM2579 -94Q2640 -94 2677.5 -135.0Q2715 -176 2715 -240Q2715 -283 2698.0 -316.0Q2681 -349 2650.5 -367.5Q2620 -386 2579 -386Q2539 -386 2508.5 -367.5Q2478 -349 2460.5 -316.0Q2443 -283 2443 -240Q2443 -197 2460.5 -164.0Q2478 -131 2508.5 -112.5Q2539 -94 2579 -94ZM2708 0V-129L2727 -246L2708 -362V-480H2818V0ZM2902 0V-480H3012V0ZM3221 0V-286Q3221 -334 3191.0 -360.5Q3161 -387 3117 -387Q3087 -387 3063.5 -375.0Q3040 -363 3026.0 -340.5Q3012 -318 3012 -286L2969 -310Q2969 -365 2993.0 -405.0Q3017 -445 3058.0 -467.5Q3099 -490 3150 -490Q3201 -490 3242.0 -468.0Q3283 -446 3307.0 -406.0Q3331 -366 3331 -310V0ZM3540 0V-286Q3540 -334 3510.0 -360.5Q3480 -387 3436 -387Q3407 -387 3383.0 -375.0Q3359 -363 3345.0 -340.5Q3331 -318 3331 -286L3269 -310Q3274 -365 3301.0 -405.0Q3328 -445 3370.5 -467.5Q3413 -490 3464 -490Q3516 -490 3558.0 -468.0Q3600 -446 3625.0 -406.0Q3650 -366 3650 -310V0Z'/%3E%3Cpath fill='url(%23dark1g)' d='M3718 0V-486H3871V0ZM4029 0V-284Q4029 -321 4006.5 -341.5Q3984 -362 3951 -362Q3928 -362 3910.0 -352.5Q3892 -343 3881.5 -326.0Q3871 -309 3871 -284L3812 -310Q3812 -368 3837.0 -409.5Q3862 -451 3905.0 -473.5Q3948 -496 4002 -496Q4053 -496 4093.5 -473.0Q4134 -450 4158.0 -409.0Q4182 -368 4182 -311V0ZM4340 0V-284Q4340 -321 4317.5 -341.5Q4295 -362 4262 -362Q4239 -362 4221.0 -352.5Q4203 -343 4192.5 -326.0Q4182 -309 4182 -284L4094 -296Q4096 -358 4123.5 -402.5Q4151 -447 4196.5 -471.5Q4242 -496 4299 -496Q4355 -496 4398.5 -472.5Q4442 -449 4467.5 -405.5Q4493 -362 4493 -301V0ZM4793 11Q4714 11 4652.5 -21.5Q4591 -54 4556.0 -112.0Q4521 -170 4521 -243Q4521 -316 4555.5 -373.5Q4590 -431 4649.0 -464.0Q4708 -497 4782 -497Q4854 -497 4909.0 -466.0Q4964 -435 4995.5 -380.0Q5027 -325 5027 -254Q5027 -241 5025.5 -226.5Q5024 -212 5020 -193L4601 -192V-297L4955 -298L4889 -254Q4888 -296 4876.0 -323.5Q4864 -351 4840.5 -365.5Q4817 -380 4783 -380Q4747 -380 4720.5 -363.5Q4694 -347 4679.5 -317.0Q4665 -287 4665 -244Q4665 -201 4680.5 -170.5Q4696 -140 4724.5 -123.5Q4753 -107 4792 -107Q4828 -107 4857.0 -119.5Q4886 -132 4908 -157L4992 -73Q4956 -31 4905.0 -10.0Q4854 11 4793 11ZM5132 0V-687H5285V0ZM5022 -356V-486H5395V-356ZM5627 10Q5560 10 5507.5 -23.0Q5455 -56 5424.5 -113.0Q5394 -170 5394 -243Q5394 -316 5424.5 -373.0Q5455 -430 5507.5 -463.0Q5560 -496 5627 -496Q5676 -496 5715.5 -477.0Q5755 -458 5780.0 -424.5Q5805 -391 5808 -348V-138Q5805 -95 5780.5 -61.5Q5756 -28 5716.0 -9.0Q5676 10 5627 10ZM5658 -128Q5707 -128 5737.0 -160.5Q5767 -193 5767 -243Q5767 -277 5753.5 -303.0Q5740 -329 5715.5 -343.5Q5691 -358 5659 -358Q5627 -358 5602.5 -343.5Q5578 -329 5563.5 -303.0Q5549 -277 5549 -243Q5549 -210 5563.0 -184.0Q5577 -158 5602.0 -143.0Q5627 -128 5658 -128ZM5761 0V-131L5784 -249L5761 -367V-486H5911V0Z'/%3E%3C/svg%3E");
+    --cover-ink: linear-gradient(115deg,#f0eafb,#c5aceb);
     --cover-bg: #000;
 }
 :root[data-theme=light] {
-    --brand-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='mcreamC-vivid' gradientUnits='userSpaceOnUse' cx='82' cy='21' r='81'%3E%3Cstop offset='0%' stop-color='%23ff703a'/%3E%3Cstop offset='27%' stop-color='%23fe395d'/%3E%3Cstop offset='63%' stop-color='%23a70891'/%3E%3Cstop offset='100%' stop-color='%234822ce'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='%23b80870' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z'/%3E%3Cpath class='tint' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z' fill='url(%23mcreamC-vivid)' opacity='0.6'/%3E%3C/svg%3E");
-    --brand-ink: #32142f;
-    --brand-meta: linear-gradient(to top right,#96108c,#b3087a 37%,#cd176a 73%,#cd2760);
-    --cover-ink: linear-gradient(112deg,#8119ae,#dc117d 29%,#ff2dad 50%,#b10c85 75%,#682cb6);
+    --brand-lockup: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -950 5963 1400' role='img' aria-label='arammeta'%3E%3Cdefs%3E%3ClinearGradient id='cream1g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%' stop-color='%2396108c'/%3E%3Cstop offset='37%' stop-color='%23b3087a'/%3E%3Cstop offset='73%' stop-color='%23cd176a'/%3E%3Cstop offset='100%' stop-color='%23cd2760'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(0 -910) scale(13.1)'%3E%3Cdefs%3E%3CradialGradient id='cream1m' gradientUnits='userSpaceOnUse' cx='82' cy='21' r='81'%3E%3Cstop offset='0%' stop-color='%23ff703a'/%3E%3Cstop offset='27%' stop-color='%23fe395d'/%3E%3Cstop offset='63%' stop-color='%23a70891'/%3E%3Cstop offset='100%' stop-color='%234822ce'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='%23b80870' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z'/%3E%3Cpath class='tint' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z' fill='url(%23cream1m)' opacity='0.6'/%3E%3C/g%3E%3Cpath fill='%2332142f' d='M1632 10Q1567 10 1514.5 -23.0Q1462 -56 1431.5 -112.5Q1401 -169 1401 -239Q1401 -310 1431.5 -366.5Q1462 -423 1514.5 -456.5Q1567 -490 1632 -490Q1687 -490 1729.5 -466.5Q1772 -443 1797.0 -402.0Q1822 -361 1822 -309V-171Q1822 -119 1797.5 -78.0Q1773 -37 1730.0 -13.5Q1687 10 1632 10ZM1650 -94Q1711 -94 1748.5 -135.0Q1786 -176 1786 -240Q1786 -283 1769.0 -316.0Q1752 -349 1721.5 -367.5Q1691 -386 1650 -386Q1610 -386 1579.5 -367.5Q1549 -349 1531.5 -316.0Q1514 -283 1514 -240Q1514 -197 1531.5 -164.0Q1549 -131 1579.5 -112.5Q1610 -94 1650 -94ZM1779 0V-129L1798 -246L1779 -362V-480H1889V0ZM1973 0V-480H2083V0ZM2083 -267 2045 -286Q2045 -377 2085.5 -433.5Q2126 -490 2208 -490Q2244 -490 2273.0 -477.0Q2302 -464 2327 -435L2255 -361Q2242 -375 2226.0 -381.0Q2210 -387 2189 -387Q2143 -387 2113.0 -358.0Q2083 -329 2083 -267ZM2561 10Q2496 10 2443.5 -23.0Q2391 -56 2360.5 -112.5Q2330 -169 2330 -239Q2330 -310 2360.5 -366.5Q2391 -423 2443.5 -456.5Q2496 -490 2561 -490Q2616 -490 2658.5 -466.5Q2701 -443 2726.0 -402.0Q2751 -361 2751 -309V-171Q2751 -119 2726.5 -78.0Q2702 -37 2659.0 -13.5Q2616 10 2561 10ZM2579 -94Q2640 -94 2677.5 -135.0Q2715 -176 2715 -240Q2715 -283 2698.0 -316.0Q2681 -349 2650.5 -367.5Q2620 -386 2579 -386Q2539 -386 2508.5 -367.5Q2478 -349 2460.5 -316.0Q2443 -283 2443 -240Q2443 -197 2460.5 -164.0Q2478 -131 2508.5 -112.5Q2539 -94 2579 -94ZM2708 0V-129L2727 -246L2708 -362V-480H2818V0ZM2902 0V-480H3012V0ZM3221 0V-286Q3221 -334 3191.0 -360.5Q3161 -387 3117 -387Q3087 -387 3063.5 -375.0Q3040 -363 3026.0 -340.5Q3012 -318 3012 -286L2969 -310Q2969 -365 2993.0 -405.0Q3017 -445 3058.0 -467.5Q3099 -490 3150 -490Q3201 -490 3242.0 -468.0Q3283 -446 3307.0 -406.0Q3331 -366 3331 -310V0ZM3540 0V-286Q3540 -334 3510.0 -360.5Q3480 -387 3436 -387Q3407 -387 3383.0 -375.0Q3359 -363 3345.0 -340.5Q3331 -318 3331 -286L3269 -310Q3274 -365 3301.0 -405.0Q3328 -445 3370.5 -467.5Q3413 -490 3464 -490Q3516 -490 3558.0 -468.0Q3600 -446 3625.0 -406.0Q3650 -366 3650 -310V0Z'/%3E%3Cpath fill='url(%23cream1g)' d='M3718 0V-486H3871V0ZM4029 0V-284Q4029 -321 4006.5 -341.5Q3984 -362 3951 -362Q3928 -362 3910.0 -352.5Q3892 -343 3881.5 -326.0Q3871 -309 3871 -284L3812 -310Q3812 -368 3837.0 -409.5Q3862 -451 3905.0 -473.5Q3948 -496 4002 -496Q4053 -496 4093.5 -473.0Q4134 -450 4158.0 -409.0Q4182 -368 4182 -311V0ZM4340 0V-284Q4340 -321 4317.5 -341.5Q4295 -362 4262 -362Q4239 -362 4221.0 -352.5Q4203 -343 4192.5 -326.0Q4182 -309 4182 -284L4094 -296Q4096 -358 4123.5 -402.5Q4151 -447 4196.5 -471.5Q4242 -496 4299 -496Q4355 -496 4398.5 -472.5Q4442 -449 4467.5 -405.5Q4493 -362 4493 -301V0ZM4793 11Q4714 11 4652.5 -21.5Q4591 -54 4556.0 -112.0Q4521 -170 4521 -243Q4521 -316 4555.5 -373.5Q4590 -431 4649.0 -464.0Q4708 -497 4782 -497Q4854 -497 4909.0 -466.0Q4964 -435 4995.5 -380.0Q5027 -325 5027 -254Q5027 -241 5025.5 -226.5Q5024 -212 5020 -193L4601 -192V-297L4955 -298L4889 -254Q4888 -296 4876.0 -323.5Q4864 -351 4840.5 -365.5Q4817 -380 4783 -380Q4747 -380 4720.5 -363.5Q4694 -347 4679.5 -317.0Q4665 -287 4665 -244Q4665 -201 4680.5 -170.5Q4696 -140 4724.5 -123.5Q4753 -107 4792 -107Q4828 -107 4857.0 -119.5Q4886 -132 4908 -157L4992 -73Q4956 -31 4905.0 -10.0Q4854 11 4793 11ZM5132 0V-687H5285V0ZM5022 -356V-486H5395V-356ZM5627 10Q5560 10 5507.5 -23.0Q5455 -56 5424.5 -113.0Q5394 -170 5394 -243Q5394 -316 5424.5 -373.0Q5455 -430 5507.5 -463.0Q5560 -496 5627 -496Q5676 -496 5715.5 -477.0Q5755 -458 5780.0 -424.5Q5805 -391 5808 -348V-138Q5805 -95 5780.5 -61.5Q5756 -28 5716.0 -9.0Q5676 10 5627 10ZM5658 -128Q5707 -128 5737.0 -160.5Q5767 -193 5767 -243Q5767 -277 5753.5 -303.0Q5740 -329 5715.5 -343.5Q5691 -358 5659 -358Q5627 -358 5602.5 -343.5Q5578 -329 5563.5 -303.0Q5549 -277 5549 -243Q5549 -210 5563.0 -184.0Q5577 -158 5602.0 -143.0Q5627 -128 5658 -128ZM5761 0V-131L5784 -249L5761 -367V-486H5911V0Z'/%3E%3C/svg%3E");
+    --cover-ink: linear-gradient(115deg,#812173,#b61662);
     --cover-bg: radial-gradient(ellipse at 6% 15%,#fffacb,transparent 46%),radial-gradient(ellipse at 10% 100%,#ffcded,transparent 53%),#ffe7e5;
 }
 #view-home[data-view=home] .prism-cover {
     color:var(--text); background:var(--cover-bg); padding:clamp(30px,4.4vw,62px) 1.5%;
 }
 #view-home .prism-cover::before {
-    left:46%; mask-image:none; background-position:50% 4%; filter:saturate(1.23);
+    left:46%; mask-image:none; background-position:50% 4%; filter:saturate(1.02);
     clip-path:polygon(0 0,100% 0,100% 100%,0 100%,13% 50%);
 }
 #view-home .prism-cover::after {
     mask-image:none; z-index:-2;
-    background:linear-gradient(135deg,#16161a 30%,#30283c 43%,#c07cff 46%,#fff9ff 50%,#9dfafa 54%,#b749e0 58%,#25202e 70%);
-    clip-path:polygon(39% 0,48% 0,55% 50%,48% 100%,39% 100%,46% 50%);
+    background:#483b60;
+    clip-path:polygon(43% 0,47% 0,54% 50%,47% 100%,43% 100%,50% 50%);
 }
 [data-theme=light] #view-home .prism-cover::before { mask-image:linear-gradient(100deg,transparent 1%,black 44%); filter:saturate(.95) }
 [data-theme=light] #view-home .prism-cover::after {
-    background:linear-gradient(45deg,#ff7aac,#fff7b8,#fff4f9); opacity:.6; clip-path:ellipse(16% 105% at 39% 2%);
+    background:#ffedef; opacity:.5; clip-path:ellipse(16% 105% at 39% 2%);
 }
 #view-home .prism-title {
     width:fit-content; line-height:1.2; font-size:clamp(40px,8.2vw,100px); margin:8px 0 11px;
@@ -11398,10 +11398,10 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 #view-home .prism-mode::before { background:repeating-linear-gradient(108deg,var(--accent) 0 4px,transparent 4px 7px) }
 #view-home .prism-caption b { clip-path:none; background:none; color:inherit; padding:0 12px 0 0; border-right:1px solid #aaa7; font:900 18px "Barlow Condensed",var(--font-ui) }
 #view-home[data-view=home] [data-tier=OP] .tier-pill span {
-    background-image:var(--cover-ink); font:900 29px/1.18 Archivo,var(--font-ui); font-stretch:125%; letter-spacing:-.025em; padding:2px .14em 3px .04em;
+    background:none; color:var(--accent); font:900 29px/1.18 Archivo,var(--font-ui); font-stretch:125%; letter-spacing:-.025em; padding:2px .14em 3px .04em;
 }
 #view-home[data-view=home] .tier-pill { overflow:visible }
-[data-theme=light] #view-home[data-view=home] .tier-block[data-tier=OP] { --frame:linear-gradient(128deg,#50169a,#fd33b2 35%,#fe9d52,#b14ce0 74%,#472397); --halo:none }
+[data-theme=light] #view-home[data-view=home] .tier-block[data-tier=OP] { --frame:linear-gradient(125deg,#7245ac,#b34286 58%,#7f4595); }
 @media(max-width:600px) {
     #view-home[data-view=home] .prism-cover { padding:21px 1.5% }
     #view-home .prism-cover::before { left:42%; background-position:47% 0 }
@@ -11412,37 +11412,20 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     #view-home .prism-caption { display:block }
     #view-home .prism-caption b { display:block; border:none }
 }
-#view-home .tier-block[data-tier=T1] { --edge:4px; --frame:linear-gradient(128deg,#ffe2bf 0%,#ff8058 11%,#d94233 22%,#ffb783 34%,#ff6545 44%,#a82537 61%,#e34331 72%,#ff9968 84%,#ffd0a3 89%,#ae2432 100%) }
-[data-theme=light] #view-home .tier-block[data-tier=T1] { --edge:4px; --frame:linear-gradient(132deg,#922344,#f36647 21%,#ffac69 32%,#cc2a47 52%,#9a1935 68%,#fc755a 85%,#8f183b) }
+#view-home .tier-block[data-tier=T1] { --edge:4px; --frame:linear-gradient(128deg,#ec8a6a,#c64e49 55%,#a83c4c) }
+[data-theme=light] #view-home .tier-block[data-tier=T1] { --edge:4px; --frame:linear-gradient(132deg,#ac3444,#db6545,#9a263c) }
 
-/* Keep glints inside the resting frame. Selection and keyboard focus take priority. */
-@property --edge-angle { syntax:"<angle>"; initial-value:0deg; inherits:false }
-@keyframes edge-orbit { to { --edge-angle:360deg } }
-#view-home[data-view=home] .tier-grid > .champ { transform:none }
+/* Pointer-local sheen only. Resting portraits stay still. */
 @media (prefers-reduced-motion:no-preference) {
-    #view-home[data-view=home] .tier-grid > .champ.tracking {
-        transform:perspective(520px) rotateX(var(--rx)) rotateY(var(--ry));
-        transition:transform .09s ease-out;
+    #view-home[data-view=home] .tier-grid > .champ.tracking:hover:not(:active,.is-touch-pressed) {
+        transform:translateY(-2px) perspective(520px) rotateX(var(--rx)) rotateY(var(--ry));
+        transition:transform .09s ease-out, filter var(--lift-time) var(--ease);
     }
     #view-home[data-view=home] .champ.tracking::after {
         content:""; position:absolute; inset:0; border-radius:6px; pointer-events:none;
-        background:radial-gradient(ellipse 67% 62% at var(--glare-x) var(--glare-y),rgba(255,252,245,.17),rgba(214,230,255,.07) 43%,transparent 100%);
-    }
-    @supports (mask-composite:exclude) {
-        #view-home[data-view=home] .champ.edge-visible:not(.pick-selected,[aria-expanded=true],:focus-visible)::before {
-            content:""; position:absolute; inset:calc(-1 * var(--edge)); border-radius:inherit;
-            pointer-events:none; padding:var(--edge);
-            background:conic-gradient(from var(--edge-angle),transparent 24deg,#fff9 46deg,transparent 69deg 191deg,#fff9 216deg,transparent 240deg);
-            mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-            mask-composite:exclude;
-            animation:edge-orbit 10s linear var(--edge-delay) infinite;
-        }
-        #view-home[data-view=home] .tier-grid .champ.edge-visible[data-tier=T1]:not(.pick-selected)::before {
-            opacity:.64; animation-duration:15s; animation-direction:reverse;
-        }
+        background:radial-gradient(ellipse 67% 62% at var(--glare-x) var(--glare-y),rgba(255,252,245,.09),rgba(214,230,255,.035) 43%,transparent 100%);
     }
 }
-
 
 .detail .quick-augment { border-bottom:1px solid var(--border); border-radius:0 }
 .detail .aug-tile-sort { min-height:36px }

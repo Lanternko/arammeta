@@ -35,7 +35,7 @@ colors:
 typography:
   wordmark:
     fontFamily: "Outfit, Noto Sans TC, sans-serif"
-    fontSize: "26px"
+    fontSize: "22px"
     fontWeight: 600
     lineHeight: 1
     letterSpacing: "-0.038em"
@@ -131,7 +131,7 @@ components:
 
 **Creative North Star: "Engineered Calm"**
 
-arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設「流光黑」用近黑底與淡紫光，日間「奶油白」用暖白底、深紫字與莓紅。兩套主題共用資訊層級、資料色階與操作。
+arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設「流光黑」用近黑底與淡紫色，日間「奶油白」用暖白底、深紫字與莓紅。兩套主題共用資訊層級、資料色階與操作。
 
 資訊順序固定為答案、證據、可信度。畫面先讓玩家看見 tier、選擇或版本變化，再補勝率、lift、patch 與限制；樣本數預設不顯示（判例 A2）。每個 view 可以密集，但不能吵雜；一個平面 panel 以 hairline 分區，比一疊互相包覆的卡片更能呈現資料關係。
 
@@ -164,7 +164,7 @@ arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設�
 
 ### Secondary
 
-- **Win-rate tiers:** `tier-op`、`tier-t1`、`tier-t2`、`tier-t3`、`tier-t4`、`tier-t5` 只編碼勝率分級。OP 可使用低速稜彩邊框；T1 可使用受控的紅橘漸層邊框；T2 至 T5 使用靜態漸層。
+- **Win-rate tiers:** `tier-op`、`tier-t1`、`tier-t2`、`tier-t3`、`tier-t4`、`tier-t5` 只編碼勝率分級。OP 使用靜態藍紫邊框；T1 可使用受控的紅橘漸層邊框；T2 至 T5 使用靜態漸層。
 - **Champion roles:** Assassin、Fighter、Mage、Marksman、Support、Tank 分別使用 `role-assassin`、`role-fighter`、`role-mage`、`role-marksman`、`role-support`、`role-tank`。角色色只出現在 chip、dot、細邊框或小型標籤，不能染滿 panel。
 - **Augment-pool hues:** 增幅池權重列用低彩度分類色掃讀，不是勝率好壞。`ad` 紅、`ap` 藍、`cd` 天空青、`support` teal、`function` 玫紅、`gold` 琥珀、`tank` 橄欖綠；只出現在權重條、8px swatch 與數值 tint，不染滿列或 panel。通用／未分類維持中性灰。琥珀只編碼金錢池，不能取代品牌操作色選取態。冷卻不用橘、坦克不用紫，以免和金錢琥珀、功能玫紅混讀。輔助偏綠、冷卻偏藍，兩個青要能分開。
 
@@ -201,7 +201,7 @@ arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設�
 
 ### Wordmark
 
-M-05 B 與小寫 `arammeta` 共用一個回首頁的連結或按鈕，無障礙名稱為 arammeta。M 採原創刀痕輪廓，切口略偏左、兩側平行。保留 100 × 100 畫布和原筆畫，圖示為 1.31em，右側間隔 0.06em。Outfit 桌面 26px、窄版 22px，行高 1、字距 −0.038em。`aram` 500 純色，`meta` 700 四個字共用一道左下至右上的漸層。
+使用定稿 Outfit 向量輪廓，保留圓潤的單層 a。一般螢幕顯示完整 SVG，字型下載失敗也不可變成雙層 a。保留可讀文字供輔助技術、列印與強制色彩使用。M-05 B 與小寫 `arammeta` 共用一個回首頁的連結或按鈕，無障礙名稱為 arammeta。M 採原創刀痕輪廓，切口略偏左、兩側平行。保留 100 × 100 畫布和原筆畫，圖示為 1.31em，右側間隔 0.06em。頁首一律以 22px 為基準，整組寬 5.963em、高 1.4em，行高 1、字距 −0.038em。`aram` 500 純色，`meta` 700 四個字共用一道左下至右上的漸層。
 
 | 主題 | M 底色與漸層強度 | aram | meta 強度及合成後色標（0 / 37 / 73 / 100%） |
 | --- | --- | --- | --- |
@@ -216,11 +216,11 @@ M 整體共用徑向漸層，中心 (82, 21)、半徑 81，色標位置 0 / 27 /
 
 ### 首頁封面與操作
 
-凱爾圖像靠右，左側依序放模式、排行標題、版本。流光黑以紫青斜光銜接，奶油白用淡粉與暖黃色弧面。整行標題共用漸層，窄版分兩行並保留中文字上下筆畫。七個職業篩選採原創 24 × 24 SVG，線寬 2、圓角端點、顯示 23px，點擊高度 42px。搜尋框高 44px、文字 16px，850px 以下另起一行。地球語言鍵 46px，窄版導覽可橫滑，回顧入口只在繁中顯示。
+凱爾圖像靠右，左側依序放模式、排行標題、版本。流光黑使用低亮度紫灰分隔線，奶油白用淡粉弧面。整行標題只用一道雙色過渡（深色 #f0eafb 至 #c5aceb、淺色 #812173 至 #b61662），移除重複斜向高光，窄版分兩行並保留中文字上下筆畫。七個職業篩選採原創 24 × 24 SVG，線寬 2、圓角端點、顯示 23px，點擊高度 42px。搜尋框高 44px、文字 16px，850px 以下另起一行。地球語言鍵 46px，窄版導覽可橫滑，回顧入口只在繁中顯示。
 
 ### Hierarchy
 
-- **Wordmark**，600、26px、1：只用於 global header，內部以 500 與 700 建立 `aram` 和 `meta` 對比。
+- **Wordmark**，600、22px、1：只用於 global header，內部以 500 與 700 建立 `aram` 和 `meta` 對比。
 - **Headline**，600、22px、1.1：頁面標題與主要 panel 標題，句子短、直接回答當前 view。
 - **Body**，400、14px、1.5：控制說明、內容摘要與證據文字；長文段落限制在約 65ch 至 75ch。
 - **Label**，600、12px、1.25：tab、chip、button、tier 與短 metadata label，不濫用 uppercase。
@@ -344,7 +344,7 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 - **首頁英雄格** 保留舊版英雄頭像，OP、T1 外框 4px，T2、T3 為 3px，T4、T5 為 2px。勝率置於全寬漸黑底，姓名在框外下方。600px 以下每排四格。條列圖示仍用 2px 框。
 - **Selected tile:** 以 accent outline、brightness 與 detail state 共同表示，不以放大動畫移動 grid。
 - **Data row:** 主要數值靠同一軸對齊，lift、games、patch 與不確定性按「答案、證據、可信度」排列。
-- **流光與反光** OP 用稜彩，T1 用紅橘漸層。可見時 OP 每 10 秒一圈，T1 反向 15 秒、透明度 64%，錯開起點。選取和鍵盤焦點優先。滑鼠移動才有最大 ±3° 傾斜與局部反光（峰值 17%），離開、捲動或失焦清除。觸控不跟隨指標，減少動態時保留靜態框。
+- **首頁亮度** OP 文字採純色，OP 和 T1 頭像保留 4px 靜態漸層。禁止自動流光、外發光與白色亮斑。滑鼠移入時可輕微抬升，最大 ±3° 傾斜，局部反光峰值 9%。離開、捲動或失焦清除。觸控不跟隨指標，減少動態時保留靜態框。
 
 ### Implementation boundary and packages
 

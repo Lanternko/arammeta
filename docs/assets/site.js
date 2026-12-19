@@ -13384,7 +13384,25 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // Rich item float-tip: show on hover/focus of any .has-item-tip host.
     document.addEventListener('pointermove', () => { _itemFloatTipDismissed = false; }, { passive: true });
     let _augTouchInput = false;
-    document.addEventListener('pointerdown', ev => { _augTouchInput = ev.pointerType === 'touch'; }, { passive: true, capture: true });
+    // Touch browsers can defer :active until release. Track the press without
+    // capturing the pointer or blocking scrolling, long-press menus or clicks.
+    let touchPress = null;
+    function releaseTouchPress(ev) {
+        if (!touchPress || (ev.pointerId != null && ev.pointerId !== touchPress.id)) return;
+        touchPress.el.classList.remove('is-touch-pressed');
+        touchPress = null;
+    }
+    document.addEventListener('pointerdown', ev => {
+        _augTouchInput = ev.pointerType === 'touch';
+        if (!_augTouchInput || !ev.isPrimary) return;
+        if (touchPress) touchPress.el.classList.remove('is-touch-pressed');
+        const el = ev.target.closest('a, button, [role="button"]');
+        touchPress = el ? { el, id: ev.pointerId } : null;
+        el?.classList.add('is-touch-pressed');
+    }, { passive: true, capture: true });
+    document.addEventListener('pointerup', releaseTouchPress, true);
+    document.addEventListener('pointercancel', releaseTouchPress, true);
+    window.addEventListener('blur', releaseTouchPress);
     document.addEventListener('mouseover', (ev) => {
         if (_itemFloatTipPinned || _itemFloatTipDismissed) return;
         if (ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents) return;
@@ -13526,18 +13544,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // Ctrl+F / Cmd+F is left to the browser's native find on every view.
 
 
-    // Static home tiles are filtered in place. Only animate the visible top tiers.
     function initPortraitLighting(home) {
         if (!home) return;
-        if ('IntersectionObserver' in window) {
-            const observer = new IntersectionObserver(entries => {
-                for (const entry of entries) entry.target.classList.toggle('edge-visible', entry.isIntersecting);
-            });
-            home.querySelectorAll('.tier-grid > .champ:is([data-tier=OP],[data-tier=T1])').forEach((card, i) => {
-                card.style.setProperty('--edge-delay', (-i * 2.317) + 's');
-                observer.observe(card);
-            });
-        }
         const reduce = matchMedia('(prefers-reduced-motion: reduce)');
         let active = null;
         function reset() {
