@@ -11416,7 +11416,7 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 [data-theme=light] #view-home .tier-block[data-tier=T1] { --edge:4px; --frame:linear-gradient(132deg,#ac3444,#db6545,#9a263c) }
 
 /* Pointer-local sheen only. Resting portraits stay still. */
-@media (prefers-reduced-motion:no-preference) {
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
     #view-home[data-view=home] .tier-grid > .champ.tracking:hover:not(:active,.is-touch-pressed) {
         transform:translateY(-2px) perspective(520px) rotateX(var(--rx)) rotateY(var(--ry));
         transition:transform .09s ease-out, filter var(--lift-time) var(--ease);
