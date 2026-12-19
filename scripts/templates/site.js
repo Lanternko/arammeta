@@ -5336,7 +5336,17 @@
         const items = complete ? completion.filter(item => Number(item.id) !== Number(boot.id)) : core.items;
         const spell = info.spells?.top?.[0];
         const missing = `<p class="quick-empty">${escHtml(tr().insufficient)}</p>`;
-        const choices = groups.length > 1 ? `<div class="quick-route-choices" role="group" aria-label="${escHtml(pickLang('出裝路線', 'Build path'))}">${groups.map((g, i) => `<button type="button" data-quick-route="${i}" aria-pressed="${i === selected}"><span>${escHtml((g.core || []).map(itemDisplayName).join(' + '))}</span>${Number(g.pick) > 0 ? `<small>${escHtml(pickLang('選用', 'Pick'))} ${pct(g.pick)}</small>` : ''}</button>`).join('')}</div>` : '';
+        const choices = groups.length > 1 ? `<div class="quick-route-choices" role="group" aria-label="${escHtml(pickLang('出裝路線', 'Build path'))}">${groups.map((g, i) => {
+            const path = g.core || [];
+            const names = path.map(itemDisplayName).join(' + ');
+            const pick = Number(g.pick) > 0 ? pct(g.pick) : '';
+            const label = pickLang('選用率', 'Pick rate');
+            const description = pick ? `${names} · ${label} ${pick}` : names;
+            return `<button type="button" data-quick-route="${i}" aria-pressed="${i === selected}" aria-label="${escHtml(description)}" title="${escHtml(names)}">
+                <span class="quick-route-icons" aria-hidden="true">${path.map(item => itemIconHtml(item, 'quick-route-icon', itemDisplayName(item))).join('')}</span>
+                ${pick ? `<span class="quick-route-pick"><small>${escHtml(label)}</small><b>${pick}</b></span>` : ''}
+            </button>`;
+        }).join('')}</div>` : '';
         const rate = Number(core.g) > 0 && Number.isFinite(core.wr)
             ? `<div class="quick-build-rate" title="${escHtml(pickLang('依核心組合歷史勝率平滑估計；後續裝備與鞋子不計入此數字，並非單場勝負預測。', 'Smoothed historical win rate of this core combination; excludes later items and boots, not a prediction of a single match.'))}"><span>${escHtml(pickLang('預估勝率', 'Estimated win rate'))}</span><strong>${pct(core.wr)}</strong></div>` : '';
         const rarities = [['kSilver', 'silver', '銀色', 'Silver'], ['kGold', 'gold', '金色', 'Gold'], ['kPrismatic', 'prismatic', '彩色', 'Prismatic']];
@@ -6033,7 +6043,7 @@
         };
         const mainTabLabels = currentLang === 'en'
             ? { overview: 'Overview', compare: 'Compare', items: 'Items', augments: 'Augments', pools: 'Augment pools', compfit: 'Other' }
-            : { overview: zhUi('概覽'), compare: zhUi('詳細比較'), items: zhUi('裝備'), augments: zhUi('增幅裝置'), pools: zhUi('增幅池'), compfit: zhUi('其他') };
+            : { overview: zhUi('概覽'), compare: zhUi('比較'), items: zhUi('裝備'), augments: zhUi('增幅'), pools: zhUi('增幅池'), compfit: zhUi('其他') };
         const bootItemTitle = pickLang('推薦鞋子', 'Recommended Boots');
         const bootItemMeta = pickLang('勝率 · 選取率', 'WR · pick');
         const spellRailTitle = pickLang('召喚師技能組合', 'Summoner Spell Pairs');
