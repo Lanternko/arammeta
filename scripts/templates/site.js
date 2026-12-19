@@ -5269,7 +5269,7 @@
         };
     }
 
-    /** Champion page banner: splash art, name, tier and the three headline numbers. */
+    /** Champion page banner: splash art, name, tier and headline rates. */
     function buildChampHero(cid, info, overview, copy) {
         const tier = draftAssignTier(info.wr);
         const tierColors = ((DATA && DATA.tiers) || {}).colors || {};
@@ -5288,7 +5288,7 @@
                 <dd><b>${value}</b>${r || ''}</dd>
             </div>`;
         return `
-            <header class="champ-hero" style="--tier-color:${tierColor}">
+            <header class="champ-hero" data-tier="${tier}" style="--tier-color:${tierColor}">
                 ${splash ? `<div class="champ-hero-art" aria-hidden="true"><img src="${splash}" alt="" decoding="async" fetchpriority="high"></div>` : ''}
                 <div class="champ-hero-body">
                     ${info.image ? `<span class="champ-hero-avatar"><img src="${info.image}" alt=""></span>` : ''}
@@ -5302,7 +5302,6 @@
                     <dl class="champ-hero-stats">
                         ${stat(pct(info.wr), copy.overviewWrLabel, rank(overview.wrRank), ` is-wr wr-${info.wr >= 0.52 ? 'hi' : info.wr < 0.48 ? 'lo' : 'mid'}`)}
                         ${stat(pct(overview.pickRate), copy.overviewPickLabel, rank(overview.pickRank))}
-                        ${stat(fmtInt(info.g), copy.overviewGamesLabel, '')}
                     </dl>
                 </div>
             </header>`;
@@ -12125,7 +12124,7 @@
         catch (err) { console.warn('ad push failed', err); aside.remove(); }
     }
     // Footer unit only on views that have no in-content unit, so the list and
-    // champion pages show one ad.  Once pushed it is only hidden, never
+    // champion pages skip the footer ad.  Once pushed it is only hidden, never
     // re-requested, when the reader moves to one of those views.
     function syncFooterAd(view) {
         const host = document.querySelector('.site-ad-footer-host');
@@ -12137,7 +12136,33 @@
         host.append(aside);
         pushInlineAd(aside);
     }
+    // Keep one node across filtering, resizing and route changes. Only request
+    // the second banner as the reader approaches the end of T3.
+    function syncMobileTierAd() {
+        if (!AD_INLINE) return;
+        const tier = document.querySelector('#view-home .main-col > .tier-block[data-tier="T3"]');
+        if (!tier) return;
+        let host = document.querySelector('[data-ad-host="mobile-t3"]');
+        const visible = isMobileViewport() && tier.offsetWidth > 0;
+        if (host) {
+            host.hidden = !visible;
+            return;
+        }
+        if (!visible) return;
+        host = document.createElement('div');
+        host.dataset.adHost = 'mobile-t3';
+        tier.after(host);
+        const observer = new IntersectionObserver(entries => {
+            if (!entries.some(entry => entry.isIntersecting) || !host.offsetWidth) return;
+            observer.disconnect();
+            const aside = buildInlineAd('site-ad-slot--inline site-ad-slot--mobile');
+            host.append(aside);
+            pushInlineAd(aside);
+        }, { rootMargin: '300px 0px' });
+        observer.observe(host);
+    }
     function mountHomeAd() {
+        syncMobileTierAd();
         if (!AD_INLINE) return;
         let slot = document.querySelector('#view-home .site-ad-inline-host');
         if (!slot) {
@@ -12765,6 +12790,7 @@
         clearTimeout(resizeT);
         resizeT = setTimeout(() => {
             updateSearchPlaceholder();
+            syncMobileTierAd();
             renderSidePanel();
             syncHeaderHeight();  // header is 1 row on desktop, 2 on mobile
             moveTabIndicator();
@@ -13110,6 +13136,7 @@
         if (homeDetailCard?.classList.contains('hidden')) closeHomeDetail();
         else positionHomeDetail();
         renderChampionTable();
+        syncMobileTierAd();
         // NOTE: refreshSecondaryRoleBadges() is intentionally NOT called here.
         // The badges depend ONLY on filterState.role, not the query, so running
         // that full 173-card innerHTML walk on every keystroke was pure waste.
