@@ -90,7 +90,8 @@ def test_champion_augments_render_as_tile_grid_with_detail_row():
     assert 'aria-expanded="false"' in _between(js, "function buildChampAugTable", "function syncChampAugTable")
     assert "aria-expanded" in _between(js, "function toggleAugTile", "const augGridObserver")
     grid = re.search(r"\.aug-tile-grid\s*\{([^}]*)\}", css)
-    assert grid and "/ 8 - 0.5px)), 1fr))" in grid.group(1), "at most 8 columns"
+    assert grid and "repeat(var(--tracks)" in grid.group(1)
+    assert max(map(int, re.findall(r"--tracks: (\d+);", css))) == 8
     detail = re.search(r"\.aug-detail\s*\{([^}]*)\}", css)
     assert detail and "grid-column: 1 / -1;" in detail.group(1)
 
@@ -114,7 +115,7 @@ def test_rarity_switch_reuses_the_shared_slash_slab():
     assert "aug-tier-seg-btn" not in js
 
 
-def test_verdict_is_material_not_badge_and_sort_sits_beside_rarity():
+def test_verdict_stays_in_details_and_sort_sits_beside_rarity():
     js, css = _js(), _css()
     build = _between(js, "function buildChampAugTable", "function syncChampAugTable")
     assert "champAugBadge" not in js and "aug-tile-badge" not in js + css
@@ -122,7 +123,8 @@ def test_verdict_is_material_not_badge_and_sort_sits_beside_rarity():
     assert "const verdictWord = champAugVerdictWord(verdict);" in build
     assert "(verdictWord ? ` · ${verdictWord}` : '')" in build, "verdict stays in the aria-label"
     for sel in (".aug-tile.is-good {", ".aug-tile.is-bad:not(.is-podium) {"):
-        assert sel in css, sel
+        assert sel not in css, sel
+    assert "aug-detail-verdict" in build
     # sort lives inside the single header row, once per table, as a labelled group
     top = build[build.index('<div class="aug-tier-top">'):]
     assert "${sorts}" in top.split("${panes}")[0]
@@ -130,12 +132,15 @@ def test_verdict_is_material_not_badge_and_sort_sits_beside_rarity():
     assert "aug-sort-dir" in build and "aria-pressed" in build
 
 
-def test_top_three_of_every_sort_are_featured_and_the_rest_fade():
+def test_featured_rows_fit_the_panel_and_share_the_home_frame():
     js, css = _js(), _css()
-    assert "tile.classList.toggle('is-podium', i < CHAMP_AUG_PODIUM);" in js
-    assert ".aug-tile-grid.is-wide-podium .aug-tile.is-podium { grid-column: span 2; }" in css
-    fade = re.search(r"\.aug-tile:not\(\.is-podium\):not\(\.is-good\) \.aug-tile-icon\s*\{([^}]*)\}", css)
-    assert fade and "opacity: .6;" in fade.group(1)
+    layout = _between(js, "function layoutChampAugGrid", "function closeAugDetail")
+    assert "const featured = wide ? cols / 2 : 4;" in layout
+    assert "tile.classList.toggle('is-podium', i < featured);" in layout
+    assert "--tracks: 6; --plain-span: 2; --featured-span: 3;" in css
+    assert "grid-column: span var(--featured-span)" in css
+    assert "--rar-frame: var(--home-prism-frame)" in css
+    assert "--frame:var(--home-prism-frame)" in css
 
 
 def test_tile_tip_sits_beside_the_tile_and_stays_in_view():
