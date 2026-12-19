@@ -13524,6 +13524,49 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
 
     // Ctrl+F / Cmd+F is left to the browser's native find on every view.
+
+
+    // Static home tiles are filtered in place. Only animate the visible top tiers.
+    function initPortraitLighting(home) {
+        if (!home) return;
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver(entries => {
+                for (const entry of entries) entry.target.classList.toggle('edge-visible', entry.isIntersecting);
+            });
+            home.querySelectorAll('.tier-grid > .champ:is([data-tier=OP],[data-tier=T1])').forEach((card, i) => {
+                card.style.setProperty('--edge-delay', (-i * 2.317) + 's');
+                observer.observe(card);
+            });
+        }
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+        let active = null;
+        function reset() {
+            if (!active) return;
+            active.classList.remove('tracking');
+            active = null;
+        }
+        home.addEventListener('pointermove', event => {
+            if (event.pointerType !== 'mouse' || reduce.matches || home.dataset.view !== 'home') return reset();
+            const card = event.target.closest('.tier-grid > .champ');
+            if (card !== active) reset();
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            if (x < 0 || x > 1 || y < 0 || y > 1) return reset();
+            active = card;
+            card.style.setProperty('--rx', (0.5 - y) * 6 + 'deg');
+            card.style.setProperty('--ry', (x - 0.5) * 6 + 'deg');
+            card.style.setProperty('--glare-x', x * 100 + '%');
+            card.style.setProperty('--glare-y', y * 100 + '%');
+            card.classList.add('tracking');
+        });
+        home.addEventListener('pointerleave', reset);
+        home.addEventListener('click', reset);
+        window.addEventListener('blur', reset);
+        document.addEventListener('scroll', reset, true);
+    }
+    initPortraitLighting(document.getElementById('view-home'));
 })().catch(err => {
     console.error(err);
     document.documentElement.classList.remove('champ-loading');

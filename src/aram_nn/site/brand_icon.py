@@ -1,36 +1,30 @@
-"""Two-pip die for browser tabs, with a circular raster search variant."""
+﻿"""M-05 B on a dark tile. Keep the legacy circular search asset in sync."""
 from __future__ import annotations
 
 from hashlib import sha256
 
-# Vertical magenta → deep-berry face with white pips.
-GRADIENT_TOP = "#ec5a8c"
-GRADIENT_BOTTOM = "#8e1747"
-FOREGROUND = "#ffffff"
-PIPS = ((21, 21), (43, 43))
-SEARCH_PIPS = ((23, 23), (41, 41))
-PIP_RADIUS = 8
+BACKGROUND = "#0b0a10"
+POLYGONS = (
+    ((6, 77), (6, 23), (22, 14), (49.25, 41.25), (42.88604, 60.34188),
+     (24, 41.45584), (24, 87.125)),
+    ((78, 14), (94, 23), (94, 77), (76, 87.125), (76, 41.45584),
+     (48.5, 68.95584), (61.22792, 30.77208)),
+)
+# Dark palette composited at 75% over #dea6ff.
+STOPS = ((0, "#f7bbe2"), (27, "#f7a2e7"), (63, "#ca9efd"), (100, "#9ca0ff"))
 
 
 def icon_svg(*, circular: bool = False) -> str:
-    pips = "".join(
-        f'  <circle cx="{x}" cy="{y}" r="{PIP_RADIUS}" fill="{FOREGROUND}"/>\n'
-        for x, y in (SEARCH_PIPS if circular else PIPS)
-    )
-    defs = (
-        '  <defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0" stop-color="{GRADIENT_TOP}"/>'
-        f'<stop offset="1" stop-color="{GRADIENT_BOTTOM}"/>'
-        '</linearGradient></defs>\n'
-    )
-    face = (
-        '  <circle cx="32" cy="32" r="32" fill="url(#face)"/>\n'
-        if circular else
-        '  <rect x="3" y="3" width="58" height="58" rx="12" fill="url(#face)"/>\n'
-    )
+    tile = '<circle cx="50" cy="50" r="50"' if circular else '<rect width="100" height="100" rx="20"'
+    stops = "".join(f'<stop offset="{pct}%" stop-color="{color}"/>' for pct, color in STOPS)
+    path = "".join("M" + " ".join(f"{x},{y}" for x, y in points) + "Z" for points in POLYGONS)
+    scale = .8 if circular else .94
     return (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">\n'
-        + defs + face + pips + '</svg>\n'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+        '<defs><radialGradient id="m" gradientUnits="userSpaceOnUse" cx="82" cy="21" r="81">'
+        f'{stops}</radialGradient></defs>{tile} fill="{BACKGROUND}"/>'
+        f'<path transform="translate(50 50) scale({scale}) translate(-50 -50)" fill="url(#m)" d="{path}"/>'
+        '</svg>\n'
     )
 
 
@@ -38,39 +32,29 @@ def icon_version() -> str:
     return sha256((icon_svg() + icon_svg(circular=True)).encode()).hexdigest()[:12]
 
 
-def _hex_rgb(value: str) -> tuple[int, int, int]:
-    value = value.lstrip("#")
-    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
-
-
 def icon_image(size: int, *, circular: bool = False):
-    """Supersample a padded die or full circular face with white pips."""
-    from PIL import Image, ImageDraw
+    """Rasterize the same gradient and contours at 4x for the small tab icons."""
+    import numpy as np
+    from PIL import Image, ImageColor, ImageDraw
 
-    scale = max(4, (size * 4 + 63) // 64)
-    side = 64 * scale
-    # Gradient spans the face's own box, matching the SVG objectBoundingBox.
-    top_y, bottom_y = (0, side) if circular else (3 * scale, 61 * scale)
-    top, bottom = _hex_rgb(GRADIENT_TOP), _hex_rgb(GRADIENT_BOTTOM)
-    gradient = Image.new("RGBA", (1, side))
-    span = max(1, bottom_y - top_y)
-    for y in range(side):
-        t = min(1.0, max(0.0, (y - top_y) / span))
-        gradient.putpixel((0, y), tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)) + (255,))
-    gradient = gradient.resize((side, side))
-
-    mask = Image.new("L", (side, side), 0)
-    mask_draw = ImageDraw.Draw(mask)
-    if circular:
-        mask_draw.ellipse((0, 0, side, side), fill=255)
-    else:
-        mask_draw.rounded_rectangle((3 * scale, 3 * scale, 61 * scale, 61 * scale),
-                                    radius=12 * scale, fill=255)
+    side = size * 4
+    scale = .8 if circular else .94
     image = Image.new("RGBA", (side, side))
-    image.paste(gradient, (0, 0), mask)
     draw = ImageDraw.Draw(image)
-    for x, y in (SEARCH_PIPS if circular else PIPS):
-        draw.ellipse(((x - PIP_RADIUS) * scale, (y - PIP_RADIUS) * scale,
-                      (x + PIP_RADIUS) * scale, (y + PIP_RADIUS) * scale),
-                     fill=FOREGROUND)
+    box = (0, 0, side - 1, side - 1)
+    if circular:
+        draw.ellipse(box, fill=BACKGROUND)
+    else:
+        draw.rounded_rectangle(box, radius=side / 5, fill=BACKGROUND)
+
+    mask = Image.new("L", image.size)
+    draw = ImageDraw.Draw(mask)
+    for points in POLYGONS:
+        draw.polygon([((.5 + (x - 50) * scale / 100) * side,
+                       (.5 + (y - 50) * scale / 100) * side) for x, y in points], fill=255)
+    axis = ((np.arange(side) + .5) / side - .5) * 100 / scale + 50
+    distance = np.hypot(axis - 82, axis[:, None] - 21) * 100 / 81
+    colors = [ImageColor.getrgb(color) for _, color in STOPS]
+    channels = [np.interp(distance, [pct for pct, _ in STOPS], ch) for ch in zip(*colors)]
+    image.paste(Image.fromarray(np.stack(channels, axis=-1).round().astype("uint8")), mask=mask)
     return image.resize((size, size), Image.Resampling.LANCZOS)

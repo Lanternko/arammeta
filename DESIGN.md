@@ -2,23 +2,23 @@
 name: "arammeta"
 description: "Calibrated ARAM and Mayhem intelligence in an engineered-calm interface."
 colors:
-  canvas-dark: "#0a0b0d"
+  canvas-dark: "#050507"
   surface-dark: "#101114"
   surface-raised-dark: "#1a1d21"
-  text-dark: "#e8eaed"
+  text-dark: "#fbfaff"
   text-muted-dark: "#9aa0a6"
   border-dark: "#ffffff17"
-  accent-orchid-dark: "#c084fc"
+  accent-orchid-dark: "#d5a1ff"
   accent-orchid-soft-dark: "#e2c2ff"
   accent-on: "#1a0b26"
   accent-on-light: "#ffffff"
-  canvas-light: "#f0f0f0"
-  surface-light: "#fdfdfe"
+  canvas-light: "#fff9f3"
+  surface-light: "#fffefd"
   surface-soft-light: "#e8e8e8"
-  text-light: "#1a1e26"
+  text-light: "#341358"
   text-muted-light: "#5b6472"
   border-light: "#0000001a"
-  accent-orchid-light: "#9d4edd"
+  accent-orchid-light: "#af0a77"
   accent-orchid-soft-light: "#7e22ce"
   tier-op: "#d8b8ff"
   tier-t1: "#ff5a3c"
@@ -38,7 +38,7 @@ typography:
     fontSize: "26px"
     fontWeight: 600
     lineHeight: 1
-    letterSpacing: "-0.035em"
+    letterSpacing: "-0.038em"
   headline:
     fontFamily: "Noto Sans TC, Segoe UI, Microsoft JhengHei, sans-serif"
     fontSize: "22px"
@@ -131,17 +131,17 @@ components:
 
 **Creative North Star: "Engineered Calm"**
 
-arammeta 是一套玩家會在選角前、遊戲中或賽後快速掃讀的決策儀器。預設深色畫布配合昏暗的遊戲環境，低彩度 surface 讓高密度資料保持安靜，金色只出現在需要做事或確認目前位置的地方。Light theme 是同一套產品語意的日間版本，不是另一個品牌。
+arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設「流光黑」用近黑底與淡紫光，日間「奶油白」用暖白底、深紫字與莓紅。兩套主題共用資訊層級、資料色階與操作。
 
 資訊順序固定為答案、證據、可信度。畫面先讓玩家看見 tier、選擇或版本變化，再補勝率、lift、patch 與限制；樣本數預設不顯示（判例 A2）。每個 view 可以密集，但不能吵雜；一個平面 panel 以 hairline 分區，比一疊互相包覆的卡片更能呈現資料關係。
 
-系統明確拒絕高彩度電競海報、霓虹 cyberpunk、紫色奢華、玻璃擬態、巨大 glow、裝飾性 gradient text、generic SaaS landing page 與 card-in-card 儀表板。視覺不是用來替統計製造確定感，而是幫使用者更快看出層級、狀態與證據。
+視覺重點集中在 M、字標、封面與高階英雄框。表格、勝率和操作說明維持純色，避免大面積霓虹、金屬反光或疊卡。賽事海報只參考配色與排版節奏，不沿用專屬字體、賽事徽記、花紋或爆裂筆觸。
 
 **Key Characteristics:**
 
 - 深色預設、明亮可切換、單一語意 token 系統。
 - 高密度、低干擾、數值優先、細節按需載入。
-- 一個主要蘭紫 accent，tier 與 role 色只負責分類。
+- 每個主題一個操作色，tier 與 role 色只負責分類。
 - 1320px 桌面 rail、56px header、24px page gutter。
 - 五個主要產品分頁，導覽位置與統計語意跨語系一致。
 - 熟悉的 tab、chip、search、panel 與 detail 行為。
@@ -153,20 +153,20 @@ arammeta 是一套玩家會在選角前、遊戲中或賽後快速掃讀的決�
 
 ## Colors
 
-色彩以近黑炭灰、冷 slate 與克制蘭紫構成。Dark theme 的核心 token 是 `canvas-dark`、`surface-dark`、`surface-raised-dark`、`text-dark` 與 `accent-orchid-dark`；Light theme 以對應的 light token 保留相同層級，不做機械反相。
+色彩以流光黑、奶油白與各自的操作色構成。Dark theme 的核心 token 是 `canvas-dark`、`surface-dark`、`surface-raised-dark`、`text-dark` 與 `accent-orchid-dark`；Light theme 以對應的 light token 保留相同層級，不做機械反相。
 
 ### Primary
 
-- **Signal Orchid:** `accent-orchid-dark` 用於 active underline、主操作、選取確認、字標 `meta` 與少量品牌互動。Light theme 改用較淡的 `accent-orchid-light`（白字對比 4.6:1），不用更深的 #9333ea 類深紫。2026-11-09 由金色改為蘭紫，因為金色讀起來像通用 AI 模板。
+- **操作色** 深色用淡紫 `#d5a1ff`，淺色用莓紅 `#af0a77`。沿用既有 accent token，字標用獨立的品牌漸層。
 - **Soft Orchid:** `accent-orchid-soft-dark` 與 `accent-orchid-soft-light` 只用在 accent 文字、次級提示或較安靜的狀態，不作大面積背景。
-- **Ink on Orchid:** 蘭紫填滿元件的前景色一律用 `var(--accent-on)`：dark theme 為深紫 `accent-on`，light theme 為白色 `accent-on-light`。不可在元件裡寫死深色字，否則 light theme 會變成黑字壓深紫。
-- **Semantic gold stays gold:** 金色稀有度、金錢池、暴擊分類、S 評級與 T2 tier 是遊戲語意色，不跟著品牌色改變。稜彩稀有度 `#d36bff` 與品牌蘭紫相近，同時出現時要靠位置與文字區分。
+- **Ink on Orchid:** 操作色填滿元件的前景色一律用 `var(--accent-on)`：dark theme 為深紫 `accent-on`，light theme 為白色 `accent-on-light`。不可在元件裡寫死深色字，否則 light theme 會變成黑字壓深紫。
+- **Semantic gold stays gold:** 金色稀有度、金錢池、暴擊分類、S 評級與 T2 tier 是遊戲語意色，不跟著品牌色改變。稜彩稀有度 `#d36bff` 與品牌操作色相近，同時出現時要靠位置與文字區分。
 
 ### Secondary
 
-- **Win-rate tiers:** `tier-op`、`tier-t1`、`tier-t2`、`tier-t3`、`tier-t4`、`tier-t5` 只編碼勝率分級。OP 可使用低速稜彩邊框；T1 可使用受控的紅橘漸層邊框；T2 至 T5 使用單色。
+- **Win-rate tiers:** `tier-op`、`tier-t1`、`tier-t2`、`tier-t3`、`tier-t4`、`tier-t5` 只編碼勝率分級。OP 可使用低速稜彩邊框；T1 可使用受控的紅橘漸層邊框；T2 至 T5 使用靜態漸層。
 - **Champion roles:** Assassin、Fighter、Mage、Marksman、Support、Tank 分別使用 `role-assassin`、`role-fighter`、`role-mage`、`role-marksman`、`role-support`、`role-tank`。角色色只出現在 chip、dot、細邊框或小型標籤，不能染滿 panel。
-- **Augment-pool hues:** 增幅池權重列用低彩度分類色掃讀，不是勝率好壞。`ad` 紅、`ap` 藍、`cd` 天空青、`support` teal、`function` 玫紅、`gold` 琥珀、`tank` 橄欖綠；只出現在權重條、8px swatch 與數值 tint，不染滿列或 panel。通用／未分類維持中性灰。琥珀只編碼金錢池，不能取代品牌蘭紫選取態。冷卻不用橘、坦克不用紫，以免和金錢琥珀、功能玫紅混讀。輔助偏綠、冷卻偏藍，兩個青要能分開。
+- **Augment-pool hues:** 增幅池權重列用低彩度分類色掃讀，不是勝率好壞。`ad` 紅、`ap` 藍、`cd` 天空青、`support` teal、`function` 玫紅、`gold` 琥珀、`tank` 橄欖綠；只出現在權重條、8px swatch 與數值 tint，不染滿列或 panel。通用／未分類維持中性灰。琥珀只編碼金錢池，不能取代品牌操作色選取態。冷卻不用橘、坦克不用紫，以免和金錢琥珀、功能玫紅混讀。輔助偏綠、冷卻偏藍，兩個青要能分開。
 
 ### Neutral
 
@@ -181,7 +181,7 @@ arammeta 是一套玩家會在選角前、遊戲中或賽後快速掃讀的決�
 
 色彩文件只定義分級的視覺映射，不能定義統計演算法。任何 threshold、sample floor、shrinkage 或 percentile 修改，都必須先改 engine、測試與說明，再由 renderer 輸出 tier。
 
-**The Accent Rarity Rule.** 品牌蘭紫在單一畫面保持稀少，常態目標不超過可視面積的 10%。如果所有重點都是紫色，畫面就沒有重點。
+**The Accent Rarity Rule.** 品牌操作色在單一畫面保持稀少，常態目標不超過可視面積的 10%。如果所有重點都是紫色，畫面就沒有重點。
 
 **The Classification-Only Rule.** Tier 色、role 色與 augment-pool hue 只作分類，不能兼任 CTA、錯誤訊息或選取狀態。
 
@@ -197,17 +197,26 @@ arammeta 是一套玩家會在選角前、遊戲中或賽後快速掃讀的決�
 
 **Caption Font:** Noto Serif TC，簡中使用 Noto Serif SC；共用 `--font-caption` 切換對應的 Source Han Serif、系統字型與 serif fallback。
 
-**Character:** Outfit 只賦予 arammeta 字標乾淨、幾何且略微收斂的輪廓。Noto Sans TC／SC 承擔所有高密度 UI 與多語內容。Noto Serif TC／SC 只在少量 subtitle、細節副標與 metadata caption 提供閱讀節奏，不能進入控制項或大面積正文。
+首頁英文封面採 Archivo Expanded 900（125% 字寬），中文採 Noto Sans TC／SC 及系統 fallback，標題指定 900。排行與篩選使用 Barlow，版本、一般級別用 Barlow Condensed 900。數據保持等寬數字，密集中文介面沿用 Noto Sans。
 
 ### Wordmark
 
-字標固定寫成小寫 `arammeta`，不在 header 加圖示或 patch chip。`aram` 使用 500 weight 與 muted text，`meta` 使用 700 weight 與品牌 accent 色（hover 時轉 soft accent）；兩者共享 Outfit、緊縮字距與連續基線。整個字標是回到首頁的單一可操作元素，favicon 是另一個資產，不得混入字標。
+M-05 B 與小寫 `arammeta` 共用一個回首頁的連結或按鈕，無障礙名稱為 arammeta。M 採原創刀痕輪廓，切口略偏左、兩側平行。保留 100 × 100 畫布和原筆畫，圖示為 1.31em，右側間隔 0.06em。Outfit 桌面 26px、窄版 22px，行高 1、字距 −0.038em。`aram` 500 純色，`meta` 700 四個字共用一道左下至右上的漸層。
 
-桌面字標為 26px，行動版縮為 22px，line-height 固定為 1，letter-spacing 為 -0.035em。不可使用全大寫 `ARAM META`、斜體電競字、描邊、發光或拆成兩個按鈕。
+| 主題 | M 底色與漸層強度 | aram | meta 強度及合成後色標（0 / 37 / 73 / 100%） |
+| --- | --- | --- | --- |
+| 流光黑 | #dea6ff · 75% | #eeeaf5 | 45% · #b6a2ff / #d2a1fe / #eda3f1 / #edb3ed |
+| 奶油白 | #b80870 · 60% | #32142f | 30% · #96108c / #b3087a / #cd176a / #cd2760 |
+
+M 整體共用徑向漸層，中心 (82, 21)、半徑 81，色標位置 0 / 27 / 63 / 100%。深色依序 #ffc2d8、#ffa0df、#c49bfc、#869eff，淺色依序 #ff703a、#fe395d、#a70891、#4822ce。強度指漸層疊在不透明底色的比例，meta 已合成，勿再降低透明度。小尺寸保留靜態輪廓，避免分面、摺帶、白色高光和掃光。
 
 ### Favicon
 
-分頁使用骰子狀圓角方形：炭黑 `#101114` 底、蘭紫 `#c084fc` 雙點沿對角線排列，64px 畫布上方形為 `(3,3)` 到 `(61,61)`、圓角 12px，點中心為 `(21,21)` 與 `(43,43)`。`favicon.svg`、tab PNG、ICO 與 touch icon 使用此形狀；首頁先列圓形 PNG 搜尋候選，再列 `sizes=any` 的 SVG 分頁圖示。搜尋候選 `mayhem-single-die-icon.png` 保留填滿畫布的圓底與 `(23,23)`／`(41,41)` 向內收攏的雙點，圓外透明。Google 沒有搜尋專用 favicon 設定，最終選用仍由 Google 決定，不保證兩個平台一定使用不同圖示。Canonical geometry 位於 `src/aram_nn/site/brand_icon.py`。16px 與 32px 為主要驗收尺寸，header 字標維持獨立。
+[圖示產生器](src/aram_nn/site/brand_icon.py) 使用深底與流光黑 M，輸出 SVG、PNG、ICO 及 touch icon。搜尋用圓底 PNG 保留舊網址 `mayhem-single-die-icon.png`，縮小圖形避免圓形裁切。驗收 16px、32px 與圓形裁切，確認刀痕可辨。
+
+### 首頁封面與操作
+
+凱爾圖像靠右，左側依序放模式、排行標題、版本。流光黑以紫青斜光銜接，奶油白用淡粉與暖黃色弧面。整行標題共用漸層，窄版分兩行並保留中文字上下筆畫。七個職業篩選採原創 24 × 24 SVG，線寬 2、圓角端點、顯示 23px，點擊高度 42px。搜尋框高 44px、文字 16px，850px 以下另起一行。地球語言鍵 46px，窄版導覽可橫滑，回顧入口只在繁中顯示。
 
 ### Hierarchy
 
@@ -332,12 +341,14 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 ### Tier tiles and data rows
 
 - **Tier group:** 依 OP 到 T5 固定排序，每組同時顯示 tier label、顏色與門檻或描述。
-- **Champion tile:** 圖像是主要辨識物，tier color 只作 2px frame 或小型 pill；名稱與勝率分開對齊。條列頭像沿用 renderer 的 tier 與 2px 外框，核心裝圖示無外框、維持 40px 點擊範圍。
+- **首頁英雄格** 保留舊版英雄頭像，OP、T1 外框 4px，T2、T3 為 3px，T4、T5 為 2px。勝率置於全寬漸黑底，姓名在框外下方。600px 以下每排四格。條列圖示仍用 2px 框。
 - **Selected tile:** 以 accent outline、brightness 與 detail state 共同表示，不以放大動畫移動 grid。
 - **Data row:** 主要數值靠同一軸對齊，lift、games、patch 與不確定性按「答案、證據、可信度」排列。
-- **OP treatment:** 稜彩只能出現在 OP frame 或 tier label，reduced motion 下保持靜態。外框使用共用 `--tier-op-frame` token，深色為淺稜彩、淺色為深紫／藍／玫紅，避免白邊融入淺色底。
+- **流光與反光** OP 用稜彩，T1 用紅橘漸層。可見時 OP 每 10 秒一圈，T1 反向 15 秒、透明度 64%，錯開起點。選取和鍵盤焦點優先。滑鼠移動才有最大 ±3° 傾斜與局部反光（峰值 17%），離開、捲動或失焦清除。觸控不跟隨指標，減少動態時保留靜態框。
 
 ### Implementation boundary and packages
+
+網站樣式、互動和渲染器在私有倉 `Lanternko/arammeta-web` 維護。公開倉固定 `web-revision.txt`，依[部署流程](runbooks/site-deploy.md)重建。驗收產出的共用 CSS、三語首頁、深淺色、320／390px 與桌面寬度，確認 M、meta、排行筆畫與 OP 完整可見。
 
 網站不是 React、Vue、Tailwind、Vite 或 Webpack 應用，也沒有 npm component library。Canonical source 是 Python renderer 加原生 HTML、CSS 與 JavaScript：
 
@@ -345,7 +356,7 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 - `scripts/templates/site.js` 管理 routing、theme、locale、filter、lazy detail、a11y state 與 View Transitions fallback。
 - `scripts/tierlist_render.py` 定義 HTML topology、五個主要 view、locale shell、payload assembly 與 champion shards。
 - `scripts/tierlist_engine.py` 定義 tier、Bayesian ranking、rarity percentile 與統計語意。
-- Google Fonts 提供 Outfit、Noto Sans TC／SC、Noto Serif TC／SC；圖示使用 inline SVG，不引入 icon package。
+- Google Fonts 提供 Archivo、Barlow、Barlow Condensed、Outfit、Noto Sans TC／SC、Noto Serif TC／SC；圖示使用 inline SVG，不引入 icon package。
 - Data Dragon 與 CommunityDragon 提供英雄圖像與遊戲資料；瀏覽器端使用 Fetch API、ResizeObserver、View Transitions API、requestIdleCallback、localStorage 與 sessionStorage，所有進階 API 必須有 fallback。
 - GitHub Pages 承載生成後 static site。Google Analytics、Cloudflare Analytics 與 AdSense 是可選服務，不是設計系統依賴。
 
@@ -363,7 +374,7 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 
 - **Do** 使用 `Engineered Calm` 作為每個畫面的審核標準：資料密集、低彩度、層級清楚、互動焦點稀少。
 - **Do** 維持五個主要產品分頁，資訊頁保持次級入口；Classic 僅保留原網址的停用說明。
-- **Do** 讓 `aram` 保持 muted 500、`meta` 保持 primary 700，整體用小寫 Outfit 字標返回首頁。
+- **Do** 保持 M、純色 aram 與漸層 meta 共用一個首頁入口。
 - **Do** 用 1320px rail、56px header、24px page gutter，以及 8px、12px、16px radius family 建立一致節奏。
 - **Do** 先顯示 tier 或建議，再顯示勝率、lift、games、patch 與限制。
 - **Do** 使用 OP、T1、T2、T3、T4、T5 的文字、固定順序與色彩三重線索。
@@ -381,7 +392,7 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 - **Don't** 讓每個區塊都包成卡片，形成 card-in-card 的儀表板。
 - **Don't** 用紅黃綠交通燈取代數值、tier 與不確定性的實際語意。
 - **Don't** 為了動畫而移動內容、彈跳、旋轉或阻塞操作。
-- **Don't** 把 `meta` 染成金色、拆開字標、加入電競斜體、描邊或 header logo icon。
+- **Don't** 拆開字標、逐字漸層、加描邊或另放骰子。
 - **Don't** 讓金色、tier 色或 role 色大面積填滿 panel；金色常態不超過畫面的 10%。
 - **Don't** 使用超過 1px 的裝飾 side stripe、厚重短陰影或無功能的 backdrop blur。
 - **Don't** 在 CSS、JavaScript 或文案內重新發明勝率門檻；統計語意只由 engine 輸出。

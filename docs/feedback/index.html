@@ -202,14 +202,14 @@
         /* Near-black charcoal with a faint cool slate bias (tool-site dark,
            not violet/luxury). Reference direction: TFT Academy-style
            #0a0b0d → #0e151d, gold accent on neutral black. */
-        --bg: #0a0b0d;
+        --bg: #050507;
         --surface: #101114;
         --surface-2: #161a20;
         --surface-sunken: #0b0d0f;
         --surface-raised: #1a1d21;
         --chip-bg: #1a1d21;
         --overlay: #1e2329;
-        --text: #e8eaed;
+        --text: #fbfaff;
         --text-muted: #9aa0a6;
         --text-dim: #6b7280;
         --font-ui: "Noto Sans TC", -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
@@ -218,7 +218,7 @@
            every elevation + the light theme (premium-dark technique). */
         --border: rgba(255, 255, 255, 0.09);
         --border-strong: rgba(255, 255, 255, 0.15);
-        --accent: #c084fc;
+        --accent: #d5a1ff;
         --accent-soft: #e2c2ff;
         --accent-on: #1a0b26;
         /* Zen data surfaces: one quiet elevation for panels, one for their
@@ -298,13 +298,13 @@
         --desc-mana: oklch(0.44 0.1 245);
         --chip-bg: #eceff4;
         --overlay: #ffffff;
-        --text: #1a1e26;
+        --text: #341358;
         --text-muted: #5b6472;
         --text-dim: #818b99;
         --border: rgba(0, 0, 0, 0.10);
         --border-strong: rgba(0, 0, 0, 0.16);
         /* Vivid gold for fills/underline; the darker soft tone is text-only. */
-        --accent: #9d4edd;
+        --accent: #af0a77;
         --accent-soft: #7e22ce;
         --accent-on: #ffffff;
         --panel-surface: oklch(0.99 0.006 250);
@@ -357,7 +357,7 @@
        slate at the footer — same idea as TFT Academy's body gradient, without
        a colored radial that reads as purple/luxury. */
     :root:not([data-theme="light"]) body {
-        background: linear-gradient(#0a0b0d, #0a0b0d 74%, #0e151d) 0 0 / cover no-repeat fixed;
+        background: linear-gradient(var(--bg), var(--bg) 74%, #0e1018) 0 0 / cover no-repeat fixed;
     }
     h1 { margin: 0; font-weight: 600; font-size: 22px; line-height: 1.1; }
     /* Mincho-only captions — opt-in serif for the three small metadata
@@ -4580,7 +4580,7 @@
         min-width: 0;
     }
     /* Latin brand face only — Outfit reads as a product mark, not body UI.
-       Header is wordmark-only (no logo tile, no patch chip). */
+       The M shares the home link and scales with the text. */
     .brand-title {
         font-family: "Outfit", var(--font-ui);
         font-size: 26px;
@@ -4590,16 +4590,19 @@
         white-space: nowrap;
         color: var(--text);
     }
-    .brand-aram {
-        font-weight: 500;
-        color: var(--text-muted);
+    .brand-title::before {
+        content: ""; display: inline-block; width: 1.31em; height: 1.31em;
+        margin-right: .06em; vertical-align: -.4em; background: var(--brand-mark) center/contain no-repeat;
     }
-    .brand-meta {
-        font-weight: 700;
-        color: var(--accent);
+    .brand-title { letter-spacing: -.038em; font-kerning: none }
+    .brand-aram { font-weight: 500; color: var(--brand-ink) }
+    .brand-meta { font-weight: 700; color: var(--accent) }
+    @supports (background-clip:text) {
+        .brand-meta { background: var(--brand-meta); background-clip: text; color: transparent }
     }
-    .brand:hover .brand-aram { color: var(--text-secondary, var(--text-muted)); }
-    .brand:hover .brand-meta { color: var(--accent-soft); }
+    @media (forced-colors:active) {
+        .brand-meta { color: LinkText }
+    }
     /* Game-mode switcher. It intentionally matches the Classic page so the
        control keeps one learned location, shape and state vocabulary. */
     .site-header .mode-menu {
@@ -5016,13 +5019,13 @@
         .role-chip-bar .chip-label { display: none; }
         .role-chip-bar .role-seg-icon { width: 20px; height: 20px; }
     }
-    .role-seg-all { --role-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9'/%3E%3C/g%3E%3C/svg%3E"); width: 18px; height: 18px; }
-    .role-seg-assassin { --role-mask: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAQAAAD9CzEMAAAFHElEQVR42u3Xy2/cVxUH8M/vMR6/GuM4D2jsmiQtSe00palKiGgS5LQiKFQsugDEojs2LNjzJ3QFC5ZI3SAkJCQkkKApTWjzoEkaGilUKAqUJErdvGw3djz2zPweLOZm6qSJO1OWcGfzm/v73fs995zv+Z5z+f+AHhUw6ecuK+Te9YoU4q43i8Lvk/80NA2ZsNtYgHrEZpM2kHS5fSyVhlUlqCjAAT+xz3aDqiIVqUGbnP1vHNM6R2u7NX6mVCotyxRKNRec0PLT5xxVZGJVm+y0I8wWmqioGvelbgAiJSoGVBVqFi2DDF/2klF1iVTfCgOqnQPEYhke9R07LXnbHy213242ZUSp/un90o7tb/FtzA/tkVtnzrsaChVrPW0cNJXqGuCOWxa7cxGstR2JPWL7nTXnSc/6Rvim4rqT3rEkkllQ74aeLX6/4KS6XKlU82uvOqZUKuQyH/qtH+hdubDzPCiRKM24asQIKh414gl9KEw7402HnXHz89IyVhGJPeU184H1uWZ4Ou9V+/SK7o1s0lViJXKlWVxy0nnrDYuRySy56bRL4bQVqUSs6AagDOLAFce97YJh2/SiFBvyiFvOypHI5XJFNyeI2upTamhquiU3a15iRCw2omrYdqOqPpa1YpZ0SdN7Z655z3WpDYbARs953hPqLqihIk86FjVS43bZ4zlPW2teTcMdV9XN+NA0NhowZIvrTplDRZZ2xB5yrHfAQRPWKL3pF2ZCxh51Wo8dDvqW7WD4E0VKOyRoqWqbKVOGg/pP2yBWc9EVi5jTdMOEzcYtt6P1mUGOgtD12epF37YpzA/YYq8Dxkz7Z9jshn84YU7kA391u8WmtCP35IZN2W9UIdPAoFGjGHVMKhaLLVjAsnmLbtNybNqh/8d91zP6NKViTXk4exYYH7V9Me2I0p1QfFYFaDE/N+iLXrTLGjRFUilqbpr1ng+UIoVEIhGph+CHGKwGkCiUShO+75A1QZDzsOYjR7zlfdMisTworG4KToRcZKtDvqLUUFFB6bpppx32ZwvtYlqETI/FSsVdsHSVClxIFNYbswGRPBT6Bb9y1E3X1NqFfqViFSvPkj40uK3gDXnWhEgmESvllp3zG6fv2TJa0Sfd56jVAGCrl+zVr1RKsei8N1z8VOtYysOKDmMQhS7uGd+0JTQnKZpu+MiwhlKvilimIWtJc6cAsQI9hm31NY+tOD5Vmzxp0TVMet6A4/7kXzJFO9wdATSwyUFf1aMQtxW13zapda7ptcvXZWYdk8tWNGefCZAq5QHgcam6qjgAxIY8rl/dRpETzvqba233lJ33nJHIT9WVSkuBeGVoUEq5UuEvDgW7K91cJRIRdviRt8KG9RUAuaXwdMQrIbu7umXcbTt+7O/BzvIe+3M1pdIV35MGpq060nbr0mpvl9Fr0m6TyBUq7Wqcy6T6NLzuuKMy9Crkq/k+bYemaAvuhEOh20/ua1sKES57zetqInFbLFYFKNoWstZTXjBlTK4Ib++6p0eKS454xyL6ZQ/O3tVoutvL9hnTEwIXBW0pghnz3vA786DeCS0j7FU1pIp++0y16+79I/O+037vlNuEm5hOTvCyIY8ZMyAxaOCh317wS4dNq8nFDy4vDwa4ak6mz4hhDbOELjqRWzRjxseaMqf8wb8fJgmruWhc4gt22m+7PrkBgyGjm64455wLZtUtuB40p4uR4nKosT0y6/RYLw0W1s246MyK63Tv3a75f2f8BzX87OSPzV4QAAAAAElFTkSuQmCC"); }
-    .role-seg-fighter { --role-mask: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAQAAAD9CzEMAAAGeUlEQVR42s3Y249dZRkG8N9aax/m0Dm16XEgbacUykEgQqJDClETNYZ4ukGDCV5545UXXvkneMNfYEy88MqYgBjQCATSRigFWkEpKSgtpdPptNPOTDudvfda6/Nif/s0hyo3xjVXex3e5/ue93mf9/2G/5srUwcPeVEQrMqVGoKg9Cc/MApqRiT9n/23V4pSYsS0SWOGpd37LFpRUResaCEVPi8AQaKiad5n9pmOdxIkUvs85KjgFDLDijbEIEDSv7ktAFbNOW3SHiOq3X2N2WvGEWM+cstNLaG9i2wgfFVForwtSEDpsnP22S9RKvqi7HBY3ZugLv88Se7sLrNNinG/FgS5hqCUu+mmIHjNYyZVjAxS1E3LhsCV7l/SzQOJb3gEAVkET1Qw5Q5jLlhRUIkPghKjMg2NdaTk634XEoldagM7S9UEa0rjviPzsgt0AKqaGPe0O73slaiL4jZk1dSjQA0II0Qe6p2vK31i3e/H7nEtAmTxlUQqjcEKBYLSmhvdnYWBcswEwXWZROgAFDJjHvaAbcZUFd0CYqd7HDZtGO84bjGu+LJWDF8OlGMQFIbsNe9qB6BpxGFHDbluIVZiB2CXx33dg7YLfusDc/H+XuNbKC2V2u5uSz0Atpl1VMWyT2NWOk9GTNtvOxLTmvHu13zF/bGS0wGI9jVuxk0newBTHnUEieE+tqFh3nkTEWIKzHjKD40JSNdVf/vXsN1We0lOTdklFYz4pqZjLstV1eSuOWHKnUaxw5PuwkFPmCCyn2zqvUPGegDT9qsjMekpB+SeR1CRm3fVbt9Wx7QfWcaYvVuG7sm17AE84QsmFDKZEbM+VThp3lIk6WzkfiRSRLAWyUm6Yk7WQZQ9N/+uWXu7tlH3PT93tO/l8Q22nqjEgKFbXBs11d3Bl9Wi6EotNWMe95mgkEpkHjMRP+kVX2VDwFLSLq5YqH0A+wYcJUHmSbNCXMeo7Qiqt2G9VMq6dd2y2ia4sqGvdRx+0uQm6yslaJl32XLXLBKHHJSiJUFwzd992ANY3303drZSHgmo4pZTXvWuqzELqWf8xLhSUxXBJcd90AMo17XLRJArIqNBTRbNuYw7yaw45Xr3ixfs9FV3GlUIUqWLFnsAG1ecqETiQuRWH8CwL1rxXmyN8LYrFvzUsDQ2pUq/XW/l+iEmvLDogiXj7o1WsseXHPCWTM2QG1a87w8OmLVLxZoFWdvwexSlmyikjFY27yXPueZBP3NXfFaTdwlrJ/tdv/S0Z0w5403X2pKu3HY6ChKlhvf80fM47wFDdhgSFCaNaig0FEYUlp1wv0zhuBOWpUoDVrt+9e1dLTvtVSfBp37lWWeUGPKIWTvbYbrGV5M578/Oaqj2dtDsa4v6GmGKC/7imHlVqYaTlnxLhiGPuuFqbEBBLpVpeMtZ77jRsaE2wGlTdpqIYZO4onZWznrRPzTaUw6KKNghd0u87t0o67ag33DVlQja6gG8ZL/ZdQAdA5vzvmWJVC6R2iFXSFVNOGxGVSHEYSB3xpm+Suqmd8miQ+6IY2PaHQQSvOEluURNoZDY5qBdamqouGTBLatCZxZdP8pkcZW5ox6IbjkIcNoxtwQVRZyYq0bsMY4mMnMuxvmuXNeh+wqtw3HbSwadqSpVKBXRIt5UdcQdgswhqQ+dViilcaIIndG9H6Dedg71DeVWaMYu0LaANf9SMxen8R2G7Y4TUjIwLAwAjFjynFXftwNrEpVo2olmezoYAF4054a6TGrY2n86GMG833vWie69tMtm1VCfqor4xodRW6xF2dq8cWbxg1xpQWLFHhMqsecmcp8444Zmt9kkqhINq2bsRktTTWoxCiNsBlCionTW39ztvlgm7QbY1LTkSlRMGY9R8y552H3IzLjHglNaQpxrbTxlpuoKLVdl1lx3y3UNQ6r2OWDFe1bjIhKZXGHZvQ7J1FXs9rrXhOixmwIEedzcJ/5qwU0XXZTZje3mvWoZVWV0WGomjBq3HbziWBTNFgDiXJpYs+SKJed8bN6ifzrnhBNWic4Zoms2tRxwUC6VG8GVOFuErbtYh7BR4ybsMeOwI6Zj+SXd92oSNYf9RlAKgvN+YdvGWqpschJONdyMHmWDhfcOGk1zrimlFi342KU4JpSbWcVWR76th9uOvHM1F/3OC+Y0VbS62dyi6bdtK41tv52jXGsTXjNDUeLXHfd2N174n/6T5t8VQE7V6WIWsQAAAABJRU5ErkJggg=="); }
-    .role-seg-mage { --role-mask: url("data:image/png;base64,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"); }
-    .role-seg-marksman { --role-mask: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAQAAAD9CzEMAAAFQUlEQVR42u3X249VZxkG8N867D1HhoEp5TDtABFKgUiBKtHSpvSAVtrY2phobExqb7wyXpAm/gVGE7XXNgY1RL1qYhpMGgXaOpZysBxUBAWB4ViYGQ4z0zntvdbnxazZnWGYgWovedfNXnt96z2/z/Mu7spd+X8lmnIfEFviKzZJdau45C/2Gi5OxOpQVRXuxEByS4ORknoV/WIdlppnnlYLdWjQo6oqR1yYiERTHJ02gnEvE82adHjE8x4W6dErF9vth3pAiqyINxLkdxbBuGSG9bmIxIgbZltuoQXaDWm3WqsuuUhJLgiCVCwSS8Ri8XhU0W0qVGeWJh2e9h33oc9VdWJv+Z5+iTqDxdnSlLdzQZ5MqzqWKBs26LoHbBa5rNFsrWZpNk+QOacitdgCg0bkN11BmD5FBLmSDPV+5Hn7vWO2DlA120b1dhkVecgaXPgkRYayoIKnfNVzPvS6D6zzsGWWWaIO522zwwH3+roFbghFm1fFGlQdc8EhMxiI0ODnrtnhWfeIRNq8YLtrRWEzrylr8qpDMpmKisywqkyXn/jmWLNNbdKyYARf8g0b7Pc77xoAvfZqMMc6c9WLbTFq1BetECMGdcgcccjJmcYv0Wy74E82aawZhiV+7LiqXFZEEgS5TGZErqrHLzymfnxcJlYkkhqV4Smv+JzdfuuwQYlMbhRcNVebWLXm89i7VeQyx3V6w4EauEzxvqzFfNsEu2ystUGqyb3mavOMvwqCUUFVpYgjMyII+rzuCU2IlSZGEInlgsxK37bJPLv80p4apC2zyTrNglb3q8pq7Rxj0CX15osdt9sBHxWjdlOKgtRKz/myRXb6qYNSberkmmzxoo0TzqaFW6kB1xxw0ePadfmDgwYk4jFITGu5jyVKlvmuZxy11QlnsdaLVssE91t6i2GMRN6zzUmZVXjXb5wt0MzEIseqqhbb4gXtOn2g7EEPetS3LJygclifASNyNFmgHue9rRt/FtvhJOoKQC8MRGIlVaz3knYfWetXYvVazJuknmv2ed/f3MDTvq8e91hvj36/tkMXqHxMRimCzJBmD3nWGrk+q62dANxnXDEiFut32j57igFqKdp2vg0uOeaMMyjJJnJDWqPJDX5gDTJtk6D3tN/7owtIVAzp0188aShaODNsVLX49yYqTdFovvVetrmGQpcd86Fcg8RhO3XeVNwWIyrSwkCPE64JymKZyuSjKZp8wau1pCQq/uMN77ikSdmQviLGj2XUSM3X4LxDekVTlY8bqLjqqIuGzLLCYrEHPOKSM3onnS0pFTwRlM3RLpGL9LugKpriRg3WKs7b5U17nUOLNo0+a75EV40QxykwIJNr9YjNVivjPbsFkeRWxD+2GwwZwhXdrjtuqUazDFhuq0QuM6DLIf+sFZIWj9qgJK4xxzTkNRkqerytszjY4Ukv2YhMv6PelPpHzceF1lkuQq/uIjVhegOxRCQrrjH5twYtTiFo1uQJn9eL2Cl7LHWfGMdt1ylI5LfejNIiu/kUlg6OOFL8XuJxX7PRHA34u1aztCDY7TVDKE9wbYYURcXCFFFM6ZickRmwz1ypROwzVmrU7V86DU2fntsvxrFEIrmpfCvsEASHbbWyKPS06088g/oxEI+n9Pc5zeCUnU4L0jFqubWkMyxeoYbqUZG8ktwcT+ow6Lr3nTCM8v+aosmR1ouwyM+cFez0iuVFBuJP4zMlUpZo9pi3dOv0cm05/oRfONP5n4s1WGWVJfocdMyV2pMZJb3jD61c2SKzHbTf5QIgRm+n/q7clU9D/gs8sdsnqloXLQAAAABJRU5ErkJggg=="); }
-    .role-seg-support { --role-mask: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAQAAAD9CzEMAAAEp0lEQVR42u3X328cVxUH8M+dmV3bm8axd51aTSCp1IgfUQmkBCJArUQRD0hI9AWkIkCI/6F/BTzzWqAVEqoQhIYiIUUtVChqUqpWQcXEdVI3aX6ZxIl/7npn5vKw440dO7ZLHttzHnY0c+793nvO+Z5zlk/kYy4DoOUFXaW2QhQV2kpdzxsCg1ttkewAJtGQCeKad0HmYQfUUCA8CMBGq952TZ/VQL4VQLbVRwRR13mXjAuiElGQu+WCZaWAINxnl5giqQw2096G0YBHDEsUogS3/M0fvW4eaXWUzTRmKO97/hKprrc95AmfQgc1ietO+odZQZQ/WJAz0Q1nnKvgUpTe8porqG+/nMNW3LEkCBJJBdrz+JKuiGt+r+O79uGKk152WYncgIakn2NlpVFdy4B3MxwSFSKiRCrrA+RmTJkRdP3ZhCE/xim/MKUURE2P2bsmibuKfuBToQcw7dO+56iORcvyvttS3HbCXy2iNOkF7+G0yV6G2OUbnjEqVlzo/TY01XzgRRdWHfW4lxTV1Va199z1a08bFoQqW3rQQbDbN/1Kd411T9tKhTd9VT/FOpZNu6KudQ+ZEk37ZJYsyvtcTjDiKT/zpNE11j2Z9AeveM1pS3cDDUc851VXzVY6b14h6vil41XdSfrAn/dzbVFhwYI7Zt0wa9a054zfdXJG/1znLHpHSyqVechnfM0RJD5wSbfPDKgbs9cAoov+adJNiyJWvOX6Ko97AEXl39yUqf5FD/qhjlTphn+7gl2G1AXL5iU6brppVGrFlJecX8euVFQo77pnI5sPecajKCUVncb91BG843mXXfC+FaXEQV/2l3sqQFhLtF61UZGspjSs5Se9LJCp2S2IRnzHMex3wvv+67ZdMlHLk35g0U3zgqJS6wNceUzUER33I0+hEGXuaFfFrKzOl1RrB9CVa/i+g170iiBZE9V7alEvi3OFEceMI5WZ97bromjBjLaOGQtILJjUVtcw6FHHNRVy5brGtKHY9T6ed8q16s0bXq4Y2ZWoq0kVKE34nX9VVrf8vbKKG4vd+vLcA/itG75uVOKU112TGLJPQ4IBe6QK005KdKSWnfWq/2yWLtkm52fOGRN+46hxZ03L1e33JU0w4rDLZsx7V9tpS2YsmNPe/garksstuuqqh83KEWVGqvmh6Ssuuq1txYSJ7fvB/WXOYr8yDRqsrJuOOe+cNpIt+uEWAEEiFXQUUoloyHFPGK7K8SGHDQoSdZ2Kt2XVU3YEENdQJbWC3b7tWzIdDGnZr1YVg1K5VVfOtp2HEgQ1Y+r9EAYD0qqLhY2B3TlA2ed3YX5d3b9LqPjRZrbN4gFLOmt8HK1UzSR81KFws3gQNCqnrILWNLZzzk4AAnKJvb5YkWy1o416XFPYei7dGUAhGPU5e/oJ3Bvpj9on2Xqy3vl03ZsbSlGQiAoDHjHWn0r/b4DVun/AIc2+e4LUbi17dgKQ7QBg0NOeNVy9iZWLWlWYHwggVvPanCljhuyRKXUtmHLWJXn/P8N9Jd3W+6ncVW/6UM2YhuC2N5zwJ+9Z7t/oAZgc5CZNmnPAFxAsu+iMc/310Sfy8Zb/AWlnwnYzGn/5AAAAAElFTkSuQmCC"); }
-    .role-seg-tank { --role-mask: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAQAAAD9CzEMAAAEuklEQVR42r3YW29cVxUH8N+5zMV2LrIh0zZxoLRpKRLCQlAJ1AqBKAiJR574DHwAvgtvoL4heOAJRbSlUIJaTFFVpcEhCWla2SSucWPHzlzOnN0H7xyPPWdm3Eqwn0b77L3+6/pfaw//45VN/ZpItSxIFPiWn/u+bevxa1tTQ4owWUQ+UTQEQVcXbWd91ePuKdHSVHg4dvpEAJlEIgWlQdx9zo982yU9Q1y07EM3qjvNeDqgmAUwHPmdautLnPVDP7OM20p0PK9jyy4Shd6nd5GoU8dTnrbsB5ZBS4aes150SSFY86oHnxXgjK95yXd80UIFmeGBxDc8qSW4bN3qpwF4woKORXDO816wAgZIFYZSi77gkg54wQ2PgV2b9tyZBfCi81asIEid87mR4DPUk3nON6v9837qx+Caqzb8chbASy5YiR5/FPZCoS3FUF9m2ZMyfX0NLc/EcxddOAnAd52Oxh/mUlblVlBKzWlHm9KRcx25p2fH4FlBqR9FJ1KJ3DAW00FZBQSZTC4IscRSS5ZOkkWJrCqwVKgqtX4FpXIy7UxK0/ZMFksqFdJpx8YB+hLZlEuJBKHGqtJwnI/GBd23GyMwmSWTCU6r2R8HuOk/dicCBENF9Pm4rFxjtoveckHiXEXXyZgjwjT+n23BFW/bmGhBqhkJTw0P90d6xBQLNj1rKJVEahv1btOSofmRTApCVPOudVuzAW4rbEfB5VhSzjuv7cyR3TIC3HHFrdkAwf4RfyfHAC46E7n2EODg3vveGOlyUwqtOQJ2fM15zLzTNQBsetcHs4OcyuzYVgi1wUzH8irEwuv6eLx5pjX1uO+Gf9g21JDEVn4orDAcq4OD6qjlrLSmGh9a84pbBjLJMWEtn9epGuihTblcy/y4vPEYNPTdVFh2SVuirEgblnzdoGpHB7tpVQc1JZjX0F/flvtuxwwKRwj7jK8IFdcmQmw6pTvW9U4CcKBPYRjFHNUqNzeic1DK8dCqy96yJ589eJURphGPHmXIoa6gFe+VhnKJrtf9wq6e1myAgFTLjg/k5iZS8+jpzD336rta/ehYGviXv+JL2pIRVs3Nj7joUeh7leAwe3xPlDF4A4ueshBrIa0G+jQG/1HoH7jmTWtKZMddlNZYkMgFG/7i75GXQk2LOegLpR1vu+xdhVI4MjpPAAhxd88d/3T3WCWPngtSTXtWveq6gXBsNp8AMLo2vOdD+9HscMzLB1btWXPVx4J8rO4nABwaet+b3rGjIa+0SyorUwzc9G/blaxw0jdakMsE+1pWLEkERRyAxX6X2vKa31v1X6kgnTAMTFhNucy877kiCAp7VWC7cWB8w088oSWRT5r/sqnjwNDAwONOy52i0rGUKDzwmpdtGGpKxsM7+xl7IKzrrjWLvixR6iulSl1b3vNHf9OLupcnHVtG8zw3Z+Adv7ZqXyqXGsa3812vuyqLuVOefC6qn3jed0uJduSm1Ef+5JqHGtLaQjzRS/9RDTctaliwJIuduud3fmtTIZum/2wAEk2Znk17glNO2fVnv/EHV6MPys/yV4KR2bTUt+4jXamOjh2v+JUdNAwU0yfV/AQRSAQDA9c9Ywdd160j06qZMP7f6xNQB6yWtUoRWwAAAABJRU5ErkJggg=="); }
+    .role-seg-all { --role-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'/%3E%3C/svg%3E"); }
+    .role-seg-assassin { --role-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 14L14 5 21 3 19 10 10 17M5 12l7 7M4 20l4-4M15 9l-5 5'/%3E%3C/svg%3E"); }
+    .role-seg-fighter { --role-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4l5 2 10 13M20 4l-5 2L5 19M3 15l6 5M15 20l6-5'/%3E%3C/svg%3E"); }
+    .role-seg-mage { --role-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2Q13 11 21 12Q13 13 12 22Q11 13 3 12Q11 11 12 2ZM4 4v3M2.5 5.5h3M19 17v3M17.5 18.5h3'/%3E%3C/svg%3E"); }
+    .role-seg-marksman { --role-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7Q16 8 17 19L5 19zM3 21L21 3M15 3h6v6'/%3E%3C/svg%3E"); }
+    .role-seg-support { --role-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 8V4h6v4M8 10H3l3 5h4l2 5 2-5h4l3-5h-5M9 10h6M12 7v6'/%3E%3C/svg%3E"); }
+    .role-seg-tank { --role-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3L20 6v5q-1 7-8 10-7-3-8-10V6zM12 7v10M8 9l4-2 4 2'/%3E%3C/svg%3E"); }
 
     /* Shared content rail: chrome + grid align to one max-width on wide
        monitors so the brand and header actions don't drift to far corners. */
@@ -10820,13 +10823,13 @@
    rules had, whether or not data-theme is set yet. ===== */
 html{
   --nfx-fg:#e5e5e5;--nfx-strong:#fff;--nfx-line:rgba(229,229,229,.4);--nfx-line-soft:rgba(229,229,229,.2);
-  --nfx-on-fg:#141414;--nfx-accent:#c084fc;--nfx-accent-on:#1a0b26;
-  --nfx-head:10,11,13;--nfx-tab-active:rgba(255,255,255,.16);
+  --nfx-on-fg:#141414;--nfx-accent:var(--accent);--nfx-accent-on:#1a0b26;
+  --nfx-head:5,5,7;--nfx-tab-active:rgba(255,255,255,.16);
   --nfx-slab:rgba(255,255,255,.07);--nfx-slab-hover:rgba(255,255,255,.12);--nfx-dim:#9a9a9a;
   --nfx-field:#000;--nfx-placeholder:#8c8c8c;--nfx-panel:rgba(0,0,0,.92)}
 html[data-theme=light]{
-  --nfx-fg:#1c1d21;--nfx-strong:#000;--nfx-line:rgba(28,29,33,.32);--nfx-line-soft:rgba(28,29,33,.14);
-  --nfx-on-fg:#fff;--nfx-accent:#9d4edd;--nfx-accent-on:#fff;
+  --nfx-fg:#341358;--nfx-strong:#341358;--nfx-line:rgba(28,29,33,.32);--nfx-line-soft:rgba(28,29,33,.14);
+  --nfx-on-fg:#fff;--nfx-accent:var(--accent);--nfx-accent-on:#fff;
   --nfx-head:243,245,249;--nfx-tab-active:rgba(0,0,0,.08);
   --nfx-slab:rgba(0,0,0,.06);--nfx-slab-hover:rgba(0,0,0,.1);--nfx-dim:#6b6e75;
   --nfx-field:#fff;--nfx-placeholder:#8a8d93;--nfx-panel:rgba(255,255,255,.97)}
@@ -10838,10 +10841,10 @@ html:not(.nfx-off) .site-header.scrolled{background:rgb(var(--nfx-head))!importa
    Same (0,2,0) weight as the base light palette, later in file → wins. Pure neutral greys, cards lift off the page;
    no tint, no texture. Accent / tier colours unchanged. ── */
 :root[data-theme=light]{
-  --bg:#f0f0f0;--surface:#fdfdfe;--surface-raised:#fdfdfe;--surface-2:#e8e8e8;--surface-sunken:#ebebeb;
+  --bg:#fff9f3;--surface:#fffefd;--surface-raised:#fdfdfe;--surface-2:#e8e8e8;--surface-sunken:#ebebeb;
   --chip-bg:#e6e6e6;--overlay:#fdfdfe;--tip-surface:#fdfdfe;
   --panel-surface:#fdfdfe;--panel-inner:#f5f5f5;--panel-quiet:#f0f0f0;
-  --nfx-head:240,240,240;--nfx-field:#fdfdfe;--nfx-panel:rgba(253,253,254,.97);
+  --nfx-head:255,249,243;--nfx-field:#fdfdfe;--nfx-panel:rgba(253,253,254,.97);
   --nfx-search:#e3e3e3;--nfx-search-focus:#fdfdfe}
 .site-header-inner{min-height:56px;gap:24px!important}
 .site-header .brand-title{font-size:22px}
@@ -11351,6 +11354,96 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     .champ-hero-stats { gap:16px }
 }
 
+/* M-05 B. One radial field per silhouette, one continuous gradient across meta. */
+:root {
+    --brand-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='mdarkB-contrast' gradientUnits='userSpaceOnUse' cx='82' cy='21' r='81'%3E%3Cstop offset='0%' stop-color='%23ffc2d8'/%3E%3Cstop offset='27%' stop-color='%23ffa0df'/%3E%3Cstop offset='63%' stop-color='%23c49bfc'/%3E%3Cstop offset='100%' stop-color='%23869eff'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='%23dea6ff' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z'/%3E%3Cpath class='tint' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z' fill='url(%23mdarkB-contrast)' opacity='0.75'/%3E%3C/svg%3E");
+    --brand-ink: #eeeaf5;
+    --brand-meta: linear-gradient(to top right,#b6a2ff,#d2a1fe 37%,#eda3f1 73%,#edb3ed);
+    --cover-ink: linear-gradient(108deg,#bcb5fe 0%,#fcdeff 14%,#b57cef 27%,#e9d3ff 36%,#fff2fa 40%,#b397ff 54%,#e848ff 66%,#f0beff 78%,#fff1fa 89%,#bdb2ff);
+    --cover-bg: #000;
+}
+:root[data-theme=light] {
+    --brand-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='mcreamC-vivid' gradientUnits='userSpaceOnUse' cx='82' cy='21' r='81'%3E%3Cstop offset='0%' stop-color='%23ff703a'/%3E%3Cstop offset='27%' stop-color='%23fe395d'/%3E%3Cstop offset='63%' stop-color='%23a70891'/%3E%3Cstop offset='100%' stop-color='%234822ce'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='%23b80870' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z'/%3E%3Cpath class='tint' d='M6 77V23L22 14 49.25000 41.25000 42.88604 60.34188 24 41.45584V87.125ZM78 14 94 23V77L76 87.125V41.45584L48.50000 68.95584 61.22792 30.77208Z' fill='url(%23mcreamC-vivid)' opacity='0.6'/%3E%3C/svg%3E");
+    --brand-ink: #32142f;
+    --brand-meta: linear-gradient(to top right,#96108c,#b3087a 37%,#cd176a 73%,#cd2760);
+    --cover-ink: linear-gradient(112deg,#8119ae,#dc117d 29%,#ff2dad 50%,#b10c85 75%,#682cb6);
+    --cover-bg: radial-gradient(ellipse at 6% 15%,#fffacb,transparent 46%),radial-gradient(ellipse at 10% 100%,#ffcded,transparent 53%),#ffe7e5;
+}
+#view-home[data-view=home] .prism-cover {
+    color:var(--text); background:var(--cover-bg); padding:clamp(30px,4.4vw,62px) 1.5%;
+}
+#view-home .prism-cover::before {
+    left:46%; mask-image:none; background-position:50% 4%; filter:saturate(1.23);
+    clip-path:polygon(0 0,100% 0,100% 100%,0 100%,13% 50%);
+}
+#view-home .prism-cover::after {
+    mask-image:none; z-index:-2;
+    background:linear-gradient(135deg,#16161a 30%,#30283c 43%,#c07cff 46%,#fff9ff 50%,#9dfafa 54%,#b749e0 58%,#25202e 70%);
+    clip-path:polygon(39% 0,48% 0,55% 50%,48% 100%,39% 100%,46% 50%);
+}
+[data-theme=light] #view-home .prism-cover::before { mask-image:linear-gradient(100deg,transparent 1%,black 44%); filter:saturate(.95) }
+[data-theme=light] #view-home .prism-cover::after {
+    background:linear-gradient(45deg,#ff7aac,#fff7b8,#fff4f9); opacity:.6; clip-path:ellipse(16% 105% at 39% 2%);
+}
+#view-home .prism-title {
+    width:fit-content; line-height:1.2; font-size:clamp(40px,8.2vw,100px); margin:8px 0 11px;
+    letter-spacing:-.035em; background:var(--cover-ink); background-clip:text; color:transparent;
+}
+#view-home:lang(en) .prism-title {
+    font-family:Archivo,"Arial Black",sans-serif; font-stretch:125%; font-size:clamp(31px,5.65vw,69px); letter-spacing:-.06em;
+}
+#view-home .prism-ink { background:none; margin:0 }
+#view-home:lang(en) .prism-ink { margin-left:.19em }
+#view-home .prism-mode { font:italic 700 17px Barlow,var(--font-ui); letter-spacing:.085em }
+#view-home .prism-mode::before { background:repeating-linear-gradient(108deg,var(--accent) 0 4px,transparent 4px 7px) }
+#view-home .prism-caption b { clip-path:none; background:none; color:inherit; padding:0 12px 0 0; border-right:1px solid #aaa7; font:900 18px "Barlow Condensed",var(--font-ui) }
+#view-home[data-view=home] [data-tier=OP] .tier-pill span {
+    background-image:var(--cover-ink); font:900 29px/1.18 Archivo,var(--font-ui); font-stretch:125%; letter-spacing:-.025em; padding:2px .14em 3px .04em;
+}
+#view-home[data-view=home] .tier-pill { overflow:visible }
+[data-theme=light] #view-home[data-view=home] .tier-block[data-tier=OP] { --frame:linear-gradient(128deg,#50169a,#fd33b2 35%,#fe9d52,#b14ce0 74%,#472397); --halo:none }
+@media(max-width:600px) {
+    #view-home[data-view=home] .prism-cover { padding:21px 1.5% }
+    #view-home .prism-cover::before { left:42%; background-position:47% 0 }
+    #view-home .prism-title { font-size:clamp(40px,12vw,58px); line-height:1.13 }
+    #view-home:lang(en) .prism-title { font-size:clamp(30px,9.4vw,48px); line-height:1.03 }
+    #view-home:lang(en) .prism-ink { margin:0 }
+    #view-home .prism-mode { font-size:11px }
+    #view-home .prism-caption { display:block }
+    #view-home .prism-caption b { display:block; border:none }
+}
+#view-home .tier-block[data-tier=T1] { --edge:4px; --frame:linear-gradient(128deg,#ffe2bf 0%,#ff8058 11%,#d94233 22%,#ffb783 34%,#ff6545 44%,#a82537 61%,#e34331 72%,#ff9968 84%,#ffd0a3 89%,#ae2432 100%) }
+[data-theme=light] #view-home .tier-block[data-tier=T1] { --edge:4px; --frame:linear-gradient(132deg,#922344,#f36647 21%,#ffac69 32%,#cc2a47 52%,#9a1935 68%,#fc755a 85%,#8f183b) }
+
+/* Keep glints inside the resting frame. Selection and keyboard focus take priority. */
+@property --edge-angle { syntax:"<angle>"; initial-value:0deg; inherits:false }
+@keyframes edge-orbit { to { --edge-angle:360deg } }
+#view-home[data-view=home] .tier-grid > .champ { transform:none }
+@media (prefers-reduced-motion:no-preference) {
+    #view-home[data-view=home] .tier-grid > .champ.tracking {
+        transform:perspective(520px) rotateX(var(--rx)) rotateY(var(--ry));
+        transition:transform .09s ease-out;
+    }
+    #view-home[data-view=home] .champ.tracking::after {
+        content:""; position:absolute; inset:0; border-radius:6px; pointer-events:none;
+        background:radial-gradient(ellipse 67% 62% at var(--glare-x) var(--glare-y),rgba(255,252,245,.17),rgba(214,230,255,.07) 43%,transparent 100%);
+    }
+    @supports (mask-composite:exclude) {
+        #view-home[data-view=home] .champ.edge-visible:not(.pick-selected,[aria-expanded=true],:focus-visible)::before {
+            content:""; position:absolute; inset:calc(-1 * var(--edge)); border-radius:inherit;
+            pointer-events:none; padding:var(--edge);
+            background:conic-gradient(from var(--edge-angle),transparent 24deg,#fff9 46deg,transparent 69deg 191deg,#fff9 216deg,transparent 240deg);
+            mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+            mask-composite:exclude;
+            animation:edge-orbit 10s linear var(--edge-delay) infinite;
+        }
+        #view-home[data-view=home] .tier-grid .champ.edge-visible[data-tier=T1]:not(.pick-selected)::before {
+            opacity:.64; animation-duration:15s; animation-direction:reverse;
+        }
+    }
+}
+
+
 .detail .quick-augment { border-bottom:1px solid var(--border); border-radius:0 }
 .detail .aug-tile-sort { min-height:36px }
 @media (hover:hover) {
@@ -11629,7 +11722,6 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     .feedback-main { padding-top: 28px; }
     .feedback-main h1 { font-size: 24px; }
 }
-
 
 /* Home directory */
 .footer .directory {
