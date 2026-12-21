@@ -15,33 +15,33 @@
 "patch": "16.24"
 },
 "ahri/og-en.jpg": {
-"hash": "aff01a754c",
-"key": "9407d2b6655cfbdf",
+"hash": "0533aba73c",
+"key": "b387c71a1a2966fe",
 "patch": "16.24"
 },
 "ahri/og-zh-cn.jpg": {
-"hash": "533631ce20",
-"key": "17075930a4f0c920",
+"hash": "eb5c53e3ae",
+"key": "25d4ca6e927f4077",
 "patch": "16.24"
 },
 "ahri/og.jpg": {
-"hash": "dccec5cf79",
-"key": "a10ac6a5c3bf8393",
+"hash": "480a35245a",
+"key": "5081ee870d2e8162",
 "patch": "16.24"
 },
 "akali/og-en.jpg": {
-"hash": "0b6792de14",
-"key": "2fb88333d97ed572",
+"hash": "c66c6cb72e",
+"key": "745a2184e12d5756",
 "patch": "16.24"
 },
 "akali/og-zh-cn.jpg": {
-"hash": "2298f67f90",
-"key": "f1420a11c74ee156",
+"hash": "10b8e88299",
+"key": "c96a1241fbe63c28",
 "patch": "16.24"
 },
 "akali/og.jpg": {
-"hash": "92f9d41731",
-"key": "3cc329d05d30042a",
+"hash": "ab798f658a",
+"key": "3d5e45d1ae79eeb0",
 "patch": "16.24"
 },
 "akshan/og-en.jpg": {
@@ -60,18 +60,18 @@
 "patch": "16.24"
 },
 "alistar/og-en.jpg": {
-"hash": "6071682e65",
-"key": "0a36adbf6b59f6fc",
+"hash": "2566a91e8b",
+"key": "c7fcca6581953754",
 "patch": "16.24"
 },
 "alistar/og-zh-cn.jpg": {
-"hash": "626c569679",
-"key": "f969949c527a8a90",
+"hash": "b5cac87079",
+"key": "e88f8012b2e5bc28",
 "patch": "16.24"
 },
 "alistar/og.jpg": {
-"hash": "32a6dd0028",
-"key": "ea518610f04303e0",
+"hash": "a4be76e60b",
+"key": "1cc1674a4f9615d1",
 "patch": "16.24"
 },
 "ambessa/og-en.jpg": {
@@ -90,63 +90,63 @@
 "patch": "16.24"
 },
 "amumu/og-en.jpg": {
-"hash": "ad3514fc0f",
-"key": "ddd897595c1b0080",
+"hash": "cffd2d00e3",
+"key": "f89f4dcf5c0abb95",
 "patch": "16.24"
 },
 "amumu/og-zh-cn.jpg": {
-"hash": "a71241816c",
-"key": "65bda2d7e2685d6a",
+"hash": "569eb7621a",
+"key": "0daeff2b2bd1fea5",
 "patch": "16.24"
 },
 "amumu/og.jpg": {
-"hash": "ec3647a4ca",
-"key": "252cde4d0eb5be93",
+"hash": "2c04ef4269",
+"key": "c9a52ddb6dc93fab",
 "patch": "16.24"
 },
 "anivia/og-en.jpg": {
-"hash": "cfea017556",
-"key": "f8ca9237eb67eae9",
+"hash": "ae8caeacb8",
+"key": "aa90eb18b04835e6",
 "patch": "16.24"
 },
 "anivia/og-zh-cn.jpg": {
-"hash": "a9cbf959d5",
-"key": "0acc6188f1bf1e3c",
+"hash": "c7dfe6e2cd",
+"key": "51b31ab9768f4cca",
 "patch": "16.24"
 },
 "anivia/og.jpg": {
-"hash": "c25c80be50",
-"key": "8bd0307640081116",
+"hash": "fb894b37d2",
+"key": "8cb52e6a7b972d12",
 "patch": "16.24"
 },
 "annie/og-en.jpg": {
-"hash": "bcd033ba12",
-"key": "bbbc855cb480c14b",
+"hash": "e1fc697a1a",
+"key": "c4cba3c20730c2a6",
 "patch": "16.24"
 },
 "annie/og-zh-cn.jpg": {
-"hash": "57001faaef",
-"key": "68fb8b918c5ac2ee",
+"hash": "f5a7bdb081",
+"key": "7fc00c03a5b94905",
 "patch": "16.24"
 },
 "annie/og.jpg": {
-"hash": "abf2d5accf",
-"key": "f7f95684941f2b85",
+"hash": "773b14704b",
+"key": "c2ab2379e548659c",
 "patch": "16.24"
 },
 "aphelios/og-en.jpg": {
-"hash": "c5373c7f29",
-"key": "a1f8b991fccab1c3",
+"hash": "2200aa9983",
+"key": "b7e445053b3bffb8",
 "patch": "16.24"
 },
 "aphelios/og-zh-cn.jpg": {
-"hash": "0f8bda6b80",
-"key": "9b8a0563dfcbacd6",
+"hash": "585ec8b035",
+"key": "41312cb1424604b4",
 "patch": "16.24"
 },
 "aphelios/og.jpg": {
-"hash": "7dedda6086",
-"key": "d099e3dceddc1436",
+"hash": "8a4391b0a8",
+"key": "25df076a866e45d8",
 "patch": "16.24"
 },
 "ashe/og-en.jpg": {
@@ -180,153 +180,153 @@
 "patch": "16.24"
 },
 "aurora/og-en.jpg": {
-"hash": "2bcefccae9",
-"key": "d8f497c1566852f4",
+"hash": "18973eb071",
+"key": "8ad259fb4e5565b6",
 "patch": "16.24"
 },
 "aurora/og-zh-cn.jpg": {
-"hash": "25a79ebbfc",
-"key": "449cf320bede3a3e",
+"hash": "d60f16537f",
+"key": "9d016a54f53a7621",
 "patch": "16.24"
 },
 "aurora/og.jpg": {
-"hash": "aae2b50454",
-"key": "51638e6a69a03da4",
+"hash": "110c9b53ca",
+"key": "0df733d06133e85f",
 "patch": "16.24"
 },
 "azir/og-en.jpg": {
-"hash": "6f9aa0d036",
-"key": "2a8933f1f416d154",
+"hash": "4271a570b1",
+"key": "8ebbd2669f43c29c",
 "patch": "16.24"
 },
 "azir/og-zh-cn.jpg": {
-"hash": "6781ad98dc",
-"key": "01705d66e647d4b0",
+"hash": "bb0d70dbdb",
+"key": "7d9aceb284e84689",
 "patch": "16.24"
 },
 "azir/og.jpg": {
-"hash": "9a24a35989",
-"key": "15bc3ce4e8ab1a19",
+"hash": "c47319518c",
+"key": "a0b9d56ae708270d",
 "patch": "16.24"
 },
 "bard/og-en.jpg": {
-"hash": "2948f4b695",
-"key": "8f51eb325f0cc801",
+"hash": "c6ad166e09",
+"key": "32deb3bf008d2014",
 "patch": "16.24"
 },
 "bard/og-zh-cn.jpg": {
-"hash": "f9cf6b2ddc",
-"key": "5bdb70581d7189d0",
+"hash": "0a237cac76",
+"key": "d1b1eb949ecbf4af",
 "patch": "16.24"
 },
 "bard/og.jpg": {
-"hash": "638ebfa495",
-"key": "bd875c081e722145",
+"hash": "5389310ebd",
+"key": "95d2ef3500814d14",
 "patch": "16.24"
 },
 "belveth/og-en.jpg": {
-"hash": "345b442a34",
-"key": "cf7b79942213297e",
+"hash": "2921da7052",
+"key": "704e5584d0d261d0",
 "patch": "16.24"
 },
 "belveth/og-zh-cn.jpg": {
-"hash": "dff4fe8a43",
-"key": "11fe8fc77381efc7",
+"hash": "42f45869ae",
+"key": "7b3525e57584acce",
 "patch": "16.24"
 },
 "belveth/og.jpg": {
-"hash": "6fb733e94c",
-"key": "e1953cc579e03884",
+"hash": "9b733eff04",
+"key": "af1a17e47e2e2938",
 "patch": "16.24"
 },
 "blitzcrank/og-en.jpg": {
-"hash": "784069872a",
-"key": "0cf218e56bfa6851",
+"hash": "b24bfeb9d4",
+"key": "64369bfdfca82d96",
 "patch": "16.24"
 },
 "blitzcrank/og-zh-cn.jpg": {
-"hash": "d02863ac07",
-"key": "b1350a0845ffb7fb",
+"hash": "d7f5223637",
+"key": "3cf27e853bb92611",
 "patch": "16.24"
 },
 "blitzcrank/og.jpg": {
-"hash": "a5eb1b8d4b",
-"key": "87616ea7ccb7c54a",
+"hash": "b871e333d4",
+"key": "895fb83a37a07d6d",
 "patch": "16.24"
 },
 "brand/og-en.jpg": {
-"hash": "babf9e520b",
-"key": "f67f5d40c1007563",
+"hash": "2e8a8c533c",
+"key": "b69541fe47b9f4be",
 "patch": "16.24"
 },
 "brand/og-zh-cn.jpg": {
-"hash": "49b8b72a2f",
-"key": "f1efcb6cb0896ce7",
+"hash": "a508c9cdee",
+"key": "c489f22638f8b964",
 "patch": "16.24"
 },
 "brand/og.jpg": {
-"hash": "5abe7b156b",
-"key": "0b7b0b51c0c1e369",
+"hash": "dfe2cf2cf7",
+"key": "38db4140b2ecfbae",
 "patch": "16.24"
 },
 "braum/og-en.jpg": {
-"hash": "a649be63d5",
-"key": "f475e54d27aae58b",
+"hash": "24654bad4e",
+"key": "be4f8a13dc358242",
 "patch": "16.24"
 },
 "braum/og-zh-cn.jpg": {
-"hash": "f80243ef61",
-"key": "8169098d0f52d263",
+"hash": "d842e9bc9d",
+"key": "8d9ec808dc5ebdcc",
 "patch": "16.24"
 },
 "braum/og.jpg": {
-"hash": "41b550da60",
-"key": "9622bc01e9b982c3",
+"hash": "82fe98fa32",
+"key": "772141b322d1e9aa",
 "patch": "16.24"
 },
 "briar/og-en.jpg": {
-"hash": "4d370967ec",
-"key": "6e42d365f1c8668c",
+"hash": "c3c607be33",
+"key": "cf66fbb46bee8f34",
 "patch": "16.24"
 },
 "briar/og-zh-cn.jpg": {
-"hash": "557f3b6b6f",
-"key": "bce9d5014cabe081",
+"hash": "3c38ea1582",
+"key": "343036375c59ce42",
 "patch": "16.24"
 },
 "briar/og.jpg": {
-"hash": "34bd0a207c",
-"key": "317ddd15b47b79e0",
+"hash": "165ff04efd",
+"key": "0463dd67d76ee6a2",
 "patch": "16.24"
 },
 "caitlyn/og-en.jpg": {
-"hash": "c15581abec",
-"key": "5ef9ec87a82740fb",
+"hash": "2bd20f308b",
+"key": "9674bc7a25e5602b",
 "patch": "16.24"
 },
 "caitlyn/og-zh-cn.jpg": {
-"hash": "2b7497e11d",
-"key": "5d1f425a489a33b1",
+"hash": "838a170936",
+"key": "be075617d5ebb07e",
 "patch": "16.24"
 },
 "caitlyn/og.jpg": {
-"hash": "2e2d3d7621",
-"key": "e57ba03a03e6d2c1",
+"hash": "744059a476",
+"key": "7fc92debd0f38781",
 "patch": "16.24"
 },
 "camille/og-en.jpg": {
-"hash": "e02169ea40",
-"key": "b2492a2fe8e7a5ba",
+"hash": "b7abb7eb27",
+"key": "5d378c131951da1e",
 "patch": "16.24"
 },
 "camille/og-zh-cn.jpg": {
-"hash": "02b389d7a9",
-"key": "08951528c06a4ce8",
+"hash": "eda5a9596e",
+"key": "acd688ce6ecaa6e0",
 "patch": "16.24"
 },
 "camille/og.jpg": {
-"hash": "77fc23b491",
-"key": "d233df4255362ea0",
+"hash": "bf2863b204",
+"key": "38530e4265fccce1",
 "patch": "16.24"
 },
 "cassiopeia/og-en.jpg": {
@@ -420,33 +420,33 @@
 "patch": "16.24"
 },
 "drmundo/og-en.jpg": {
-"hash": "80fc2ff993",
-"key": "ee35f9ca0fc03b60",
+"hash": "2e97aa55f4",
+"key": "4cf78f243fcb2e03",
 "patch": "16.24"
 },
 "drmundo/og-zh-cn.jpg": {
-"hash": "71b4637a62",
-"key": "6bbb3858bb9d1527",
+"hash": "aba86e81a0",
+"key": "b8d70a0138a4a313",
 "patch": "16.24"
 },
 "drmundo/og.jpg": {
-"hash": "0fc86d1716",
-"key": "f65545e4631a066f",
+"hash": "afe9d3187b",
+"key": "bfa5efa9e5c20e66",
 "patch": "16.24"
 },
 "ekko/og-en.jpg": {
-"hash": "aefd857575",
-"key": "6e2637b15176638c",
+"hash": "0baf4cd045",
+"key": "9a74311bcc06883a",
 "patch": "16.24"
 },
 "ekko/og-zh-cn.jpg": {
-"hash": "874a310a2e",
-"key": "445404a0017008bd",
+"hash": "26fed46275",
+"key": "a54138aa92d64fa0",
 "patch": "16.24"
 },
 "ekko/og.jpg": {
-"hash": "93ceac77f3",
-"key": "fb1aaa2b04d320e2",
+"hash": "0be3cc86ed",
+"key": "8d74e6d89d1aacfe",
 "patch": "16.24"
 },
 "elise/og-en.jpg": {
@@ -465,18 +465,18 @@
 "patch": "16.24"
 },
 "evelynn/og-en.jpg": {
-"hash": "178e49c9f8",
-"key": "b3317c3592848326",
+"hash": "c7133713d3",
+"key": "dfff40cd910db878",
 "patch": "16.24"
 },
 "evelynn/og-zh-cn.jpg": {
-"hash": "b6986d6354",
-"key": "9f43510a109f1aca",
+"hash": "96c0c2f681",
+"key": "52819d70c93dd00a",
 "patch": "16.24"
 },
 "evelynn/og.jpg": {
-"hash": "346c4cf5d4",
-"key": "afc21596d38261de",
+"hash": "00a4bec530",
+"key": "985e714d8774fa78",
 "patch": "16.24"
 },
 "ezreal/og-en.jpg": {
@@ -495,48 +495,48 @@
 "patch": "16.24"
 },
 "fiddlesticks/og-en.jpg": {
-"hash": "62b71d213b",
-"key": "120f02c50400a2e1",
+"hash": "d52be08828",
+"key": "4e4d0aadc5dd2268",
 "patch": "16.24"
 },
 "fiddlesticks/og-zh-cn.jpg": {
-"hash": "1d8424b5ae",
-"key": "f10fdabca906e58d",
+"hash": "c03c242bfb",
+"key": "b9f92110ba61beeb",
 "patch": "16.24"
 },
 "fiddlesticks/og.jpg": {
-"hash": "fbae0b11d1",
-"key": "28b5b64c07c74add",
+"hash": "663aebf7ae",
+"key": "ffe82358d407de80",
 "patch": "16.24"
 },
 "fiora/og-en.jpg": {
-"hash": "80ba5c1843",
-"key": "3803d509b8a441de",
+"hash": "eb9f4cafab",
+"key": "eb89f6b3a8d57fc3",
 "patch": "16.24"
 },
 "fiora/og-zh-cn.jpg": {
-"hash": "e68c78e405",
-"key": "61b69adfcbf399eb",
+"hash": "345ff7ba0a",
+"key": "45bda70ffdc435b5",
 "patch": "16.24"
 },
 "fiora/og.jpg": {
-"hash": "c3c3393665",
-"key": "55283fdac1339c37",
+"hash": "9dc260a6dd",
+"key": "eca93e90680d2dfc",
 "patch": "16.24"
 },
 "fizz/og-en.jpg": {
-"hash": "0431e95d31",
-"key": "74a9617d8846e104",
+"hash": "ce155786ac",
+"key": "544cd98eb08f3f0d",
 "patch": "16.24"
 },
 "fizz/og-zh-cn.jpg": {
-"hash": "4ddbf09e96",
-"key": "d5b6ed1e15d2dba0",
+"hash": "71d1f1d0eb",
+"key": "9f5bbf802c042f9f",
 "patch": "16.24"
 },
 "fizz/og.jpg": {
-"hash": "51ac34c6df",
-"key": "1ae177ecece70bbe",
+"hash": "add2e7e4ff",
+"key": "98b215a64e8a9cda",
 "patch": "16.24"
 },
 "galio/og-en.jpg": {
@@ -555,18 +555,18 @@
 "patch": "16.24"
 },
 "gangplank/og-en.jpg": {
-"hash": "5ce9e26815",
-"key": "aa3cc736be1f2a7e",
+"hash": "70594d51ea",
+"key": "24533103e1b53041",
 "patch": "16.24"
 },
 "gangplank/og-zh-cn.jpg": {
-"hash": "7cea87b1cf",
-"key": "171bea9f5ac8ca32",
+"hash": "26cec3c216",
+"key": "ad8396aa923d4e20",
 "patch": "16.24"
 },
 "gangplank/og.jpg": {
-"hash": "39d7bc8022",
-"key": "8bc4b065aaec3160",
+"hash": "39d5bde268",
+"key": "47568fe038ea1a40",
 "patch": "16.24"
 },
 "garen/og-en.jpg": {
@@ -585,18 +585,18 @@
 "patch": "16.24"
 },
 "gnar/og-en.jpg": {
-"hash": "2b2ad81340",
-"key": "61b1ed7db335133f",
+"hash": "10fd6b14a6",
+"key": "4086d99a047eec90",
 "patch": "16.24"
 },
 "gnar/og-zh-cn.jpg": {
-"hash": "49456f75a4",
-"key": "6d457f555d7a03e2",
+"hash": "6580f4f5d0",
+"key": "044a952afd7bfa14",
 "patch": "16.24"
 },
 "gnar/og.jpg": {
-"hash": "b87329e572",
-"key": "5acc629764db3d3a",
+"hash": "a20907ba3f",
+"key": "f47a10d85a1f5606",
 "patch": "16.24"
 },
 "gragas/og-en.jpg": {
@@ -630,33 +630,33 @@
 "patch": "16.24"
 },
 "gwen/og-en.jpg": {
-"hash": "9aa6d0a6ea",
-"key": "47fddf85ebc39ce2",
+"hash": "4ce91393f1",
+"key": "9711d56d85f71e70",
 "patch": "16.24"
 },
 "gwen/og-zh-cn.jpg": {
-"hash": "a6309a8d7f",
-"key": "bd551e1f417fd002",
+"hash": "938a9c22d6",
+"key": "eb5cb58461d7d6ed",
 "patch": "16.24"
 },
 "gwen/og.jpg": {
-"hash": "aff48067e1",
-"key": "fcb4b9c6beec053c",
+"hash": "51e7da4614",
+"key": "fa45772f71354406",
 "patch": "16.24"
 },
 "hecarim/og-en.jpg": {
-"hash": "9b4b94e5a4",
-"key": "622f5c9118ed57e4",
+"hash": "05f52dc7c6",
+"key": "8ce32c645a5eb739",
 "patch": "16.24"
 },
 "hecarim/og-zh-cn.jpg": {
-"hash": "8460ee98e2",
-"key": "e1e88405a97502e3",
+"hash": "f9dca1548f",
+"key": "c1ca547fdcf0b123",
 "patch": "16.24"
 },
 "hecarim/og.jpg": {
-"hash": "415bd8db78",
-"key": "b09faf0f67bf6c4b",
+"hash": "f5e44c4e80",
+"key": "4c93039ad0d91daa",
 "patch": "16.24"
 },
 "heimerdinger/og-en.jpg": {
@@ -675,63 +675,63 @@
 "patch": "16.24"
 },
 "hwei/og-en.jpg": {
-"hash": "3c3efa3949",
-"key": "96b3a6729abbcd71",
+"hash": "3d00753a42",
+"key": "459472db8c351df3",
 "patch": "16.24"
 },
 "hwei/og-zh-cn.jpg": {
-"hash": "ac1094a028",
-"key": "939c67102c31947c",
+"hash": "afb88400f8",
+"key": "6bd48fab83268610",
 "patch": "16.24"
 },
 "hwei/og.jpg": {
-"hash": "783404495f",
-"key": "d5ea1128e6cddefc",
+"hash": "94939792ae",
+"key": "f87b34a8d499cae5",
 "patch": "16.24"
 },
 "illaoi/og-en.jpg": {
-"hash": "94fd41e205",
-"key": "ba7543895867446b",
+"hash": "6da3365cd0",
+"key": "61c4793335789ff7",
 "patch": "16.24"
 },
 "illaoi/og-zh-cn.jpg": {
-"hash": "c41ecdb333",
-"key": "7464824ed5945dec",
+"hash": "63b8398ff7",
+"key": "647dd74a4ccd02c1",
 "patch": "16.24"
 },
 "illaoi/og.jpg": {
-"hash": "38a64ef58a",
-"key": "e786b8b5b04c8a75",
+"hash": "cff37e42c9",
+"key": "aa276b9e8af36def",
 "patch": "16.24"
 },
 "irelia/og-en.jpg": {
-"hash": "21a1b8733e",
-"key": "e84a977fa6642b93",
+"hash": "f660fcbc31",
+"key": "51963cd52becad9d",
 "patch": "16.24"
 },
 "irelia/og-zh-cn.jpg": {
-"hash": "b36f4ce16c",
-"key": "08a3c153b1df95b8",
+"hash": "a0ce26cadd",
+"key": "4ba2e8a07d813965",
 "patch": "16.24"
 },
 "irelia/og.jpg": {
-"hash": "3e732fd42a",
-"key": "d94c7a8973c5e0c1",
+"hash": "adb32fe96c",
+"key": "65850b25cadc1f54",
 "patch": "16.24"
 },
 "ivern/og-en.jpg": {
-"hash": "ec9fe31a7a",
-"key": "e8ef031567c21c16",
+"hash": "0c2960796f",
+"key": "67b24ab65afefd3f",
 "patch": "16.24"
 },
 "ivern/og-zh-cn.jpg": {
-"hash": "eda726ca79",
-"key": "28a29ee80cff9d3c",
+"hash": "8471f6e69a",
+"key": "1bf1f9a874ee2413",
 "patch": "16.24"
 },
 "ivern/og.jpg": {
-"hash": "0f245477e0",
-"key": "a3200825e8e35bcc",
+"hash": "f775e07aac",
+"key": "c0a55d83380f4da6",
 "patch": "16.24"
 },
 "janna/og-en.jpg": {
@@ -765,18 +765,18 @@
 "patch": "16.24"
 },
 "jax/og-en.jpg": {
-"hash": "935d95aa49",
-"key": "a3cf103e27d1fadf",
+"hash": "e9cd208420",
+"key": "5da243406625be27",
 "patch": "16.24"
 },
 "jax/og-zh-cn.jpg": {
-"hash": "ec96fbe26c",
-"key": "5eb8b686c50e4ded",
+"hash": "ecf179a6ef",
+"key": "c40365490b20dd45",
 "patch": "16.24"
 },
 "jax/og.jpg": {
-"hash": "00cd0c754b",
-"key": "3dfd79323b085aae",
+"hash": "c8b7c82d9d",
+"key": "1cb80e47c42a3da2",
 "patch": "16.24"
 },
 "jayce/og-en.jpg": {
@@ -795,18 +795,18 @@
 "patch": "16.24"
 },
 "jhin/og-en.jpg": {
-"hash": "45614cbd25",
-"key": "4d11aee3d5a04b7e",
+"hash": "1d9262e3b5",
+"key": "1ae19a3666f89bf1",
 "patch": "16.24"
 },
 "jhin/og-zh-cn.jpg": {
-"hash": "7ab4efde41",
-"key": "df65752e9d5745ec",
+"hash": "be666786aa",
+"key": "e7a86ca18b7a6fef",
 "patch": "16.24"
 },
 "jhin/og.jpg": {
-"hash": "ce13bc1817",
-"key": "92da11a902a34fd9",
+"hash": "395d788433",
+"key": "cb9824da9038f219",
 "patch": "16.24"
 },
 "jinx/og-en.jpg": {
@@ -825,93 +825,93 @@
 "patch": "16.24"
 },
 "kaisa/og-en.jpg": {
-"hash": "b7f218af77",
-"key": "a090f0437ec31220",
+"hash": "6b4ffd4ecf",
+"key": "a4ef412769664aaf",
 "patch": "16.24"
 },
 "kaisa/og-zh-cn.jpg": {
-"hash": "4645523578",
-"key": "cc3e1d4b87c475f5",
+"hash": "306fdef5a6",
+"key": "1a8c3bfcdebfd9a6",
 "patch": "16.24"
 },
 "kaisa/og.jpg": {
-"hash": "478d1fe530",
-"key": "6193e2684df3ffc8",
+"hash": "5ae611bb77",
+"key": "c3214a643cec72ac",
 "patch": "16.24"
 },
 "kalista/og-en.jpg": {
-"hash": "2351b20881",
-"key": "ef432385df60255a",
+"hash": "289c6a13af",
+"key": "735d2ab536b22319",
 "patch": "16.24"
 },
 "kalista/og-zh-cn.jpg": {
-"hash": "03cb9c6d97",
-"key": "03f7ebb6fcbe7b54",
+"hash": "09db9ffe99",
+"key": "4b86d1708028912e",
 "patch": "16.24"
 },
 "kalista/og.jpg": {
-"hash": "e079a012fa",
-"key": "b2d538ba4a4fd2bb",
+"hash": "3df4d7df84",
+"key": "6d2049a7aa223b71",
 "patch": "16.24"
 },
 "karma/og-en.jpg": {
-"hash": "c919fd3860",
-"key": "ca9290f018fc2c49",
+"hash": "213bdac7d5",
+"key": "0631917f28f748dd",
 "patch": "16.24"
 },
 "karma/og-zh-cn.jpg": {
-"hash": "d77644180c",
-"key": "5974322a18bf087c",
+"hash": "5335832a78",
+"key": "a6f41e73a6511546",
 "patch": "16.24"
 },
 "karma/og.jpg": {
-"hash": "f5b1494c45",
-"key": "a3fe30956db3ceb3",
+"hash": "8ec58dfa7e",
+"key": "8bf5540cf39ad3d1",
 "patch": "16.24"
 },
 "karthus/og-en.jpg": {
-"hash": "d47dfb3e41",
-"key": "a792f73af12d099b",
+"hash": "ad50c8fd12",
+"key": "8cb53882bf222c3f",
 "patch": "16.24"
 },
 "karthus/og-zh-cn.jpg": {
-"hash": "6dd37ebff0",
-"key": "20447c2d823da71d",
+"hash": "eef8ecd0a9",
+"key": "962f52600a0fd8f0",
 "patch": "16.24"
 },
 "karthus/og.jpg": {
-"hash": "57b44a48ae",
-"key": "64c38700b2caac7f",
+"hash": "a49cd3b280",
+"key": "4bfcbb5e7a4db579",
 "patch": "16.24"
 },
 "kassadin/og-en.jpg": {
-"hash": "1f2d04e561",
-"key": "575773b15f0259b9",
+"hash": "b2d571605e",
+"key": "7c63e38c096d8654",
 "patch": "16.24"
 },
 "kassadin/og-zh-cn.jpg": {
-"hash": "c32f848c4e",
-"key": "160d079f5b6007d8",
+"hash": "112ce36832",
+"key": "e164354a292230f8",
 "patch": "16.24"
 },
 "kassadin/og.jpg": {
-"hash": "28e10ed197",
-"key": "0d9dbfb5ff5996a0",
+"hash": "95c0691373",
+"key": "3e5225d8e0dc1e3d",
 "patch": "16.24"
 },
 "katarina/og-en.jpg": {
-"hash": "19b6bba851",
-"key": "0bebe4c0c0142b35",
+"hash": "6e21fb3993",
+"key": "e13ab0c47fb4fd81",
 "patch": "16.24"
 },
 "katarina/og-zh-cn.jpg": {
-"hash": "f7c0e2d619",
-"key": "f02b3455c8eebc75",
+"hash": "8ccb401a41",
+"key": "3ebbb6fc020f6269",
 "patch": "16.24"
 },
 "katarina/og.jpg": {
-"hash": "022b7a8c65",
-"key": "c2406c39e36077f0",
+"hash": "b777770487",
+"key": "6e526893da2bdfdc",
 "patch": "16.24"
 },
 "kayle/og-en.jpg": {
@@ -930,48 +930,48 @@
 "patch": "16.24"
 },
 "kayn/og-en.jpg": {
-"hash": "8c0ec0e825",
-"key": "53d1a28405f83fdf",
+"hash": "c291bd5bd4",
+"key": "2838dda092f32ea2",
 "patch": "16.24"
 },
 "kayn/og-zh-cn.jpg": {
-"hash": "1035c124e2",
-"key": "4288877bac98baac",
+"hash": "98cfefdac7",
+"key": "bc7c17a35b66e5da",
 "patch": "16.24"
 },
 "kayn/og.jpg": {
-"hash": "0d85488e59",
-"key": "1a575e827c57d342",
+"hash": "84f1b379c4",
+"key": "dc65075a5ace75ff",
 "patch": "16.24"
 },
 "kennen/og-en.jpg": {
-"hash": "abffd979e2",
-"key": "933e4aca36c3d2b3",
+"hash": "fe9b3b4c20",
+"key": "08828483a1387b9c",
 "patch": "16.24"
 },
 "kennen/og-zh-cn.jpg": {
-"hash": "4ab2b4a2f0",
-"key": "c16ec12a1124640f",
+"hash": "59d5d343f5",
+"key": "f51d7077bff6c231",
 "patch": "16.24"
 },
 "kennen/og.jpg": {
-"hash": "1d11d54290",
-"key": "1b37468b35d946bb",
+"hash": "caf4551226",
+"key": "4c0d55f0e3996e45",
 "patch": "16.24"
 },
 "khazix/og-en.jpg": {
-"hash": "b0e08f5c11",
-"key": "ebee579a9c2b691b",
+"hash": "0cd0eea75c",
+"key": "bb7ed7896f49d36a",
 "patch": "16.24"
 },
 "khazix/og-zh-cn.jpg": {
-"hash": "503782ff44",
-"key": "b0bf5c4fefb10009",
+"hash": "58bb4831af",
+"key": "f91c02a79c262b5b",
 "patch": "16.24"
 },
 "khazix/og.jpg": {
-"hash": "20f3b3a5b6",
-"key": "480e32eb04797a42",
+"hash": "f61e20ba54",
+"key": "3349fc8f6740a4e1",
 "patch": "16.24"
 },
 "kindred/og-en.jpg": {
@@ -1005,48 +1005,48 @@
 "patch": "16.24"
 },
 "kogmaw/og-en.jpg": {
-"hash": "bc532421ba",
-"key": "49f20d53699d4da0",
+"hash": "544756006f",
+"key": "6697fd4c634e8488",
 "patch": "16.24"
 },
 "kogmaw/og-zh-cn.jpg": {
-"hash": "dac551afd1",
-"key": "33e008cc1537bb39",
+"hash": "4e2189054b",
+"key": "1372b5b0b60705fc",
 "patch": "16.24"
 },
 "kogmaw/og.jpg": {
-"hash": "2eef51fcf3",
-"key": "a826430b33b5762a",
+"hash": "0bfdc2ad5c",
+"key": "95e146d9d1c07b8d",
 "patch": "16.24"
 },
 "ksante/og-en.jpg": {
-"hash": "f366134591",
-"key": "8ea616af9aebcff6",
+"hash": "7ef7e20626",
+"key": "f6f19120b4e6fe4b",
 "patch": "16.24"
 },
 "ksante/og-zh-cn.jpg": {
-"hash": "2754f176b8",
-"key": "a32ab2ff3cd25206",
+"hash": "30c7b9a482",
+"key": "59cfa187f32f6115",
 "patch": "16.24"
 },
 "ksante/og.jpg": {
-"hash": "63cdadc379",
-"key": "31366fc46b45ce1a",
+"hash": "a43fcf34cd",
+"key": "dfed056187f0e252",
 "patch": "16.24"
 },
 "leblanc/og-en.jpg": {
-"hash": "1c6509aac2",
-"key": "3f7a1d778198f2e4",
+"hash": "19fedced7e",
+"key": "9437ef9ab6156374",
 "patch": "16.24"
 },
 "leblanc/og-zh-cn.jpg": {
-"hash": "60423e203f",
-"key": "7d6a49c2eef19715",
+"hash": "c8a4f71aa3",
+"key": "bc4026f57fc968e4",
 "patch": "16.24"
 },
 "leblanc/og.jpg": {
-"hash": "a30c19c20a",
-"key": "dbcd24b2e2cf9d51",
+"hash": "17a001f317",
+"key": "5c4119bc22ec7640",
 "patch": "16.24"
 },
 "leesin/og-en.jpg": {
@@ -1065,18 +1065,18 @@
 "patch": "16.24"
 },
 "leona/og-en.jpg": {
-"hash": "0767fde932",
-"key": "14e497c5d3bda9e3",
+"hash": "e79e4d933b",
+"key": "307f4b922f831077",
 "patch": "16.24"
 },
 "leona/og-zh-cn.jpg": {
-"hash": "bb7047b41e",
-"key": "22373b51aee1b463",
+"hash": "32319b1417",
+"key": "24d74a93ef545e9d",
 "patch": "16.24"
 },
 "leona/og.jpg": {
-"hash": "99dbc90aaf",
-"key": "0e2720aa7df77612",
+"hash": "fec6370986",
+"key": "7f10f4c01205df76",
 "patch": "16.24"
 },
 "lillia/og-en.jpg": {
@@ -1110,123 +1110,123 @@
 "patch": "16.24"
 },
 "locke/og-en.jpg": {
-"hash": "5445f3a0c0",
-"key": "0ca79afbf80269eb",
+"hash": "4eefc3e21a",
+"key": "cd64a8e95a1582f2",
 "patch": "16.24"
 },
 "locke/og-zh-cn.jpg": {
-"hash": "e0bebe5fe3",
-"key": "d8bc317a16d05ad8",
+"hash": "e11cbfd759",
+"key": "8d6e993cded84b4a",
 "patch": "16.24"
 },
 "locke/og.jpg": {
-"hash": "4c9c407ffa",
-"key": "9b263a9439a2877d",
+"hash": "9bbbf9643e",
+"key": "2e661e7b72265bb9",
 "patch": "16.24"
 },
 "lucian/og-en.jpg": {
-"hash": "ebe8bdca93",
-"key": "90b5e5e37a3e446a",
+"hash": "48b0df0c20",
+"key": "83c34478c26766e5",
 "patch": "16.24"
 },
 "lucian/og-zh-cn.jpg": {
-"hash": "cd309042ad",
-"key": "67e68cd3306130f1",
+"hash": "b43f61a019",
+"key": "f7d230695f52a0b0",
 "patch": "16.24"
 },
 "lucian/og.jpg": {
-"hash": "c08d619b65",
-"key": "d8f70e1dafcb55f1",
+"hash": "496af9c066",
+"key": "51359162c355ef23",
 "patch": "16.24"
 },
 "lulu/og-en.jpg": {
-"hash": "eb12d8d9c1",
-"key": "3e4e189c84f29161",
+"hash": "20acda39a6",
+"key": "0001f9f52b3acaef",
 "patch": "16.24"
 },
 "lulu/og-zh-cn.jpg": {
-"hash": "3e1324541a",
-"key": "bfe5aaaa9e2839c5",
+"hash": "bc05aba592",
+"key": "dafdc54a3f028ef4",
 "patch": "16.24"
 },
 "lulu/og.jpg": {
-"hash": "852679454c",
-"key": "abbd831fbd122f47",
+"hash": "a2aec6b700",
+"key": "12b58b967ef69b97",
 "patch": "16.24"
 },
 "lux/og-en.jpg": {
-"hash": "4381326846",
-"key": "316f7f5011e16859",
+"hash": "103f8fdb0d",
+"key": "f4a051b554a2e68c",
 "patch": "16.24"
 },
 "lux/og-zh-cn.jpg": {
-"hash": "4d0ff79f08",
-"key": "b060d5beedb0cebc",
+"hash": "a111d07266",
+"key": "57d327526e7801c4",
 "patch": "16.24"
 },
 "lux/og.jpg": {
-"hash": "92e738b7a8",
-"key": "c6957ea3caeb1079",
+"hash": "fda62a986c",
+"key": "daf5db92b23dfa01",
 "patch": "16.24"
 },
 "malphite/og-en.jpg": {
-"hash": "d16767eae2",
-"key": "d88163bb7708cf12",
+"hash": "06ec91cdb7",
+"key": "aac015ecb82c9c48",
 "patch": "16.24"
 },
 "malphite/og-zh-cn.jpg": {
-"hash": "1912f090b4",
-"key": "29ff396c0540f35a",
+"hash": "1bbe5f00d4",
+"key": "d9031851b0d63e36",
 "patch": "16.24"
 },
 "malphite/og.jpg": {
-"hash": "332c4bc04b",
-"key": "4b50ae1c95eefc44",
+"hash": "14b500f872",
+"key": "6ba92d95f9d30222",
 "patch": "16.24"
 },
 "malzahar/og-en.jpg": {
-"hash": "c74f8157de",
-"key": "7b3d52206a771616",
+"hash": "967089edf9",
+"key": "5e80335d2bbbda5e",
 "patch": "16.24"
 },
 "malzahar/og-zh-cn.jpg": {
-"hash": "d2a08617a6",
-"key": "cbebd92d5de148f4",
+"hash": "4ff9a66df5",
+"key": "f287efcd8fcd06fc",
 "patch": "16.24"
 },
 "malzahar/og.jpg": {
-"hash": "7a863ffdb5",
-"key": "46f8e304d67e3ab7",
+"hash": "95c5120d11",
+"key": "1c669d8d01c32d64",
 "patch": "16.24"
 },
 "maokai/og-en.jpg": {
-"hash": "fba55db89d",
-"key": "ab3caaeb935b2764",
+"hash": "fa0c7ac43b",
+"key": "c53e328616ccd636",
 "patch": "16.24"
 },
 "maokai/og-zh-cn.jpg": {
-"hash": "1c364e092b",
-"key": "79da35747124591d",
+"hash": "ba893f35ff",
+"key": "1887350267e6ec9d",
 "patch": "16.24"
 },
 "maokai/og.jpg": {
-"hash": "8ddc6adef0",
-"key": "425db1255ff9cb61",
+"hash": "274c70249f",
+"key": "9c29b578770491d2",
 "patch": "16.24"
 },
 "masteryi/og-en.jpg": {
-"hash": "c50c59de02",
-"key": "67ad7aa59e879f9a",
+"hash": "fdaee34438",
+"key": "fa7bafdbd0274cc0",
 "patch": "16.24"
 },
 "masteryi/og-zh-cn.jpg": {
-"hash": "15ca3ef395",
-"key": "3c31c0958f5509dd",
+"hash": "6baa3c298c",
+"key": "d3442e3acdee6510",
 "patch": "16.24"
 },
 "masteryi/og.jpg": {
-"hash": "ee564bd296",
-"key": "2471a789af15d26e",
+"hash": "3ba0f21547",
+"key": "f51bf17b6e42525b",
 "patch": "16.24"
 },
 "mel/og-en.jpg": {
@@ -1245,18 +1245,18 @@
 "patch": "16.24"
 },
 "milio/og-en.jpg": {
-"hash": "d752df24aa",
-"key": "ba4e0c02445dba91",
+"hash": "c36ff6578e",
+"key": "d4ca82f67bfef8ef",
 "patch": "16.24"
 },
 "milio/og-zh-cn.jpg": {
-"hash": "f445cce740",
-"key": "4065df1bf246993e",
+"hash": "79a7fe2cde",
+"key": "cb88e65cf23f0f56",
 "patch": "16.24"
 },
 "milio/og.jpg": {
-"hash": "f7b214be65",
-"key": "b925f865cb8c83d9",
+"hash": "0832e70061",
+"key": "f77becb772fb3eea",
 "patch": "16.24"
 },
 "missfortune/og-en.jpg": {
@@ -1275,48 +1275,48 @@
 "patch": "16.24"
 },
 "monkeyking/og-en.jpg": {
-"hash": "c1bbe39dec",
-"key": "61822bbc4a18b482",
+"hash": "09805106a0",
+"key": "c00d65c9472118b7",
 "patch": "16.24"
 },
 "monkeyking/og-zh-cn.jpg": {
-"hash": "2ed311e241",
-"key": "de985829b11e425c",
+"hash": "8c9091f367",
+"key": "f1c58096e8cbb3cc",
 "patch": "16.24"
 },
 "monkeyking/og.jpg": {
-"hash": "13a04c7f53",
-"key": "88aa28b9d020087d",
+"hash": "b1cde45376",
+"key": "ec25cb38f9fb3cb9",
 "patch": "16.24"
 },
 "mordekaiser/og-en.jpg": {
-"hash": "c14344a498",
-"key": "9bf77aaf4653e68e",
+"hash": "ff14d235ef",
+"key": "d6071d05657e060a",
 "patch": "16.24"
 },
 "mordekaiser/og-zh-cn.jpg": {
-"hash": "c7f03d4760",
-"key": "019d630fce516d28",
+"hash": "1bd3cc9b7c",
+"key": "ddb5f47a25bb38ac",
 "patch": "16.24"
 },
 "mordekaiser/og.jpg": {
-"hash": "c61ed2f962",
-"key": "f449aab1266280ff",
+"hash": "1d66196748",
+"key": "b8364aab74d1d82b",
 "patch": "16.24"
 },
 "morgana/og-en.jpg": {
-"hash": "2f375a9df5",
-"key": "675d8bc43b755d80",
+"hash": "bd8b654590",
+"key": "d6c7dd12767e8d8c",
 "patch": "16.24"
 },
 "morgana/og-zh-cn.jpg": {
-"hash": "e3076f7f61",
-"key": "f91114ac059f0e97",
+"hash": "98d8387de7",
+"key": "52875c20c9d10c8e",
 "patch": "16.24"
 },
 "morgana/og.jpg": {
-"hash": "f0ae934e09",
-"key": "96d757dd00963ca5",
+"hash": "3429378aae",
+"key": "f251bf307bb4fd51",
 "patch": "16.24"
 },
 "naafiri/og-en.jpg": {
@@ -1335,18 +1335,18 @@
 "patch": "16.24"
 },
 "nami/og-en.jpg": {
-"hash": "188a36de97",
-"key": "7d87019a33f4340c",
+"hash": "6d11762016",
+"key": "1433bd6d659367e5",
 "patch": "16.24"
 },
 "nami/og-zh-cn.jpg": {
-"hash": "205ea5fd96",
-"key": "4c45e77448a1d910",
+"hash": "197693eb44",
+"key": "da68cfa601d62452",
 "patch": "16.24"
 },
 "nami/og.jpg": {
-"hash": "5b0ed54f13",
-"key": "caa8f92eed120971",
+"hash": "a1c79b16c6",
+"key": "2b2efaaa3df9f7f4",
 "patch": "16.24"
 },
 "nasus/og-en.jpg": {
@@ -1365,78 +1365,78 @@
 "patch": "16.24"
 },
 "nautilus/og-en.jpg": {
-"hash": "142349c2cb",
-"key": "ec4874653c44886a",
+"hash": "90ec3d8e4e",
+"key": "962408202d7d5cce",
 "patch": "16.24"
 },
 "nautilus/og-zh-cn.jpg": {
-"hash": "e2cec79165",
-"key": "7b165eef4bd3137f",
+"hash": "c61df7c7b9",
+"key": "2b4132c278a83bca",
 "patch": "16.24"
 },
 "nautilus/og.jpg": {
-"hash": "f4d16b6e3f",
-"key": "79a1c91762f32405",
+"hash": "62a23d4bf8",
+"key": "fd86a74c18c57dd3",
 "patch": "16.24"
 },
 "neeko/og-en.jpg": {
-"hash": "d1a04a03e0",
-"key": "94055bffe1ff8ec1",
+"hash": "64aca28072",
+"key": "2185bdff5f42396c",
 "patch": "16.24"
 },
 "neeko/og-zh-cn.jpg": {
-"hash": "4813ecad6a",
-"key": "74e06a76714209db",
+"hash": "e8e239b08b",
+"key": "3cdb4543faa5e9c4",
 "patch": "16.24"
 },
 "neeko/og.jpg": {
-"hash": "2e3c467a99",
-"key": "c4280b2890e88806",
+"hash": "e63f0dfe16",
+"key": "124879551274ccad",
 "patch": "16.24"
 },
 "nidalee/og-en.jpg": {
-"hash": "bfa2db1464",
-"key": "21932468d0dd063f",
+"hash": "ff8bc3becd",
+"key": "05d7ea84d3aa60c0",
 "patch": "16.24"
 },
 "nidalee/og-zh-cn.jpg": {
-"hash": "6527f9c8e3",
-"key": "e8ffe085f4bb93d1",
+"hash": "3f0af9d79c",
+"key": "28c1ce6e22858e4c",
 "patch": "16.24"
 },
 "nidalee/og.jpg": {
-"hash": "87ce0ef273",
-"key": "5597301f483a72ce",
+"hash": "912a45d455",
+"key": "77218e0165579f87",
 "patch": "16.24"
 },
 "nilah/og-en.jpg": {
-"hash": "25d57929ab",
-"key": "74cc1e655122233f",
+"hash": "07c00e61fd",
+"key": "b68850de5bcf8883",
 "patch": "16.24"
 },
 "nilah/og-zh-cn.jpg": {
-"hash": "24c3cdf69d",
-"key": "9485f1dc7ab1f88f",
+"hash": "b6adbaf279",
+"key": "9f94a6e2de5b5faa",
 "patch": "16.24"
 },
 "nilah/og.jpg": {
-"hash": "0813a0b86c",
-"key": "1e6e367fcec765c3",
+"hash": "2926523502",
+"key": "eb401053fa9d7d1b",
 "patch": "16.24"
 },
 "nocturne/og-en.jpg": {
-"hash": "9ca23affde",
-"key": "9163d482e6cfea20",
+"hash": "8286061b01",
+"key": "1d4872499c9ec5a3",
 "patch": "16.24"
 },
 "nocturne/og-zh-cn.jpg": {
-"hash": "8463d99b13",
-"key": "a96e53fce0db9be0",
+"hash": "3803759731",
+"key": "0b118202d2d827d1",
 "patch": "16.24"
 },
 "nocturne/og.jpg": {
-"hash": "497a4b8796",
-"key": "6f4bdbba7a833710",
+"hash": "77f05f9144",
+"key": "85e6f0521ca91d55",
 "patch": "16.24"
 },
 "nunu/og-en.jpg": {
@@ -1455,63 +1455,63 @@
 "patch": "16.24"
 },
 "olaf/og-en.jpg": {
-"hash": "9b64456d8e",
-"key": "2efa446e1879ac92",
+"hash": "a3c081c90c",
+"key": "88d886c14876256e",
 "patch": "16.24"
 },
 "olaf/og-zh-cn.jpg": {
-"hash": "972e6861bd",
-"key": "de0167a04be1e297",
+"hash": "5e3a0e7a7c",
+"key": "c48e0406084d61aa",
 "patch": "16.24"
 },
 "olaf/og.jpg": {
-"hash": "251ff20bbd",
-"key": "325eac0f01dbf1bd",
+"hash": "5b6b952a06",
+"key": "fa30c7c1f6e4088b",
 "patch": "16.24"
 },
 "orianna/og-en.jpg": {
-"hash": "4ba1426884",
-"key": "37c4c6c14c6902e7",
+"hash": "77b24ffc12",
+"key": "da980b414286e42a",
 "patch": "16.24"
 },
 "orianna/og-zh-cn.jpg": {
-"hash": "88650e4280",
-"key": "dc7ec7acc0862966",
+"hash": "f0b4e613f9",
+"key": "c5abb84bcad36300",
 "patch": "16.24"
 },
 "orianna/og.jpg": {
-"hash": "cdb4927926",
-"key": "1b5a3b0733af8127",
+"hash": "f69bd69311",
+"key": "d5b2dfcbbbe6dfdd",
 "patch": "16.24"
 },
 "ornn/og-en.jpg": {
-"hash": "703310ec47",
-"key": "4c41566ccd6e584e",
+"hash": "9907c7e739",
+"key": "9c4dd8e63ce5c52c",
 "patch": "16.24"
 },
 "ornn/og-zh-cn.jpg": {
-"hash": "016d5de73f",
-"key": "fd847cc57f24cf02",
+"hash": "d79436e7e6",
+"key": "00527c28b58d3c98",
 "patch": "16.24"
 },
 "ornn/og.jpg": {
-"hash": "f8ce5d2ef4",
-"key": "b02bc8bde10dcca9",
+"hash": "2a4d6ef091",
+"key": "edc82ea39aeb6682",
 "patch": "16.24"
 },
 "pantheon/og-en.jpg": {
-"hash": "2871cd6bb6",
-"key": "6064a718dc1e11ab",
+"hash": "c82d256b2d",
+"key": "251c5b06aa56cd91",
 "patch": "16.24"
 },
 "pantheon/og-zh-cn.jpg": {
-"hash": "9b195d190a",
-"key": "fe96fad5f8674492",
+"hash": "1d90876602",
+"key": "9b04eefd1138869f",
 "patch": "16.24"
 },
 "pantheon/og.jpg": {
-"hash": "2c6a26061a",
-"key": "6573acb0e5793656",
+"hash": "a088e10b95",
+"key": "739f612d0304fa6e",
 "patch": "16.24"
 },
 "poppy/og-en.jpg": {
@@ -1545,78 +1545,78 @@
 "patch": "16.24"
 },
 "qiyana/og-en.jpg": {
-"hash": "16d9b53772",
-"key": "0191776558e9d665",
+"hash": "48885dafb5",
+"key": "e7a537b6f6572af6",
 "patch": "16.24"
 },
 "qiyana/og-zh-cn.jpg": {
-"hash": "b4be96d091",
-"key": "7e450b3dbcfaafc5",
+"hash": "34bdb9155c",
+"key": "736c4fdfcb7f9351",
 "patch": "16.24"
 },
 "qiyana/og.jpg": {
-"hash": "169c78656f",
-"key": "e6383efdc72616c1",
+"hash": "fcb23d8605",
+"key": "8d0127d5f66c959d",
 "patch": "16.24"
 },
 "quinn/og-en.jpg": {
-"hash": "3d4e8fea09",
-"key": "8046687f5210da11",
+"hash": "a8709a58eb",
+"key": "8908421512fdbb10",
 "patch": "16.24"
 },
 "quinn/og-zh-cn.jpg": {
-"hash": "8b6d85eff6",
-"key": "32d9e62c41e53a35",
+"hash": "fb0bb7f4a4",
+"key": "3e6371765b28e9b1",
 "patch": "16.24"
 },
 "quinn/og.jpg": {
-"hash": "7ab0aef7ad",
-"key": "e5c34dc48473a27c",
+"hash": "3ae6caecee",
+"key": "01fba6782c5e91e4",
 "patch": "16.24"
 },
 "rakan/og-en.jpg": {
-"hash": "cc94adc794",
-"key": "946f6db298599fbb",
+"hash": "23fc536e7d",
+"key": "1a71ce1cd0fbab00",
 "patch": "16.24"
 },
 "rakan/og-zh-cn.jpg": {
-"hash": "2ad3b7b54d",
-"key": "8e77c00285d457a3",
+"hash": "f009434c50",
+"key": "14257a20e0801ea9",
 "patch": "16.24"
 },
 "rakan/og.jpg": {
-"hash": "dec92c7fc8",
-"key": "f00314ade048123c",
+"hash": "32045fc058",
+"key": "ef66d77eb5bbe858",
 "patch": "16.24"
 },
 "rammus/og-en.jpg": {
-"hash": "587c8a2604",
-"key": "f033bdb7a3e6f1c6",
+"hash": "50f8bd5ea8",
+"key": "91b26e913f2c79f7",
 "patch": "16.24"
 },
 "rammus/og-zh-cn.jpg": {
-"hash": "39f6a1ed5c",
-"key": "9f7a0544b058eddf",
+"hash": "c762cec561",
+"key": "91e12792db065089",
 "patch": "16.24"
 },
 "rammus/og.jpg": {
-"hash": "f971d17262",
-"key": "0acb735477bcda6d",
+"hash": "db1063db64",
+"key": "c440c0a6bca26663",
 "patch": "16.24"
 },
 "reksai/og-en.jpg": {
-"hash": "e957344eba",
-"key": "7bf1d68a96d276d3",
+"hash": "8b98ae9230",
+"key": "774d725923bee9dd",
 "patch": "16.24"
 },
 "reksai/og-zh-cn.jpg": {
-"hash": "24233f6b61",
-"key": "c81769d33777e57a",
+"hash": "9aee38b9bf",
+"key": "0ab8898402c3cfa9",
 "patch": "16.24"
 },
 "reksai/og.jpg": {
-"hash": "e236050afd",
-"key": "4576488c043e762f",
+"hash": "3d48338377",
+"key": "3266352e5e4378c3",
 "patch": "16.24"
 },
 "rell/og-en.jpg": {
@@ -1635,33 +1635,33 @@
 "patch": "16.24"
 },
 "renata/og-en.jpg": {
-"hash": "6ad871ccb6",
-"key": "6fd05db76136ac92",
+"hash": "f0c5a7469a",
+"key": "28d3152f8483b70f",
 "patch": "16.24"
 },
 "renata/og-zh-cn.jpg": {
-"hash": "cced127065",
-"key": "15731c56cdb252af",
+"hash": "b02d46389b",
+"key": "dcccde5e73cfef1f",
 "patch": "16.24"
 },
 "renata/og.jpg": {
-"hash": "232bc08d2c",
-"key": "f90874ab6be55d8e",
+"hash": "0b9b04211f",
+"key": "36c997002c659642",
 "patch": "16.24"
 },
 "renekton/og-en.jpg": {
-"hash": "b98da97232",
-"key": "36dfd669b7143a1a",
+"hash": "8f31b270d7",
+"key": "c8c97482392b3e52",
 "patch": "16.24"
 },
 "renekton/og-zh-cn.jpg": {
-"hash": "8cd32d2293",
-"key": "95967a502c285dc1",
+"hash": "7bcd84013c",
+"key": "36122478e352b879",
 "patch": "16.24"
 },
 "renekton/og.jpg": {
-"hash": "51fc6f9e30",
-"key": "51940633ccd41bd7",
+"hash": "f0d7504b31",
+"key": "b640bdb54409c74c",
 "patch": "16.24"
 },
 "rengar/og-en.jpg": {
@@ -1680,123 +1680,123 @@
 "patch": "16.24"
 },
 "riven/og-en.jpg": {
-"hash": "f110f653e9",
-"key": "8b7a94faad773d94",
+"hash": "4f45c362f8",
+"key": "40dd9852b7f73b33",
 "patch": "16.24"
 },
 "riven/og-zh-cn.jpg": {
-"hash": "cb0fb16d57",
-"key": "a3737cde05fbe92d",
+"hash": "e82b6f60b7",
+"key": "3eacf6b68ecea488",
 "patch": "16.24"
 },
 "riven/og.jpg": {
-"hash": "b0da46687b",
-"key": "eb7cda8685600d48",
+"hash": "9d6ccc2c84",
+"key": "b22ce4b34b17ade6",
 "patch": "16.24"
 },
 "rumble/og-en.jpg": {
-"hash": "6e1245cd6d",
-"key": "022fdcfcdd251100",
+"hash": "d8b3628bef",
+"key": "324708cc240b03d1",
 "patch": "16.24"
 },
 "rumble/og-zh-cn.jpg": {
-"hash": "690501d1c2",
-"key": "104731a33d20389d",
+"hash": "95cb77fa06",
+"key": "ef89106304c0cb84",
 "patch": "16.24"
 },
 "rumble/og.jpg": {
-"hash": "345996f30c",
-"key": "8ab4530fe9eb950c",
+"hash": "c7352ca4f0",
+"key": "801355e26609d73b",
 "patch": "16.24"
 },
 "ryze/og-en.jpg": {
-"hash": "d920da2def",
-"key": "efe8a35fff1c4e3e",
+"hash": "1ad27d0034",
+"key": "2a40ec8547439b44",
 "patch": "16.24"
 },
 "ryze/og-zh-cn.jpg": {
-"hash": "a714477fda",
-"key": "1750a49b62ccc4f5",
+"hash": "375074c61b",
+"key": "7238c8cd133765ef",
 "patch": "16.24"
 },
 "ryze/og.jpg": {
-"hash": "945c998d57",
-"key": "519f3db25f86e199",
+"hash": "51897c5f9a",
+"key": "65854cc8fecded8d",
 "patch": "16.24"
 },
 "samira/og-en.jpg": {
-"hash": "09a193928e",
-"key": "56a524cb70b6869c",
+"hash": "5b2ce71627",
+"key": "e99090d935ba4367",
 "patch": "16.24"
 },
 "samira/og-zh-cn.jpg": {
-"hash": "853931993e",
-"key": "1ef7c02eeac714fe",
+"hash": "e278af3d65",
+"key": "eecabb1d17d9a5cf",
 "patch": "16.24"
 },
 "samira/og.jpg": {
-"hash": "23e3ad7ae0",
-"key": "1be4a444ef21114f",
+"hash": "274ca5757a",
+"key": "8c49539c9dd4a054",
 "patch": "16.24"
 },
 "sejuani/og-en.jpg": {
-"hash": "95d2cc56d8",
-"key": "473955d6f93e30e4",
+"hash": "7eb8e2cf5b",
+"key": "6a77f12a25f594ba",
 "patch": "16.24"
 },
 "sejuani/og-zh-cn.jpg": {
-"hash": "1de9bb29be",
-"key": "23ba0396b7ee4755",
+"hash": "56bfe04a74",
+"key": "31a7de022b29d712",
 "patch": "16.24"
 },
 "sejuani/og.jpg": {
-"hash": "1787dc5815",
-"key": "ff3f1d201113454b",
+"hash": "3a9568a5d7",
+"key": "576d74b3350b0495",
 "patch": "16.24"
 },
 "senna/og-en.jpg": {
-"hash": "49e103e145",
-"key": "d6b5e4a9a59e2228",
+"hash": "a5068c82a1",
+"key": "54360c4690ca3fde",
 "patch": "16.24"
 },
 "senna/og-zh-cn.jpg": {
-"hash": "b5c7c7dead",
-"key": "366ca25f75ba4c5b",
+"hash": "4de82fe39b",
+"key": "40595471242e1660",
 "patch": "16.24"
 },
 "senna/og.jpg": {
-"hash": "4d7ba4f053",
-"key": "ca8e7f7b52e57db1",
+"hash": "611c6bd429",
+"key": "008c864a47fd2426",
 "patch": "16.24"
 },
 "seraphine/og-en.jpg": {
-"hash": "fa4d8ecdd3",
-"key": "6e928fa5f1c65eb0",
+"hash": "9e56dad37a",
+"key": "c6a9a219d9aabe43",
 "patch": "16.24"
 },
 "seraphine/og-zh-cn.jpg": {
-"hash": "680ad17b7e",
-"key": "3bc0ffa39f4db36f",
+"hash": "a0f0cc78aa",
+"key": "be7825e9ab8c5c7f",
 "patch": "16.24"
 },
 "seraphine/og.jpg": {
-"hash": "5b508ea385",
-"key": "0e2315a9c1769409",
+"hash": "565637106e",
+"key": "c90699ee31ad4702",
 "patch": "16.24"
 },
 "sett/og-en.jpg": {
-"hash": "9d216a6f62",
-"key": "34f24e53e2ac31f6",
+"hash": "9d332ff438",
+"key": "209d9f0321d8fc0b",
 "patch": "16.24"
 },
 "sett/og-zh-cn.jpg": {
-"hash": "c69fc8efb3",
-"key": "9e64aae80946a3fc",
+"hash": "9df0eb185a",
+"key": "2ea902263657da16",
 "patch": "16.24"
 },
 "sett/og.jpg": {
-"hash": "5da9bd9ff8",
-"key": "26b93770bca950de",
+"hash": "e48ec33be0",
+"key": "fe452ff1a2f3d33b",
 "patch": "16.24"
 },
 "shaco/og-en.jpg": {
@@ -1815,78 +1815,78 @@
 "patch": "16.24"
 },
 "shen/og-en.jpg": {
-"hash": "60180e8247",
-"key": "7d4d25addb0207eb",
+"hash": "f89e99c4eb",
+"key": "ea93d52acb15771e",
 "patch": "16.24"
 },
 "shen/og-zh-cn.jpg": {
-"hash": "8b90f66ab4",
-"key": "a131576c442e2ada",
+"hash": "20e6861b15",
+"key": "23558f70e742324f",
 "patch": "16.24"
 },
 "shen/og.jpg": {
-"hash": "832516c6c7",
-"key": "9802120a6d50cd90",
+"hash": "bdca4d98ae",
+"key": "584e8d982da36090",
 "patch": "16.24"
 },
 "shyvana/og-en.jpg": {
-"hash": "ade941481d",
-"key": "8c15cca0c3734864",
+"hash": "5105d1f8c9",
+"key": "ffd27700df8e2056",
 "patch": "16.24"
 },
 "shyvana/og-zh-cn.jpg": {
-"hash": "83ec503cae",
-"key": "6d5799b14172b924",
+"hash": "f4df2a89d6",
+"key": "9884b1457aa8668a",
 "patch": "16.24"
 },
 "shyvana/og.jpg": {
-"hash": "c0dd810a7a",
-"key": "aea9a0347998b6f1",
+"hash": "f693a78dc4",
+"key": "1e94034ed1c82f01",
 "patch": "16.24"
 },
 "singed/og-en.jpg": {
-"hash": "a2d2853957",
-"key": "8f8df4bbaedfa1c8",
+"hash": "fb00a107d5",
+"key": "964b720fd1634996",
 "patch": "16.24"
 },
 "singed/og-zh-cn.jpg": {
-"hash": "9456e13fbe",
-"key": "97fd6d49d92d56f3",
+"hash": "099a42f52e",
+"key": "0ff699f08e4810e9",
 "patch": "16.24"
 },
 "singed/og.jpg": {
-"hash": "9671f5626c",
-"key": "041c421f3193ddd1",
+"hash": "96403f2f5d",
+"key": "216e41fd4c7aa6a5",
 "patch": "16.24"
 },
 "sion/og-en.jpg": {
-"hash": "f6cfa31dbd",
-"key": "385f5f0e02e6f6f6",
+"hash": "4258f1b9b3",
+"key": "54820d17be4c9b87",
 "patch": "16.24"
 },
 "sion/og-zh-cn.jpg": {
-"hash": "9866e7a4bd",
-"key": "b435bc7a4479f76a",
+"hash": "813cea7782",
+"key": "229c8ba3e0ae0ff1",
 "patch": "16.24"
 },
 "sion/og.jpg": {
-"hash": "6ca465b594",
-"key": "534c368d14ac0e4f",
+"hash": "619d69d15b",
+"key": "43dc83655244155b",
 "patch": "16.24"
 },
 "sivir/og-en.jpg": {
-"hash": "6e68e6bf2a",
-"key": "9d6d26a6bbaedb8b",
+"hash": "fbe761a1d4",
+"key": "f6f1376396b82524",
 "patch": "16.24"
 },
 "sivir/og-zh-cn.jpg": {
-"hash": "47e32fe065",
-"key": "ed8862ac156a7d0c",
+"hash": "82a3a8fc82",
+"key": "bf2ddc2b0f97b86f",
 "patch": "16.24"
 },
 "sivir/og.jpg": {
-"hash": "db70310574",
-"key": "a90fc59886b8596d",
+"hash": "936937bd7a",
+"key": "9616ab16d51decb9",
 "patch": "16.24"
 },
 "skarner/og-en.jpg": {
@@ -1935,18 +1935,18 @@
 "patch": "16.24"
 },
 "soraka/og-en.jpg": {
-"hash": "1c9baa439d",
-"key": "d6e9c69f6abf3668",
+"hash": "b7b6dc785d",
+"key": "36b3766e5247c0d3",
 "patch": "16.24"
 },
 "soraka/og-zh-cn.jpg": {
-"hash": "675d35913b",
-"key": "d138f595d8b0fb32",
+"hash": "27af1762ca",
+"key": "d174c0db6096b692",
 "patch": "16.24"
 },
 "soraka/og.jpg": {
-"hash": "c671237615",
-"key": "a99cf37fe2f1736a",
+"hash": "6987f3607d",
+"key": "9e5e5a11fb948581",
 "patch": "16.24"
 },
 "swain/og-en.jpg": {
@@ -1965,33 +1965,33 @@
 "patch": "16.24"
 },
 "sylas/og-en.jpg": {
-"hash": "2d69540e10",
-"key": "0a5a2ed6ed366c57",
+"hash": "1468aa9308",
+"key": "dad1cae250d13fed",
 "patch": "16.24"
 },
 "sylas/og-zh-cn.jpg": {
-"hash": "fb70530760",
-"key": "0e0a073961459814",
+"hash": "d632120a77",
+"key": "1a751cc6d0b2b49e",
 "patch": "16.24"
 },
 "sylas/og.jpg": {
-"hash": "8042ba09fe",
-"key": "b8c00b086685b8c6",
+"hash": "d9ade3b3ca",
+"key": "7ed7dc9a4910ab2f",
 "patch": "16.24"
 },
 "syndra/og-en.jpg": {
-"hash": "b5811e92df",
-"key": "6b599c90bf8fbf26",
+"hash": "b8f000022f",
+"key": "bb88eb1a17d387ea",
 "patch": "16.24"
 },
 "syndra/og-zh-cn.jpg": {
-"hash": "a50dfdb1b3",
-"key": "dabd222b4928a856",
+"hash": "a54c15e7b9",
+"key": "b675cfc280912600",
 "patch": "16.24"
 },
 "syndra/og.jpg": {
-"hash": "49b76f47b3",
-"key": "870e147547fdfb0c",
+"hash": "50b1946023",
+"key": "6164d0e6d3d3a52a",
 "patch": "16.24"
 },
 "tahmkench/og-en.jpg": {
@@ -2010,33 +2010,33 @@
 "patch": "16.24"
 },
 "taliyah/og-en.jpg": {
-"hash": "9aec3046d3",
-"key": "36f63afc76c15618",
+"hash": "3cfb169c96",
+"key": "4275e1440cb7ddb7",
 "patch": "16.24"
 },
 "taliyah/og-zh-cn.jpg": {
-"hash": "3d8373b5f5",
-"key": "bf993848270e5819",
+"hash": "387d664e13",
+"key": "bb60e42a742dc707",
 "patch": "16.24"
 },
 "taliyah/og.jpg": {
-"hash": "c33f4bf073",
-"key": "56d050ae346eb80b",
+"hash": "3406b669f3",
+"key": "4d7aa55ca8befd98",
 "patch": "16.24"
 },
 "talon/og-en.jpg": {
-"hash": "466d4007be",
-"key": "c3938ebb886339b9",
+"hash": "3e466a2676",
+"key": "79792b7778380327",
 "patch": "16.24"
 },
 "talon/og-zh-cn.jpg": {
-"hash": "4c9f0935eb",
-"key": "c5ba71d25d6d376a",
+"hash": "fd422f3d40",
+"key": "5e78427694cb5bdc",
 "patch": "16.24"
 },
 "talon/og.jpg": {
-"hash": "80f2ad41e8",
-"key": "d39f60596c1395c7",
+"hash": "5292139980",
+"key": "c33657bb419a6318",
 "patch": "16.24"
 },
 "taric/og-en.jpg": {
@@ -2070,33 +2070,33 @@
 "patch": "16.24"
 },
 "thresh/og-en.jpg": {
-"hash": "b357e97f7b",
-"key": "e1679b9b7bb3208d",
+"hash": "51863d9057",
+"key": "ee4fd57290f9beca",
 "patch": "16.24"
 },
 "thresh/og-zh-cn.jpg": {
-"hash": "85aa562a8e",
-"key": "c85a464502f58557",
+"hash": "31696e5188",
+"key": "156e07a44e0c31a1",
 "patch": "16.24"
 },
 "thresh/og.jpg": {
-"hash": "ee71724b44",
-"key": "fd3ed2e414dfc065",
+"hash": "ff5a3aca9c",
+"key": "578e155c7223fe60",
 "patch": "16.24"
 },
 "tristana/og-en.jpg": {
-"hash": "2a7628e742",
-"key": "cbae24ace8ae8d8b",
+"hash": "190f623cda",
+"key": "447a1c79dc88a71d",
 "patch": "16.24"
 },
 "tristana/og-zh-cn.jpg": {
-"hash": "16503b3642",
-"key": "948ba266a9354a3f",
+"hash": "f804ed1476",
+"key": "1bd32cd3f1216fc3",
 "patch": "16.24"
 },
 "tristana/og.jpg": {
-"hash": "3be602c870",
-"key": "f27915d6a99c6f8c",
+"hash": "f1025dbcf1",
+"key": "c10b2e4622a9ffab",
 "patch": "16.24"
 },
 "trundle/og-en.jpg": {
@@ -2115,18 +2115,18 @@
 "patch": "16.24"
 },
 "tryndamere/og-en.jpg": {
-"hash": "0a11c989d9",
-"key": "49fa84af0702fe36",
+"hash": "e441293ad0",
+"key": "2846e7a731e56824",
 "patch": "16.24"
 },
 "tryndamere/og-zh-cn.jpg": {
-"hash": "9a23751415",
-"key": "444ddded049ec167",
+"hash": "046015e8b4",
+"key": "2020ded93c1e267f",
 "patch": "16.24"
 },
 "tryndamere/og.jpg": {
-"hash": "05677be7e0",
-"key": "43e8065862f685e1",
+"hash": "fb32d0da5c",
+"key": "a2b1bf8371823ab3",
 "patch": "16.24"
 },
 "twistedfate/og-en.jpg": {
@@ -2145,93 +2145,93 @@
 "patch": "16.24"
 },
 "twitch/og-en.jpg": {
-"hash": "a993089add",
-"key": "7bf5e331e832b44b",
+"hash": "4b91039b4c",
+"key": "d4b48331e03d1187",
 "patch": "16.24"
 },
 "twitch/og-zh-cn.jpg": {
-"hash": "3f67cb483f",
-"key": "40330563565d7601",
+"hash": "3ce2c7cae5",
+"key": "dc5259f4d25fbcea",
 "patch": "16.24"
 },
 "twitch/og.jpg": {
-"hash": "63fc25f3ef",
-"key": "3998248c48fc480a",
+"hash": "026445bd66",
+"key": "4b7afc7effa363cc",
 "patch": "16.24"
 },
 "udyr/og-en.jpg": {
-"hash": "afc7ed8762",
-"key": "f7b848b7407e9e97",
+"hash": "1eaf67d711",
+"key": "12f7bbf725032195",
 "patch": "16.24"
 },
 "udyr/og-zh-cn.jpg": {
-"hash": "fb085fa29b",
-"key": "3bee925c272b0099",
+"hash": "6eed0114d3",
+"key": "131408b91390db3d",
 "patch": "16.24"
 },
 "udyr/og.jpg": {
-"hash": "7a16726442",
-"key": "83c4dad065cb20fc",
+"hash": "0cb11eb5f2",
+"key": "4dfb0a002ed02641",
 "patch": "16.24"
 },
 "urgot/og-en.jpg": {
-"hash": "ee49f2ccbb",
-"key": "8c0c30aab274fdb4",
+"hash": "5b0b1173e8",
+"key": "b1351ab047cd16e4",
 "patch": "16.24"
 },
 "urgot/og-zh-cn.jpg": {
-"hash": "a03b6094c5",
-"key": "d43159554bf9d648",
+"hash": "f2aa544806",
+"key": "9e946daa6944680e",
 "patch": "16.24"
 },
 "urgot/og.jpg": {
-"hash": "3c4c240179",
-"key": "1b1fbb7c857231f3",
+"hash": "718fe665af",
+"key": "8879b084f5c81ae2",
 "patch": "16.24"
 },
 "varus/og-en.jpg": {
-"hash": "01e632fdaa",
-"key": "dac3825d2eb161de",
+"hash": "d86d522e98",
+"key": "10d8360c781e00d4",
 "patch": "16.24"
 },
 "varus/og-zh-cn.jpg": {
-"hash": "8ea4db07ad",
-"key": "f73ac70a45df5f23",
+"hash": "0de43a8af9",
+"key": "b4272dd5eed3c949",
 "patch": "16.24"
 },
 "varus/og.jpg": {
-"hash": "c6f2df8f87",
-"key": "b8e2fec66a6ed417",
+"hash": "2643382099",
+"key": "88062f8015fe3ea4",
 "patch": "16.24"
 },
 "vayne/og-en.jpg": {
-"hash": "90765cc915",
-"key": "e2fa62c93f136911",
+"hash": "e311d921d5",
+"key": "60dd94bf1b5b9611",
 "patch": "16.24"
 },
 "vayne/og-zh-cn.jpg": {
-"hash": "bf673aba3f",
-"key": "6b3a70feefb099a0",
+"hash": "7d89369b45",
+"key": "d17833f7603f1c6d",
 "patch": "16.24"
 },
 "vayne/og.jpg": {
-"hash": "f1ec3c46f6",
-"key": "76544b116030f56a",
+"hash": "18ffc88ad9",
+"key": "f33ec5dfe8d345ea",
 "patch": "16.24"
 },
 "veigar/og-en.jpg": {
-"hash": "383be69871",
-"key": "67e816f71aa71e7b",
+"hash": "2490d484cb",
+"key": "144f1a597515d186",
 "patch": "16.24"
 },
 "veigar/og-zh-cn.jpg": {
-"hash": "1f94db7267",
-"key": "63c20b9bbc6a238a",
+"hash": "b931203043",
+"key": "cc12b785ddbca96c",
 "patch": "16.24"
 },
 "veigar/og.jpg": {
-"hash": "4a3a674bd2",
-"key": "6b84c0c9d23f9dfd",
+"hash": "9c4b68a300",
+"key": "4fe06a2c6cca9eb5",
 "patch": "16.24"
 },
 "velkoz/og-en.jpg": {
@@ -2250,48 +2250,48 @@
 "patch": "16.24"
 },
 "vex/og-en.jpg": {
-"hash": "698d1bc762",
-"key": "e302740af85f4017",
+"hash": "b4f8faf1a4",
+"key": "a14381bbf92f8696",
 "patch": "16.24"
 },
 "vex/og-zh-cn.jpg": {
-"hash": "c561e4deb5",
-"key": "677ec105d196ef93",
+"hash": "90a9cac55f",
+"key": "932083ab84b4eb87",
 "patch": "16.24"
 },
 "vex/og.jpg": {
-"hash": "f270218a50",
-"key": "02f3891fcd3d0a00",
+"hash": "fb14f1d166",
+"key": "06d312419f2774fe",
 "patch": "16.24"
 },
 "vi/og-en.jpg": {
-"hash": "8f087f2c58",
-"key": "aa7c3afc419a8924",
+"hash": "18995d57ea",
+"key": "a3f7c6255915955d",
 "patch": "16.24"
 },
 "vi/og-zh-cn.jpg": {
-"hash": "21db98415d",
-"key": "3969337d13c83f18",
+"hash": "0279c39cd3",
+"key": "d30fa0b788c5ddfa",
 "patch": "16.24"
 },
 "vi/og.jpg": {
-"hash": "0598e7389c",
-"key": "71debf86f4d63f29",
+"hash": "c9da2d0493",
+"key": "ba16d41ac1ac5445",
 "patch": "16.24"
 },
 "viego/og-en.jpg": {
-"hash": "8547cfe14f",
-"key": "0588e6a1c8cec83d",
+"hash": "9b9b4c090c",
+"key": "957a408e66ab0e89",
 "patch": "16.24"
 },
 "viego/og-zh-cn.jpg": {
-"hash": "6ab655ea0d",
-"key": "a593244a7d9dfc88",
+"hash": "fe0b1184e0",
+"key": "1ad21393773d8522",
 "patch": "16.24"
 },
 "viego/og.jpg": {
-"hash": "6551d591aa",
-"key": "feb968abb555987b",
+"hash": "d2724cbe18",
+"key": "807289d6e608aeee",
 "patch": "16.24"
 },
 "viktor/og-en.jpg": {
@@ -2310,48 +2310,48 @@
 "patch": "16.24"
 },
 "vladimir/og-en.jpg": {
-"hash": "0eee01cf27",
-"key": "96d168ac2743e7bf",
+"hash": "e8375e76f7",
+"key": "07a9b29fffb397bc",
 "patch": "16.24"
 },
 "vladimir/og-zh-cn.jpg": {
-"hash": "3e27f492ce",
-"key": "c224416e03f272c8",
+"hash": "8469edb4fb",
+"key": "40281d9bd89b2cc2",
 "patch": "16.24"
 },
 "vladimir/og.jpg": {
-"hash": "6395e94dd9",
-"key": "53136aeed6eaab29",
+"hash": "73759272d8",
+"key": "2312fd5a978149b4",
 "patch": "16.24"
 },
 "volibear/og-en.jpg": {
-"hash": "bec4791f73",
-"key": "9d12296312b7ead3",
+"hash": "d652d20f64",
+"key": "2642a8ca6a573248",
 "patch": "16.24"
 },
 "volibear/og-zh-cn.jpg": {
-"hash": "1c46f4921d",
-"key": "582cda62cecabbe7",
+"hash": "79e37964a8",
+"key": "278420a0c1fdf061",
 "patch": "16.24"
 },
 "volibear/og.jpg": {
-"hash": "2c9f82d64a",
-"key": "ccc96ec53e55583d",
+"hash": "0c054e8354",
+"key": "bce447a5e49899b1",
 "patch": "16.24"
 },
 "warwick/og-en.jpg": {
-"hash": "253cc78b35",
-"key": "64d1dd50fee16f52",
+"hash": "f3185d88db",
+"key": "48e9185cbf1b25cf",
 "patch": "16.24"
 },
 "warwick/og-zh-cn.jpg": {
-"hash": "909ec81966",
-"key": "5e82d501f07e6a81",
+"hash": "b85fb5aa25",
+"key": "c1f34a1edbe061a3",
 "patch": "16.24"
 },
 "warwick/og.jpg": {
-"hash": "f498eaec4d",
-"key": "c250803b504e3a8c",
+"hash": "b10c024367",
+"key": "2dc1d19319d1ba90",
 "patch": "16.24"
 },
 "xayah/og-en.jpg": {
@@ -2400,18 +2400,18 @@
 "patch": "16.24"
 },
 "yasuo/og-en.jpg": {
-"hash": "c1b4adfd50",
-"key": "f5621854ccd3c92b",
+"hash": "8817c88c47",
+"key": "eef543c89ba9207a",
 "patch": "16.24"
 },
 "yasuo/og-zh-cn.jpg": {
-"hash": "48b22859a2",
-"key": "42211ea2c7c32380",
+"hash": "e4511ab66a",
+"key": "1cd0a9fcec9a3268",
 "patch": "16.24"
 },
 "yasuo/og.jpg": {
-"hash": "5e5555de1e",
-"key": "27e68fe2700f01e2",
+"hash": "c228a6cc9e",
+"key": "9ff0d7796805da24",
 "patch": "16.24"
 },
 "yone/og-en.jpg": {
@@ -2445,33 +2445,33 @@
 "patch": "16.24"
 },
 "yunara/og-en.jpg": {
-"hash": "3504e7219e",
-"key": "71ea769209230381",
+"hash": "7a821766af",
+"key": "aee37b18ed32c738",
 "patch": "16.24"
 },
 "yunara/og-zh-cn.jpg": {
-"hash": "cd855d79b6",
-"key": "4b7b73a6045e174d",
+"hash": "9f6c576a9d",
+"key": "962b262eac813267",
 "patch": "16.24"
 },
 "yunara/og.jpg": {
-"hash": "2b81ddbae2",
-"key": "aef91ac4f411aedc",
+"hash": "5a6001d5de",
+"key": "1524f645dc207cb3",
 "patch": "16.24"
 },
 "yuumi/og-en.jpg": {
-"hash": "51f07c6d8c",
-"key": "881286e70fd01d3c",
+"hash": "bcdb18d191",
+"key": "69260cf168ec2f40",
 "patch": "16.24"
 },
 "yuumi/og-zh-cn.jpg": {
-"hash": "143e2e3713",
-"key": "7ead06d3513e92b4",
+"hash": "6e69137c6d",
+"key": "d55032b6440badfa",
 "patch": "16.24"
 },
 "yuumi/og.jpg": {
-"hash": "14c9d5e1b5",
-"key": "dfc9bcedc8207b94",
+"hash": "cbd52ac53e",
+"key": "335db5a3d8abd417",
 "patch": "16.24"
 },
 "zaahen/og-en.jpg": {
@@ -2490,108 +2490,108 @@
 "patch": "16.24"
 },
 "zac/og-en.jpg": {
-"hash": "db4d661600",
-"key": "d0b500b6e4bde58a",
+"hash": "0bb30243aa",
+"key": "92e5f41f260b8b1e",
 "patch": "16.24"
 },
 "zac/og-zh-cn.jpg": {
-"hash": "0f81f54d1a",
-"key": "cb11fe641aa766d8",
+"hash": "1a92992565",
+"key": "b03cd43a30345dcf",
 "patch": "16.24"
 },
 "zac/og.jpg": {
-"hash": "ed815d03f7",
-"key": "d66d6cfd8533e434",
+"hash": "a033abe9e7",
+"key": "a85312a8bd5ab1b8",
 "patch": "16.24"
 },
 "zed/og-en.jpg": {
-"hash": "394c844edb",
-"key": "88eade24e2c2f535",
+"hash": "dd3b3890d9",
+"key": "31cef282f7afcbce",
 "patch": "16.24"
 },
 "zed/og-zh-cn.jpg": {
-"hash": "07260197bf",
-"key": "db90628f8050adec",
+"hash": "cad5045c97",
+"key": "fbaa7c46decc25a3",
 "patch": "16.24"
 },
 "zed/og.jpg": {
-"hash": "e29c85d10c",
-"key": "3964e6475b83009c",
+"hash": "6c57285fe7",
+"key": "8aa0cbb81885ac84",
 "patch": "16.24"
 },
 "zeri/og-en.jpg": {
-"hash": "5863136fcc",
-"key": "c96f3c8071926221",
+"hash": "ced226f229",
+"key": "5d2a7740159461be",
 "patch": "16.24"
 },
 "zeri/og-zh-cn.jpg": {
-"hash": "db29a42fdc",
-"key": "2dd9e9182f04e363",
+"hash": "2a81aad804",
+"key": "9385e8e6f9b8f2bc",
 "patch": "16.24"
 },
 "zeri/og.jpg": {
-"hash": "6752b4c846",
-"key": "d7237ba9003e8d3b",
+"hash": "d03bc0246b",
+"key": "31d0f1cb7a42cebf",
 "patch": "16.24"
 },
 "ziggs/og-en.jpg": {
-"hash": "1c2f335765",
-"key": "0f233f675c72221b",
+"hash": "faaf512bea",
+"key": "c1be4b73eefa80ec",
 "patch": "16.24"
 },
 "ziggs/og-zh-cn.jpg": {
-"hash": "68023a88e3",
-"key": "90dc537ed4cb279e",
+"hash": "70d010a845",
+"key": "828d71df8f2c71b1",
 "patch": "16.24"
 },
 "ziggs/og.jpg": {
-"hash": "3a307cc921",
-"key": "d3524079cfda7b96",
+"hash": "949e77a0e5",
+"key": "eac1c7ef89d14cd7",
 "patch": "16.24"
 },
 "zilean/og-en.jpg": {
-"hash": "51d4785047",
-"key": "c071a94daccf62c7",
+"hash": "a30acaa622",
+"key": "7110c8b9a9c5d5b9",
 "patch": "16.24"
 },
 "zilean/og-zh-cn.jpg": {
-"hash": "2a61cd8245",
-"key": "c4f7f46aeecc18a1",
+"hash": "143b409f6c",
+"key": "c55bb221a48447d6",
 "patch": "16.24"
 },
 "zilean/og.jpg": {
-"hash": "a39c5aadd9",
-"key": "6e92641387c9d793",
+"hash": "3d46621eee",
+"key": "d11cf24bc05ccc45",
 "patch": "16.24"
 },
 "zoe/og-en.jpg": {
-"hash": "a21cc058b6",
-"key": "b242fa3787705b4f",
+"hash": "03b49a3459",
+"key": "6973d6fdfa87847e",
 "patch": "16.24"
 },
 "zoe/og-zh-cn.jpg": {
-"hash": "9933f2682f",
-"key": "216657c8138a38d6",
+"hash": "19dd611e8b",
+"key": "6fb239ac77b5805f",
 "patch": "16.24"
 },
 "zoe/og.jpg": {
-"hash": "49dd6117b3",
-"key": "a32509ef4090f3ac",
+"hash": "250f6d9b0b",
+"key": "5e260b80fb777677",
 "patch": "16.24"
 },
 "zyra/og-en.jpg": {
-"hash": "104c7d6989",
-"key": "f71c644b29fd4e51",
+"hash": "88ef23d72b",
+"key": "9a1426c1a55c8070",
 "patch": "16.24"
 },
 "zyra/og-zh-cn.jpg": {
-"hash": "68547c79ef",
-"key": "7e9efab22d5003d3",
+"hash": "1940071d34",
+"key": "976e8a9ec23fced3",
 "patch": "16.24"
 },
 "zyra/og.jpg": {
-"hash": "1950a423ec",
-"key": "bd7664375ecd6cb6",
+"hash": "77a85464b8",
+"key": "d71a766d1d891fc9",
 "patch": "16.24"
 }
 }
