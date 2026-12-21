@@ -4845,8 +4845,11 @@
     .header-role-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+        grid-auto-rows: max-content;
+        align-content: start;
         gap: 4px;
         max-height: min(320px, 55vh);
+        max-height: min(480px, 55dvh, max(70px, 100dvh - var(--header-h, 100px) - 146px));
         overflow-y: auto;
         overscroll-behavior: contain;
         padding-right: 2px;
@@ -4861,20 +4864,21 @@
     }
     .header-role-champ {
         display: block;
+        position: relative;
+        width: 100%;
         aspect-ratio: 1;
         border-radius: var(--r-sm, 6px);
         overflow: hidden;
         background: var(--surface-2);
-        /* Tier-coloured square frame, drawn inside the box so it never adds layout. */
-        outline: 2px solid var(--tier-color, var(--border));
-        outline-offset: -2px;
-        transition: outline-color var(--dur-2) var(--ease), filter var(--dur-2) var(--ease);
+        box-sizing: border-box;
+        border: 2px solid var(--tier-color, var(--border));
+        transition: border-color var(--dur-2) var(--ease), filter var(--dur-2) var(--ease);
     }
-    .header-role-champ img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .header-role-champ img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     /* No scale on hover: a scaled edge tile overflows the scrolling grid,
        flashes a scrollbar and reflows the grid out from under the cursor. */
     .header-role-champ:hover,
-    .header-role-champ:focus-visible { outline-color: var(--text); filter: brightness(1.12); }
+    .header-role-champ:focus-visible { border-color: var(--text); filter: brightness(1.12); }
     /* Home role filter reuses the header's connected segments; active tint
        keeps each role's own color. (0,4,0) beats the light-theme chip rules. */
     .role-chips .role-chip-bar { align-self: center; flex: 0 0 auto; }
@@ -6052,6 +6056,8 @@
         .site-header .lang-toggle { padding: 5px 8px; }
         /* Toggle sits mid-header here, so right-anchoring would push the
            panel off the left edge; pin it to the viewport gutters instead. */
+        .header-search-panel .role-seg-bar { width: 100%; }
+        .header-search-panel .role-seg { flex: 1 1 0; min-width: 0; padding: 0; }
         .site-header .header-search-panel {
             position: fixed;
             top: calc(var(--header-h, 56px) + 6px);
@@ -10791,7 +10797,7 @@ html:not(.nfx-off) .champ-page-search .search-wrap{border-radius:6px!important}
 html:not(.nfx-off) .champ-page-search .search-wrap .search{height:48px!important;font-size:16px!important}
 html:not(.nfx-off) :is(.search,.header-search-input,.apool-search){color:var(--nfx-strong)!important;caret-color:var(--nfx-strong)}
 html:not(.nfx-off) :is(.search,.header-search-input,.apool-search)::placeholder{color:var(--nfx-placeholder)!important}
-html:not(.nfx-off) .header-search-panel{background:var(--nfx-panel)!important;border:1px solid var(--nfx-line-soft)!important;border-radius:4px!important}
+html:not(.nfx-off) .header-search-panel{background:var(--surface-raised)!important;border:1px solid var(--nfx-line-soft)!important;border-radius:4px!important}
 
 /* ── header icons at Netflix proportion (icon ≈ 1.4× nav text) ── */
 .header-actions{gap:8px!important}
@@ -11119,6 +11125,10 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 .nav-tabs.more-left { --fade-start:transparent }
 .nav-tabs.more-right { --fade-end:transparent }
 .site-header .nav-tabs .nav-tab { padding:10px 8px!important; white-space:nowrap; text-decoration:none }
+@media (max-width: 480px) {
+    html[lang="zh-Hant"] .site-header .nav-tabs { gap:0!important; padding-inline:8px!important; justify-content:space-between }
+    html[lang="zh-Hant"] .site-header .nav-tabs .nav-tab { padding-inline:4px!important; font-size:clamp(13px,3.9vw,15px)!important }
+}
 .prism-cover { display:none }
 .champ-hero, #view-home[data-view="home"] {
     --prism: radial-gradient(ellipse at 24% 64%,#8669fb,transparent 39%),radial-gradient(ellipse at 78% 34%,#66deff,transparent 38%),linear-gradient(155deg,#fff 12%,#e2ccff 38%,#aacfff 60%,#fff 88%);
@@ -11284,9 +11294,12 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     :lang(en) .prism-title { font-size:49px }
     .prism-ink { display:block; width:fit-content; margin:0 }
     .prism-mode,.prism-caption { font-size:10px }
-    #view-home[data-view="home"] .tier-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 8px }
+    #view-home[data-view="home"] .tier-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px 6px }
     #view-home[data-view="home"] .champ .wr { font-size:14px }
-    #view-home[data-view="home"] .champ .name { font-size:13px }
+    #view-home[data-view="home"] .champ .name { font-size:clamp(12px,3.2vw,13px); left:-3px; right:-3px }
+}
+@media(max-width:359px) {
+    #view-home[data-view="home"] .tier-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
 }
 
 /* Use the home cover's ink, texture and typography with per-champion art. */
@@ -11858,7 +11871,7 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     .feedback-main { padding-top: 28px; }
     .feedback-main h1 { font-size: 24px; }
 }
-</style><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;483cb89af9ee4d1da31ce69cee310b49&quot;}'></script></head><body class='feedback-page'><header class='site-header' data-nosnippet><div class='site-header-inner'><a class='brand' data-nav-tab='home' aria-label='arammeta' href='/'><span class='brand-title' id='site-title' aria-label='arammeta'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a><nav class='nav-tabs' aria-label='主要分頁'><a class='nav-tab' id='tab-champions' data-nav-tab='champions' data-i18n-zh='英雄' data-i18n-en='Champions' href='/champions/'>英雄</a><a class='nav-tab' id='tab-augments' data-nav-tab='augments' data-i18n-zh='增幅' data-i18n-zh-cn='海克斯' data-i18n-en='Augments' href='/augments/'>增幅</a><a class='nav-tab' id='nav-destiny' href='/augments/weapon-of-destiny/' data-href-zh='/augments/weapon-of-destiny/' data-href-zh-cn='/zh-cn/augments/weapon-of-destiny/' data-href-en='/en/augments/weapon-of-destiny/' data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' data-i18n-en='Weapon of Destiny'>命定武器</a><a class='nav-tab' id='tab-changes' data-nav-tab='changes' data-i18n-zh='改版資訊' data-i18n-zh-cn='版本更新' data-i18n-en='Patch Notes' href='/changes/'>改版資訊</a><a class='nav-tab' href='/draft/' data-href-zh='/draft/' data-href-zh-cn='/zh-cn/draft/' data-href-en='/en/draft/' data-i18n-zh='陣容推薦' data-i18n-zh-cn='阵容推荐' data-i18n-en='Draft'>陣容推薦</a><a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧</a></nav><div class='header-actions'><button class='icon-btn theme-toggle' id='theme-toggle' data-theme-toggle type='button' title='切換淺色' aria-label='切換主題'><svg class='icon-sun' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'></path></svg><svg class='icon-moon' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5Z'></path></svg></button><details class='lang-menu' id='lang-menu'><summary class='icon-btn lang-toggle' id='lang-toggle' title='Language' aria-label='Language / 語言: 繁體中文'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'></circle><path d='M2 12h20'></path><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'></path></svg><span id='lang-toggle-label' lang='en'>Language</span></summary><div class='lang-menu-list' role='menu'><button type='button' role='menuitem' data-lang='zh' class='is-active' aria-current='true'>繁體中文</button><button type='button' role='menuitem' data-lang='zh-CN'>简体中文</button><button type='button' role='menuitem' data-lang='en'>English</button></div></details></div></div></header><main class='site-main feedback-main'><h1>意見回饋</h1>
+</style><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;483cb89af9ee4d1da31ce69cee310b49&quot;}'></script></head><body class='feedback-page'><header class='site-header' data-nosnippet><div class='site-header-inner'><a class='brand' data-nav-tab='home' aria-label='arammeta' href='/'><span class='brand-title' id='site-title' aria-label='arammeta'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a><nav class='nav-tabs' aria-label='主要分頁'><a class='nav-tab' id='tab-champions' data-nav-tab='champions' data-i18n-zh='英雄' data-i18n-en='Champions' href='/champions/'>英雄</a><a class='nav-tab' id='tab-augments' data-nav-tab='augments' data-i18n-zh='增幅' data-i18n-zh-cn='海克斯' data-i18n-en='Augments' href='/augments/'>增幅</a><a class='nav-tab' id='nav-destiny' href='/augments/weapon-of-destiny/' data-href-zh='/augments/weapon-of-destiny/' data-href-zh-cn='/zh-cn/augments/weapon-of-destiny/' data-href-en='/en/augments/weapon-of-destiny/' data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' data-i18n-en='Weapon of Destiny'>命定武器</a><a class='nav-tab' id='tab-changes' data-nav-tab='changes' data-i18n-zh='改版資訊' data-i18n-zh-cn='版本更新' data-i18n-en='Patch Notes' href='/changes/'>改版資訊</a><a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧</a></nav><div class='header-actions'><button class='icon-btn theme-toggle' id='theme-toggle' data-theme-toggle type='button' title='切換淺色' aria-label='切換主題'><svg class='icon-sun' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'></path></svg><svg class='icon-moon' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5Z'></path></svg></button><details class='lang-menu' id='lang-menu'><summary class='icon-btn lang-toggle' id='lang-toggle' title='Language' aria-label='Language / 語言: 繁體中文'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'></circle><path d='M2 12h20'></path><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'></path></svg><span id='lang-toggle-label' lang='en'>Language</span></summary><div class='lang-menu-list' role='menu'><button type='button' role='menuitem' data-lang='zh' class='is-active' aria-current='true'>繁體中文</button><button type='button' role='menuitem' data-lang='zh-CN'>简体中文</button><button type='button' role='menuitem' data-lang='en'>English</button></div></details></div></div></header><main class='site-main feedback-main'><h1>意見回饋</h1>
 <form class="feedback-form" data-feedback-form data-endpoint="https://api.arammeta.com/api/feedback" data-locale="zh-Hant">
 <label class="feedback-field"><span class="feedback-label">內容</span>
 <textarea name="message" minlength="5" maxlength="3000" required placeholder="例如：

@@ -11264,12 +11264,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 t.tabIndex = -1;
                 if (on) activeTab = t;
             });
-            const draftLink = document.querySelector('.nav-tab[data-href-zh="/draft/"]');
-            if (draftLink) {
-                draftLink.classList.toggle('active', name === 'draft');
-                if (name === 'draft') draftLink.setAttribute('aria-current', 'page');
-                else draftLink.removeAttribute('aria-current');
-            }
             // Roving tabindex: the selected tab is the only focusable tab.
             if (activeTab) activeTab.tabIndex = 0;
             else if (tabs[0]) tabs[0].tabIndex = 0;
@@ -12873,7 +12867,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
 
     // Prepare the hidden roster on explicit intent without requesting portraits.
-    const draftNav = document.querySelector('.nav-tab[data-href-zh="/draft/"]');
+    const draftNav = document.querySelector('.directory [data-href-zh="/draft/"]');
     draftNav?.addEventListener('pointerenter', renderDraftChampList, { once: true });
     draftNav?.addEventListener('focus', renderDraftChampList, { once: true });
 
@@ -13087,18 +13081,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
         trackEvent('role_filter_click', { role: filterState.role || 'all' });
     });
 
-    // Header search popover: the role segments and name box proxy the list
-    // view's own chips / #champ-search, so filtering logic stays single-sourced.
     const headerSearch = document.getElementById('header-search');
-    function showChampionList() {
-        const list = document.getElementById('view-home');
-        if (!list?.classList.contains('is-active')) setActiveView('champions', false, 'push');
-    }
-    // Clicking a role segment drops an icon-only grid of that role's champions
-    // (All = every champion), ordered by tier then win rate.  Clicking the
-    // active segment again folds it away.  The header name box narrows the
-    // same grid, so role and name combine.
-    let headerRoleGridRole = null;
+    // Start each opening with the full roster. Keep name and role filters local.
+    let headerRoleGridRole = '';
     function renderHeaderRoleGrid(role) {
         const grid = document.getElementById('header-role-grid');
         if (!grid) return;
@@ -13108,7 +13093,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
             seg.classList.toggle('is-active', on);
             seg.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
-        if (role === null) { grid.hidden = true; grid.replaceChildren(); return; }
         const q = (document.getElementById('header-champ-search')?.value || '').trim();
         const tierRank = new Map();
         const cards = [];
@@ -13156,15 +13140,16 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const headerInput = document.getElementById('header-champ-search');
         headerSearch.addEventListener('toggle', () => {
             if (!headerSearch.open) return;
-            const listInput = document.getElementById('champ-search');
-            if (headerInput && listInput) headerInput.value = listInput.value;
-            headerInput?.focus({ preventScroll: true });
+            headerInput.value = '';
+            renderHeaderRoleGrid('');
+            if (matchMedia('(pointer: fine)').matches) headerInput.focus({ preventScroll: true });
         });
         document.addEventListener('click', (ev) => {
             const seg = ev.target.closest('[data-role-seg]');
             if (seg) {
                 const role = seg.getAttribute('data-role-seg') || '';
-                renderHeaderRoleGrid(headerRoleGridRole === role ? null : role);
+                if (!role) headerInput.value = '';
+                renderHeaderRoleGrid(role);
                 return;
             }
             const pick = ev.target.closest('[data-hdr-cid]');
@@ -13182,14 +13167,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             if (headerSearch.open && !headerSearch.contains(ev.target)) headerSearch.open = false;
         });
         headerInput?.addEventListener('input', () => {
-            const listInput = document.getElementById('champ-search');
-            if (!listInput) return;
-            showChampionList();
-            listInput.value = headerInput.value;
-            listInput.dispatchEvent(new Event('input', { bubbles: true }));
-            // Typing with no role picked opens the All grid so matches show here.
-            if (headerRoleGridRole !== null) renderHeaderRoleGrid(headerRoleGridRole);
-            else if (headerInput.value.trim()) renderHeaderRoleGrid('');
+            renderHeaderRoleGrid(headerRoleGridRole);
         });
         headerSearch.addEventListener('keydown', (ev) => {
             if (ev.key === 'Escape') {
@@ -13233,7 +13211,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
         headerSearch.querySelector('.role-seg-bar')
             ?.setAttribute('aria-label', pick('依職業列出英雄', 'List champions by class'));
-        if (headerRoleGridRole !== null) renderHeaderRoleGrid(headerRoleGridRole);
+        if (headerSearch.open) renderHeaderRoleGrid(headerRoleGridRole);
     }
     headerSearchReady = true;
     syncHeaderSearchLabels();
