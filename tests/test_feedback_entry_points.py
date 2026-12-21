@@ -77,6 +77,7 @@ class FeedbackEntryPointTests(unittest.TestCase):
         assert row is not None
         self.assertIn("class='gh-star'", row.group(1))
         self.assertIn("class='feedback-fab'", row.group(1))
+        self.assertNotIn("/contact/", row.group(1))
         self.assertNotIn("feedback-anchor", shell)
 
     def test_floating_link_keeps_icon_and_localized_accessible_name(self) -> None:
@@ -84,7 +85,7 @@ class FeedbackEntryPointTests(unittest.TestCase):
         icon = next(attrs for tag, attrs in tags if tag == "svg")
         self.assertEqual(icon["aria-hidden"], "true")
         tip = next(attrs for tag, attrs in tags if tag == "span")
-        self.assertEqual(tip["data-i18n-zh"], "回饋")
+        self.assertEqual(tip["data-i18n-zh"], "回饋與聯絡")
         self.assertTrue(tip["data-i18n-zh-cn"])
         self.assertTrue(tip["data-i18n-en"])
 

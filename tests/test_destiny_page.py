@@ -255,6 +255,8 @@ def test_destiny_page_renders_slots_visible_faq_footer_and_beacon(tmp_path):
     assert "static.cloudflareinsights.com/beacon.min.js" in en
     # 4. Round 1-4 slot strength strip (no raw game counts)
     assert "<section class='dw-slots'" in en
+    assert "dw-crumb" not in en and "dw-slot-all" not in en
+    assert "Overall win rate" in en and en.index("dw-method") > en.index("dw-table")
     assert ">R1<" in en and "52.7%" in en
     assert "dw-slot-neg" in en and ">R4<" in en and "-0.6%" in en
     assert "3255020" not in en and "1881807" not in en
@@ -315,3 +317,8 @@ def test_estimate_explains_baseline_and_does_not_endorse_common_only(tmp_path):
     page = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert ">勝率 55.0%</span>" in page and "常見首件" in page
     assert "每場只計一件" in page and "class='dw-tag'" not in page
+
+
+def test_six_common_items_by_default():
+    rows = [{"best": {"id": str(i), "name": str(i), "icon": "", "lift": 0}} for i in range(7)]
+    assert len(destiny_common_items(rows)) == 6
