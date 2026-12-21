@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import unittest
 
+from aram_nn.site.champion_search import CHAMPION_SEARCH_ALIASES
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,11 +25,8 @@ class ChampionSearchBehaviorTests(unittest.TestCase):
         # Exercise the real first-paint index builder without starting analytics.
         nodes = [n for n in ast.walk(tree) if (
             isinstance(n, ast.FunctionDef) and n.name in {"_add_search_terms", "_champ_search_blob"}
-        ) or (
-            isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)
-            and n.target.id == "_CHAMPION_SEARCH_ALIASES"
         )]
-        namespace: dict = {}
+        namespace: dict = {"_CHAMPION_SEARCH_ALIASES": CHAMPION_SEARCH_ALIASES}
         exec(compile(ast.Module(body=nodes, type_ignores=[]), "search-index", "exec"), namespace)
         champs = json.loads((ROOT / "docs/api/tier-list.json").read_text(encoding="utf-8"))["champs"]
         names = json.loads((ROOT / "docs/api/names-zh-cn.json").read_text(encoding="utf-8"))
@@ -94,8 +93,9 @@ class SiteSearchContractTests(unittest.TestCase):
         self.assertNotIn("id='search-scope'", self.render)
         self.assertNotIn("data-search-scope='all'", self.render)
         self.assertIn("searchAriaChampion", self.js)
+        aliases = {name for names in CHAMPION_SEARCH_ALIASES.values() for name in names}
         for alias in ("腎", "莫甘娜", "模乾那", "EZ", "火人", "死歌", "死哥"):
-            self.assertIn(alias, self.render)
+            self.assertIn(alias, aliases)
 
     def test_header_query_filters_role_grid(self) -> None:
         start = self.js.index("function renderHeaderRoleGrid(role)")
@@ -103,10 +103,12 @@ class SiteSearchContractTests(unittest.TestCase):
         self.assertIn("getElementById('header-champ-search')", block)
         self.assertIn("searchMatchesText(card.getAttribute('data-champion-search')", block)
         self.assertIn("header-role-empty", block)
-        self.assertIn("else if (headerInput.value.trim()) renderHeaderRoleGrid('')", self.js)
+        self.assertIn("if (!role) headerInput.value = '';", self.js)
+        self.assertIn("renderHeaderRoleGrid('');", self.js)
+        self.assertIn("grid-auto-rows: max-content", self.css)
 
     def test_header_toggle_is_accent_filter_icon(self) -> None:
-        self.assertIn("<path d='M4 5h16l-6 7.5V19l-4-2v-4.5z'></path>", self.render)
+        self.assertIn("<path d='M4.2 4h15.6", self.render)
         start = self.css.index(".site-header .header-search > summary {")
         self.assertIn("color: var(--accent);", self.css[start:start + 600])
         self.assertIn("background: var(--accent);", self.css[start:start + 1400])

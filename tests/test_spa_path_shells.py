@@ -493,7 +493,7 @@ class SpaPathShellTests(unittest.TestCase):
                 font_region = "SC" if lang == "zh-Hans" else "TC"
                 self.assertIn(f"family=Noto+Sans+{font_region}:wght@400;500;600;700", page)
                 self.assertIn(f"href='{prefix}/augments/weapon-of-destiny/'", page)
-                self.assertIn(f"href='{prefix}/draft/'", page)
+                self.assertNotIn(f"href='{prefix}/draft/'", page.split("</header>", 1)[0])
                 self.assertIn(f"href='{prefix}/augments/'", page)
                 self.assertNotIn("aria-controls='view-", page)
             cn = (root / "zh-cn/feedback/index.html").read_text(encoding="utf-8")
