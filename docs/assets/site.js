@@ -10395,56 +10395,20 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 title: 'What moved this patch',
                 close: 'Close patch changes',
                 tabs: { heroes: 'Heroes', augments: 'Augments', items: 'Items' },
-                summaryBase: 'Compared with',
-                summarySample: 'Sample',
-                summaryRule: 'Signal',
-                summaryRuleText: `heroes >= ${changes.minHeroGames || 0} games`,
                 noData: 'No baseline patch data is available for this build.',
-                heroUp: 'Biggest hero climbs',
-                heroDown: 'Biggest hero drops',
-                itemUp: 'Item win-rate climbs',
-                itemDown: 'Item win-rate drops',
-                augmentUp: 'Augment win-rate climbs',
-                augmentDown: 'Augment win-rate drops',
-                augmentNote: 'By augment picks this patch; only augments with enough sample in both patches are shown.',
-                champItemUp: 'Hero-item spikes',
-                champItemDown: 'Hero-item slumps',
-                champAugUp: 'Hero-augment spikes',
-                champAugDown: 'Hero-augment slumps',
-                champAugNote: 'Only pairings taken by at least 5% of that champion’s games in both patches; compares lift relative to the champion’s own baseline.',
+                augmentNote: 'Only augments with enough sample in both patches are shown.',
                 itemNote: 'Core items only; boots and augment-gated rewards are excluded.',
-                games: 'games',
-                uses: 'uses',
-                lift: 'lift',
             };
         }
         const zhLabels = {
             button: '版本變動',
             kicker: range,
-            title: '這版誰變多了',
+            title: '本版重點',
             close: '關閉版本變動',
             tabs: { heroes: '英雄', augments: '增幅', items: '裝備' },
-            summaryBase: '比較基準',
-            summarySample: '樣本',
-            summaryRule: '訊號門檻',
-            summaryRuleText: `英雄 >= ${changes.minHeroGames || 0} 場`,
-            noData: '這次 build 沒有可比較的上一版資料。',
-            heroUp: '勝率提升最多',
-            heroDown: '勝率下降最多',
-            itemUp: '裝備勝率提升',
-            itemDown: '裝備勝率下降',
-            augmentUp: '增幅勝率提升',
-            augmentDown: '增幅勝率下降',
-            augmentNote: '依本版增幅選用次數比較；只列兩版樣本都足夠的增幅。',
-            champItemUp: '搭配突然變好',
-            champItemDown: '搭配突然變差',
-            champAugUp: '增幅突然變好',
-            champAugDown: '增幅突然變差',
-            champAugNote: '只列兩版都被該英雄至少 5% 場次選用的增幅；比較的是相對該英雄 baseline 的 lift 變動。',
+            noData: '尚無可比較的資料。',
+            augmentNote: '只列兩版樣本都足夠的增幅。',
             itemNote: '只看核心裝備，不含鞋子與增幅限定獎勵。',
-            games: '場',
-            uses: '次',
-            lift: 'lift',
         };
         return currentLang === 'zh-CN' ? localizeZhCN(zhLabels) : zhLabels;
     }
@@ -10479,167 +10443,47 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return entity.name_zh || entity.name || entity.name_en || entity.alias || entity.id || '';
     }
 
-    // ---- Slope ledger: every row in a tab shares ONE axis so bar length is a
-    // real, comparable quantity (baseline -> current).  The reference tick is
-    // 50% WR for win-rate tabs and 0 for lift tabs; the axis always includes it
-    // so "crossed the line" reads at a glance. ----
-    function changeAxis(rows, baseKey, curKey, ref) {
-        let lo = ref, hi = ref;
-        (rows || []).forEach(r => {
-            const a = Number(r[baseKey] || 0), b = Number(r[curKey] || 0);
-            if (a < lo) lo = a; if (b < lo) lo = b;
-            if (a > hi) hi = a; if (b > hi) hi = b;
-        });
-        const pad = Math.max((hi - lo) * 0.08, 0.005);
-        return { lo: lo - pad, hi: hi + pad, ref };
+    function changeGroup(rows, up, labels) {
+        const title = up ? pickLang('勝率上升', 'Win rate up') : pickLang('勝率下降', 'Win rate down');
+        const entries = (rows || []).filter(r => up ? r.delta > 0 : r.delta < 0)
+            .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 10);
+        const picks = entries.map(row => {
+            const name = localizedEntityName(row);
+            const detail = escHtml(`${name}　${pct(row.baseline_wr)} → ${pct(row.current_wr)} (${signed(row.delta)})`);
+            const hero = activeUpdateTab === 'heroes';
+            const aug = activeUpdateTab === 'augments';
+            const art = hero || aug
+                ? `<img class="change-image" src="${escHtml(hero ? row.image : row.icon)}" alt="" loading="lazy">`
+                : itemIconHtml(row, 'change-image');
+            const major = Math.abs(row.delta) >= 0.02;
+            const badge = `<b class="change-magnitude${major ? ' is-major' : ''}" aria-hidden="true">${signed(row.delta)}</b>`;
+            return `<button class="change-pick" type="button" aria-pressed="false" aria-label="${detail}"
+                    ${hero ? `data-hero="${Number(row.id)}"` : ''}>
+                <span class="change-art${aug ? ' is-augment' : ''}">${art}${badge}</span>
+                <span class="change-pick-name">${escHtml(name)}</span>
+            </button>`;
+        }).join('');
+        return `<section class="change-column is-${up ? 'up' : 'down'}">
+            <h3 class="change-column-title"><span>${escHtml(title)}</span></h3>
+            <div class="change-icons">${picks || escHtml(labels.noData)}</div>
+            <div class="change-readout" aria-live="polite"></div>
+        </section>`;
     }
 
-    function changeTrack(base, cur, axis) {
-        const span = (axis.hi - axis.lo) || 1;
-        const pos = v => Math.min(100, Math.max(0, ((Number(v || 0) - axis.lo) / span) * 100));
-        const a = pos(base), b = pos(cur), r = pos(axis.ref);
-        const left = Math.min(a, b), width = Math.max(Math.abs(b - a), 0.6);
-        const dir = Number(cur || 0) >= Number(base || 0) ? 'up' : 'down';
-        return `
-            <span class="change-track" aria-hidden="true">
-                <i class="change-track-ref" style="left:${r.toFixed(2)}%"></i>
-                <i class="change-track-bar ${dir}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%"></i>
-                <i class="change-track-base" style="left:${a.toFixed(2)}%"></i>
-                <i class="change-track-now ${dir}" style="left:${b.toFixed(2)}%"></i>
-            </span>
-        `;
-    }
-
-    function changeTierMark(from, to) {
-        if (!from && !to) return '';
-        return `<span class="change-tier"><b>${escHtml(from || '—')}</b><span class="change-tier-arrow">→</span><b>${escHtml(to || '—')}</b></span>`;
-    }
-
-    function changeHeroRow(row, axis) {
-        const labels = changeLabels();
-        const name = localizedEntityName(row);
-        const title = `${name} ${signed(row.delta || 0)}`;
-        const meta = `${pct(row.baseline_wr || 0)} → ${pct(row.current_wr || 0)} · ${fmtInt(row.current_games)} ${labels.games}`;
-        return `
-            <button class="change-row" type="button" data-change-cid="${row.id}" title="${escHtml(title)}">
-                <img class="change-icon" src="${escHtml(row.image || '')}" alt="" loading="lazy">
-                <span class="change-text">
-                    <span class="change-name">${escHtml(name)}${changeTierMark(row.baseline_tier, row.current_tier)}</span>
-                    <span class="change-meta">${escHtml(meta)}</span>
-                </span>
-                ${changeTrack(row.baseline_wr, row.current_wr, axis)}
-                <span class="change-delta ${liftToneClass(row.delta)}">${signed(row.delta || 0)}</span>
-            </button>
-        `;
-    }
-
-    function changeItemRow(row, axis) {
-        const labels = changeLabels();
-        const name = localizedEntityName(row);
-        const title = `${name} ${signed(row.delta || 0)}`;
-        const meta = `${pct(row.baseline_wr || 0)} → ${pct(row.current_wr || 0)} · ${fmtInt(row.current_games)} ${labels.uses}`;
-        return `
-            <div class="change-row" title="${escHtml(title)}">
-                ${itemIconHtml(row, 'change-icon')}
-                <span class="change-text">
-                    <span class="change-name">${escHtml(name)}</span>
-                    <span class="change-meta">${escHtml(meta)}</span>
-                </span>
-                ${changeTrack(row.baseline_wr, row.current_wr, axis)}
-                <span class="change-delta ${liftToneClass(row.delta)}">${signed(row.delta || 0)}</span>
-            </div>
-        `;
-    }
-
-    function changeChampItemRow(row, axis) {
-        const labels = changeLabels();
-        const champ = row.champ || {};
-        const item = row.item || {};
-        const champName = localizedEntityName(champ);
-        const itemName = localizedEntityName(item);
-        const title = `${champName} + ${itemName} ${signed(row.delta || 0)}`;
-        const meta = `${labels.lift} ${signed(row.baseline_lift || 0)} → ${signed(row.current_lift || 0)} · WR ${pct(row.current_wr || 0)} · ${fmtInt(row.current_games)} ${labels.uses}`;
-        return `
-            <button class="change-row" type="button" data-change-cid="${champ.id}" title="${escHtml(title)}">
-                <span class="change-duo">
-                    <img src="${escHtml(champ.image || '')}" alt="" loading="lazy">
-                    ${itemIconHtml(item, 'change-item-icon')}
-                </span>
-                <span class="change-text">
-                    <span class="change-name">${escHtml(champName)}<span class="change-plus">+</span>${escHtml(itemName)}</span>
-                    <span class="change-meta">${escHtml(meta)}</span>
-                </span>
-                ${changeTrack(row.baseline_lift, row.current_lift, axis)}
-                <span class="change-delta ${liftToneClass(row.delta)}">${signed(row.delta || 0)}</span>
-            </button>
-        `;
-    }
-
-    function changeChampAugRow(row, axis) {
-        const labels = changeLabels();
-        const champ = row.champ || {};
-        const aug = row.augment || {};
-        const champName = localizedEntityName(champ);
-        const augName = localizedEntityName(aug);
-        const title = `${champName} + ${augName} ${signed(row.delta || 0)}`;
-        const meta = `${labels.lift} ${signed(row.baseline_lift || 0)} → ${signed(row.current_lift || 0)} · WR ${pct(row.current_wr || 0)} · ${fmtInt(row.current_games)} ${labels.uses}`;
-        return `
-            <button class="change-row" type="button" data-change-cid="${champ.id}" title="${escHtml(title)}">
-                <span class="change-duo">
-                    <img src="${escHtml(champ.image || '')}" alt="" loading="lazy">
-                    <img class="change-aug-icon" src="${escHtml(aug.icon || '')}" alt="" loading="lazy">
-                </span>
-                <span class="change-text">
-                    <span class="change-name">${escHtml(champName)}<span class="change-plus">+</span>${escHtml(augName)}</span>
-                    <span class="change-meta">${escHtml(meta)}</span>
-                </span>
-                ${changeTrack(row.baseline_lift, row.current_lift, axis)}
-                <span class="change-delta ${liftToneClass(row.delta)}">${signed(row.delta || 0)}</span>
-            </button>
-        `;
-    }
-
-    // The axis legend sits in a footer row that shares the row grid, so its
-    // labels land exactly under the track column of that list.
-    function changeAxisLegend(axis, kind) {
-        const fmt = kind === 'lift' ? signed : pct;
-        const span = (axis.hi - axis.lo) || 1;
-        const r = Math.min(100, Math.max(0, ((axis.ref - axis.lo) / span) * 100));
-        return `
-            <div class="change-axis-row" aria-hidden="true">
-                <span></span><span></span>
-                <span class="change-axis">
-                    <span>${escHtml(fmt(axis.lo))}</span>
-                    <span class="change-axis-ref" style="left:${r.toFixed(2)}%">${escHtml(fmt(axis.ref))}</span>
-                    <span>${escHtml(fmt(axis.hi))}</span>
-                </span>
-                <span></span>
-            </div>
-        `;
-    }
-
-    function changeColumn(title, rows, renderer, axis, dir, kind, duo) {
-        const labels = changeLabels();
-        const body = rows && rows.length
-            ? rows.map(r => renderer(r, axis)).join('') + changeAxisLegend(axis, kind)
-            : `<div class="change-empty">${escHtml(labels.noData)}</div>`;
-        return `
-            <div class="change-column is-${dir}${duo ? ' is-duo' : ''}">
-                <h3 class="change-column-title"><span>${escHtml(title)}</span><small>${rows ? rows.length : 0}</small></h3>
-                <div class="change-list">${body}</div>
-            </div>
-        `;
-    }
-
-    function changeLedger(up, down, renderer, labelsUp, labelsDown, baseKey, curKey, ref, kind) {
-        const axis = changeAxis([...(up || []), ...(down || [])], baseKey, curKey, ref);
-        const duo = renderer === changeChampItemRow || renderer === changeChampAugRow;
-        return `
-            <div class="change-grid">
-                ${changeColumn(labelsUp, up || [], renderer, axis, 'up', kind, duo)}
-                ${changeColumn(labelsDown, down || [], renderer, axis, 'down', kind, duo)}
-            </div>
-        `;
+    function toggleChangePick(pick) {
+        const group = pick.closest('.change-column');
+        const show = pick.getAttribute('aria-pressed') !== 'true';
+        group.querySelectorAll('.change-pick').forEach(el =>
+            el.setAttribute('aria-pressed', String(show && el === pick)));
+        const out = group.querySelector('.change-readout');
+        out.textContent = show ? pick.getAttribute('aria-label') : '';
+        if (show && pick.dataset.hero) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.changeCid = pick.dataset.hero;
+            button.textContent = pickLang('英雄分析 ↗', 'Champion details ↗');
+            out.append(button);
+        }
     }
 
     // Official Mayhem augment patch notes, keyed by the public patch number
@@ -10649,6 +10493,27 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // after_en]; before === null marks a new effect.  `en` / *_en carry the
     // official English patch-note wording (leagueoflegends.com en-us notes).
     const PATCH_NOTES = {
+        '26.24': [
+            { id: '2134', zh: '高能量場域', en: 'Surge Field', changes: [
+                ['重製', 'Rework', '', '施放召喚師技能後展開場域10秒，冷卻60秒。在場內獲得40%跑速、150技能加速，飛彈額外造成對敵傷害的30%。', undefined, '', 'Cast the summoner spell to create a 10s zone (60s cooldown). Inside, gain 40% move speed and 150 ability haste. Missiles repeat 30% of the damage you deal.'],
+            ] },
+            { id: '3060', zh: '一片歌手', en: 'One-Hit Wonder', changes: [
+                ['效果', 'Effect', null, '現在也會轉換單一技能的技能加速。', 'up', null, 'Haste specific to an ability slot now counts toward the conversion.'],
+            ] },
+            { id: '2141', zh: '究極九頭蛇', en: 'Ultra Hydra', changes: [
+                ['主動傷害（目標／其他敵人）', 'Active (target / others)', '6% / 10% 最大生命', '4% / 7% 最大生命', 'down', '6% / 10% max HP', '4% / 7% max HP'],
+                ['被動傷害', 'Passive damage', '80%物攻 + 2%最大生命', '60%物攻 + 2%最大生命', 'down', '80% AD + 2% max HP', '60% AD + 2% max HP'],
+            ] },
+            { id: '2143', zh: '升級突破天際', en: 'Upgrade Sundered Sky', changes: [['已損失生命回復', 'Missing HP restored', '9%', '15%', 'up']] },
+            { id: '3052', zh: '讓專業的來', en: 'Hands Off the Talent', changes: [['最遠距離額外命中傷害', 'Extra on-hit damage at max range', '15%額外物攻 + 20%魔攻', '22%額外物攻 + 20%魔攻', 'up', '15% bonus AD + 20% AP', '22% bonus AD + 20% AP']] },
+            { id: '1001', zh: '泰坦的決意', en: "Titan's Resolve", changes: [['重型武裝每級所需層數', 'Stacks per Juggernautmaxxing level', '7', '8', 'down']] },
+            { id: '3116', zh: '全面擊潰', en: "Take 'em Down Down Down", changes: [['觸發傷害', 'Proc damage', '17%已損失生命', '75–275 + 10%已損失生命', undefined, '17% missing HP', '75–275 + 10% missing HP']] },
+            { id: '3018', zh: '狂暴一擊', en: 'Big Shot', changes: [['物攻加成', 'Bonus AD', '25%額外物攻', '40 + 10%額外物攻', undefined, '25% bonus AD', '40 + 10% bonus AD']] },
+            { id: '3071', zh: '銅管爆破', en: 'Brass Blast', changes: [
+                ['傷害下限', 'Minimum damage', '120–140 + 70%額外物攻 + 50%魔攻', '90–160 + 80%額外物攻 + 60%魔攻', undefined, '120–140 + 70% bonus AD + 50% AP', '90–160 + 80% bonus AD + 60% AP'],
+                ['傷害上限', 'Maximum damage', '200–600 + 115%額外物攻 + 80%魔攻', '200–700 + 125%額外物攻 + 90%魔攻', undefined, '200–600 + 115% bonus AD + 80% AP', '200–700 + 125% bonus AD + 90% AP'],
+            ] },
+        ],
         '26.23': [
             { id: '3265', zh: '全面強化', en: 'Fortified', changes: [['效果', 'Effect', null, '獲得20物防，接著額外物防提高25%。', undefined, null, 'Gain 20 Armor, then increase your bonus Armor by 25%.']] },
             { id: '3264', zh: '祕術衛士', en: 'Mystic Guard', changes: [['效果', 'Effect', null, '獲得20魔防，接著額外魔防提高25%。', undefined, null, 'Gain 20 Magic Resist, then increase your bonus Magic Resist by 25%.']] },
@@ -10735,8 +10600,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 </article>
             `;
         }).join('');
-        const note = pickLang('官方增幅平衡調整；文字取自更新公告。', 'Official augment balance changes, as worded in the patch notes.');
-        return `<div class="patch-notes-grid">${cards}</div><p class="change-note">${escHtml(note)}</p>`;
+        return `<div class="patch-notes-grid">${cards}</div>`;
     }
 
     function renderChangeTabContent(changes, labels) {
@@ -10747,16 +10611,13 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!changes || !changes.currentPatch) {
             return `<div class="change-empty">${escHtml(labels.noData)}</div>`;
         }
-        const note = text => `<p class="change-note">${escHtml(text)}</p>`;
-        if (activeUpdateTab === 'items') {
-            return changeLedger(changes.itemRisers, changes.itemFallers, changeItemRow, labels.itemUp, labels.itemDown, 'baseline_wr', 'current_wr', 0.5, 'wr')
-                + note(labels.itemNote);
-        }
-        if (activeUpdateTab === 'augments') {
-            return changeLedger(changes.augmentRisers, changes.augmentFallers, changeItemRow, labels.augmentUp, labels.augmentDown, 'baseline_wr', 'current_wr', 0.5, 'wr')
-                + note(labels.augmentNote);
-        }
-        return changeLedger(changes.heroRisers, changes.heroFallers, changeHeroRow, labels.heroUp, labels.heroDown, 'baseline_wr', 'current_wr', 0.5, 'wr');
+        const key = { heroes: 'hero', augments: 'augment', items: 'item' }[activeUpdateTab];
+        const up = changeGroup(changes[key + 'Risers'], true, labels);
+        const down = changeGroup(changes[key + 'Fallers'], false, labels);
+        const note = labels[key + 'Note'];
+        return `<div class="change-grid">${up}${down}</div>`
+            + (note ? `<p class="change-note">${escHtml(note)}</p>` : '');
+
     }
 
     function renderUpdatesPanel() {
@@ -10790,6 +10651,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (title) title.textContent = labels.title || copy.updatesTitle;
         if (close) close.setAttribute('aria-label', labels.close || copy.updatesClose);
         if (list) {
+            const region = currentLang === 'en' ? 'en-us' : 'zh-tw';
+            const source = hasNotes && displayPatch(changes.currentPatch) === '26.24'
+                ? 'game-updates/league-of-legends-patch-26-24-notes/' : 'tags/patch-notes/';
+            const sourceLink = `<p class="change-note"><a href="https://www.leagueoflegends.com/${region}/news/${source}" target="_blank" rel="noopener">${escHtml(pickLang('Riot 官方更新公告', 'Riot patch notes'))} ↗</a></p>`;
             const tabEntries = hasNotes
                 ? [['notes', pickLang('更新說明', 'Patch notes')], ...Object.entries(labels.tabs)]
                 : Object.entries(labels.tabs);
@@ -10799,17 +10664,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     ${escHtml(label)}
                 </button>
             `).join('');
-            const summary = changes.currentPatch ? `
-                <dl class="change-summary">
-                    <div><dt>${escHtml(labels.summaryBase)}</dt><dd>${escHtml(displayPatch(changes.baselinePatch))}</dd></div>
-                    <div><dt>${escHtml(labels.summarySample)}</dt><dd>${fmtInt(changes.currentGames)} <span class="change-summary-vs">/ ${fmtInt(changes.baselineGames)}</span></dd></div>
-                    <div><dt>${escHtml(labels.summaryRule)}</dt><dd>${escHtml(labels.summaryRuleText)}</dd></div>
-                </dl>
-            ` : '';
             list.innerHTML = `
                 <div class="change-tabs" role="tablist">${tabHtml}</div>
+                ${!hasNotes ? sourceLink : ''}
                 ${renderChangeTabContent(changes, labels)}
-                ${summary}
+                ${activeUpdateTab === 'notes' ? sourceLink : ''}
             `;
         }
     }
@@ -12612,6 +12471,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
             updateTabChosen = true;
             renderUpdatesPanel();
             trackEvent('patch_change_tab', { tab: activeUpdateTab });
+            return;
+        }
+        const pick = ev.target.closest('.change-pick');
+        if (pick) {
+            toggleChangePick(pick);
             return;
         }
         const changeCid = ev.target.closest('[data-change-cid]');
