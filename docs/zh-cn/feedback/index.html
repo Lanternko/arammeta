@@ -3895,14 +3895,19 @@
         box-sizing: border-box;
     }
     .site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
-    /* In-content unit: between the first tiers on the list, under the champion hero. */
-    .site-ad-slot--mobile ins { min-height: 60px; }
-    [data-ad-host="mobile-t3"]:empty { min-height: 1px; }
-    @media (min-width: 701px) {
-        [data-ad-host="mobile-t3"] { display: none; }
-    }
+    /* In-content units: after T1, T3 and the last tier, and below the champion's data. */
+    [data-ad-host]:empty { min-height: 1px; }
     .site-ad-slot.site-ad-slot--inline { margin: 4px auto 20px; }
-    .site-ad-slot.site-ad-slot--champ { margin: 16px auto; }
+    [data-ad-host="champ"] .site-ad-slot--inline { margin-top: 20px; }
+    /* Takes the place of a blocked unit. */
+    .support-note {
+        margin: 4px auto 20px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--text-muted, #8d96a0);
+        text-align: center;
+        text-wrap: balance;
+    }
     .site-ad-label {
         display: block;
         margin-bottom: 8px;

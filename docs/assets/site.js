@@ -11946,7 +11946,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         champPageSlugNow = '';
         const host = document.getElementById('champ-page-host');
         if (host) host.innerHTML = '';
-        champAdNode = null;
+        champAdHost = null;
         champAdCid = '';
         closeChampSearchResults();
     }
@@ -11956,8 +11956,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // filled), and the champion-page unit survives same-champion re-renders
     // (secondary data, language) so those never request a second ad.
     var AD_INLINE = (__BUILD && __BUILD.adInline) || null;
-    var champAdNode = null;
+    var champAdHost = null;
     var champAdCid = '';
+    var adScriptCheck = null;
     function buildInlineAd(extraClass, slotId) {
         const aside = document.createElement('aside');
         aside.className = `site-ad-slot ${extraClass == null ? 'site-ad-slot--inline' : extraClass}`.trim();
@@ -11979,7 +11980,62 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
     function pushInlineAd(aside) {
         try { (window.adsbygoogle = window.adsbygoogle || []).push({}); }
-        catch (err) { console.warn('ad push failed', err); aside.remove(); }
+        catch (err) { console.warn('ad push failed', err); aside.remove(); return; }
+        replaceBlockedAd(aside);
+    }
+    // 'blocked' needs Google to be reachable apart from its ad host, so readers
+    // on a failing network are not told to turn off a blocker they do not have.
+    function adScriptState() {
+        adScriptCheck = adScriptCheck || (async () => {
+            if (document.readyState !== 'complete') {
+                await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+            }
+            const tag = document.querySelector('script[src*="adsbygoogle.js"]');
+            if (!tag || (window.adsbygoogle && window.adsbygoogle.loaded)) return 'ok';
+            const reachable = url => fetch(url, { mode: 'no-cors' }).then(() => true, () => false);
+            if (await reachable(tag.src)) return 'ok';
+            return await reachable('https://www.gstatic.com/generate_204') ? 'blocked' : 'unreachable';
+        })();
+        return adScriptCheck;
+    }
+    // Without the script the frame would stay empty: drop it, and for a blocker
+    // leave one line in the page's main slot. AdSense forbids "support us" wording
+    // next to live ads, so the line only ever takes the place of a unit.
+    async function replaceBlockedAd(aside) {
+        const state = await adScriptState();
+        if (state === 'ok') {
+            // Some blockers stub the script and hide the unit a moment later.
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            const ins = aside.querySelector('ins');
+            if (ins.dataset.adStatus || getComputedStyle(ins).display !== 'none') return;
+        }
+        if (state === 'unreachable' || aside.closest('[data-ad-host^="tier-"]')) { aside.remove(); return; }
+        const note = document.createElement('p');
+        note.className = 'support-note';
+        note.setAttribute('data-nosnippet', '');
+        const copy = {
+            'zh': 'arammeta 靠廣告維持免費，請考慮在本站關閉 AdBlock。',
+            'zh-cn': 'arammeta 靠广告维持免费，请考虑在本站关闭广告拦截。',
+            'en': 'Ads keep arammeta free. Please consider turning off your ad blocker here.',
+        };
+        Object.keys(copy).forEach(key => note.setAttribute(`data-i18n-${key}`, copy[key]));
+        note.textContent = copy[currentLang === 'en' ? 'en' : (currentLang === 'zh-CN' ? 'zh-cn' : 'zh')];
+        aside.replaceWith(note);
+    }
+    // An empty host that requests its unit only as the reader approaches it.
+    function buildLazyAdHost(name) {
+        const host = document.createElement('div');
+        host.dataset.adHost = name;
+        host.setAttribute('data-nosnippet', '');
+        const observer = new IntersectionObserver(entries => {
+            if (!entries.some(entry => entry.isIntersecting) || !host.offsetWidth) return;
+            observer.disconnect();
+            const aside = buildInlineAd();
+            host.append(aside);
+            pushInlineAd(aside);
+        }, { rootMargin: '300px 0px' });
+        observer.observe(host);
+        return host;
     }
     // Footer unit only on views that have no in-content unit, so the list and
     // champion pages skip the footer ad.  Once pushed it is only hidden, never
@@ -11994,33 +12050,31 @@ const feedbackFab = document.querySelector('.feedback-fab');
         host.append(aside);
         pushInlineAd(aside);
     }
-    // Keep one node across filtering, resizing and route changes. Only request
-    // the second banner as the reader approaches the end of T3.
-    function syncMobileTierAd() {
+    // Banners below T3 and below the last tier. Each keeps one node across
+    // filtering and route changes. Every list ad hides together with the tier
+    // above it, and a search keeps only the first, so none precedes the results.
+    function syncTierAds() {
         if (!AD_INLINE) return;
-        const tier = document.querySelector('#view-home .main-col > .tier-block[data-tier="T3"]');
-        if (!tier) return;
-        let host = document.querySelector('[data-ad-host="mobile-t3"]');
-        const visible = isMobileViewport() && tier.offsetWidth > 0;
-        if (host) {
-            host.hidden = !visible;
-            return;
-        }
-        if (!visible) return;
-        host = document.createElement('div');
-        host.dataset.adHost = 'mobile-t3';
-        tier.after(host);
-        const observer = new IntersectionObserver(entries => {
-            if (!entries.some(entry => entry.isIntersecting) || !host.offsetWidth) return;
-            observer.disconnect();
-            const aside = buildInlineAd('site-ad-slot--inline site-ad-slot--mobile');
-            host.append(aside);
-            pushInlineAd(aside);
-        }, { rootMargin: '300px 0px' });
-        observer.observe(host);
+        const tiers = [...document.querySelectorAll('#view-home .main-col > .tier-block')];
+        const last = tiers[tiers.length - 1];
+        const t3 = tiers.find(tier => tier.dataset.tier === 'T3');
+        const home = document.querySelector('[data-ad-host="home"]');
+        const searching = Boolean(filterState.q.trim());
+        let shown = 0;
+        [['home', home && home.previousElementSibling], ['tier-t3', t3 === last ? null : t3], ['tier-end', last]].forEach(([name, tier]) => {
+            if (!tier) return;
+            let host = document.querySelector(`[data-ad-host="${name}"]`);
+            if (!host) {
+                if (!tier.offsetWidth) return;
+                host = buildLazyAdHost(name);
+                tier.after(host);
+            }
+            host.hidden = !tier.offsetWidth || (searching && shown > 0);
+            if (!host.hidden) shown++;
+        });
     }
     function mountHomeAd() {
-        syncMobileTierAd();
+        syncTierAds();
         if (!AD_INLINE) return;
         let slot = document.querySelector('#view-home .site-ad-inline-host');
         if (!slot) {
@@ -12040,20 +12094,16 @@ const feedbackFab = document.querySelector('.feedback-fab');
         pushInlineAd(aside);
     }
     function detachChampAd(host) {
-        if (champAdNode && host.contains(champAdNode)) champAdNode.remove();
+        if (champAdHost && host.contains(champAdHost)) champAdHost.remove();
     }
+    // Last on the page, after the champion's data.
     function placeChampAd(host, cid) {
         if (!AD_INLINE) return;
-        const hero = host.querySelector('.champ-hero');
-        if (!hero || !hero.offsetWidth) return;
-        if (champAdNode && champAdCid === cid) {
-            hero.after(champAdNode);
-            return;
+        if (!champAdHost || champAdCid !== cid) {
+            champAdHost = buildLazyAdHost('champ');
+            champAdCid = cid;
         }
-        champAdNode = buildInlineAd('site-ad-slot--inline site-ad-slot--champ');
-        champAdCid = cid;
-        hero.after(champAdNode);
-        pushInlineAd(champAdNode);
+        host.append(champAdHost);
     }
 
     function renderChampPage(slug, force = false) {
@@ -12664,7 +12714,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         clearTimeout(resizeT);
         resizeT = setTimeout(() => {
             updateSearchPlaceholder();
-            syncMobileTierAd();
+            syncTierAds();
             renderSidePanel();
             syncHeaderHeight();  // header is 1 row on desktop, 2 on mobile
             moveTabIndicator();
@@ -13042,7 +13092,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (homeDetailCard?.classList.contains('hidden')) closeHomeDetail();
         else positionHomeDetail();
         renderChampionTable();
-        syncMobileTierAd();
+        syncTierAds();
         // NOTE: refreshSecondaryRoleBadges() is intentionally NOT called here.
         // The badges depend ONLY on filterState.role, not the query, so running
         // that full 173-card innerHTML walk on every keystroke was pure waste.
