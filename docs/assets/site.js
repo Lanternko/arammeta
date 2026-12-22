@@ -12030,7 +12030,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const observer = new IntersectionObserver(entries => {
             if (!entries.some(entry => entry.isIntersecting) || !host.offsetWidth) return;
             observer.disconnect();
-            const aside = buildInlineAd();
+            const aside = buildInlineAd(null, AD_INLINE.slots && AD_INLINE.slots[name]);
             host.append(aside);
             pushInlineAd(aside);
         }, { rootMargin: '300px 0px' });
