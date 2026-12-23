@@ -1,119 +1,208 @@
-// Native Weapon of Destiny. Keep the initial DOM small: build comparison
-// tables only for champions whose disclosure the reader opens.
-export function mount(host, { layout, rows, labels: l, heat }, state, {
-    DATA, champName, itemCatalogEntry, itemDisplayName, liftToneClass, escHtml: esc,
-    searchMatchesText, searchHasExactToken, setActiveView, pathForRoute,
+// Weapon of Destiny behaviour, shared by the static page (markup already in the
+// document) and the app view (markup arrives as view.layout). The comparison
+// sheet is built only for the champion the reader opens.
+const SHEET_ROWS = 6;
+const MIN_PICK = .05;
+const RESULT_CARDS = 3;
+const TRAPS_MOBILE = 6, TRAPS_DESKTOP = 9;
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+// Python's .1f rounds exact ties to even. At one decimal the only
+// binary-exact ties are .25 and .75; toFixed already rounds .75 up.
+function pct(x) {
+    const points = Math.abs(x * 100);
+    const rounded = points % 1 === .25 ? points - .05 : points;
+    return (x < 0 ? '-' : '') + rounded.toFixed(1) + '%';
+}
+
+export function mount(host, view, state, {
+    searchMatchesText, searchHasExactToken, setActiveView, placeAd,
 }) {
-    host.innerHTML = layout;
+    const { labels: l, items, champs, icons, prefix } = view;
+    if (view.layout) host.innerHTML = view.layout;
     const get = selector => host.querySelector(selector);
-    const list = get('.dw-list');
-    // Python's .1f rounds exact ties to even. At one decimal the only
-    // binary-exact ties are .25 and .75; toFixed already rounds .75 up.
-    function pct(x) {
-        const points = Math.abs(x * 100);
-        const rounded = points % 1 === .25 ? points - .05 : points;
-        return (x < 0 ? '-' : '') + rounded.toFixed(1) + '%';
-    }
-    const signed = x => liftToneClass(x) === 'is-flat' ? '0.0%' : (x > 0 ? '+' : '') + pct(x);
-    const lang = document.documentElement.lang;
-    function icon(id, size) {
-        const item = itemCatalogEntry(id);
-        const name = esc(itemDisplayName(item));
-        return `<span class="dw-ico" style="width:${size}px;height:${size}px"><img loading="lazy" width="${size}" height="${size}" src="${esc(item.icon)}" alt="${name}" title="${name}"></span>`;
-    }
+    const all = selector => [...host.querySelectorAll(selector)];
+    const icon = (id, size) => {
+        const name = esc(items[id]);
+        return `<span class="dw-ico" style="--s:${size}px"><img width="${size}" height="${size}" src="${esc(icons + id)}.png" alt="${name}" title="${name}"></span>`;
+    };
 
-    function comparison(d, build, name, slug) {
-        const picks = [d, d.alt].filter(x => x && itemCatalogEntry(x.id));
-        const items = (d.items || []).filter(x => itemCatalogEntry(x.id));
-        for (const pick of picks) if (!items.some(x => x.id === pick.id)) items.push(pick);
-        const peak = Math.max(0, ...items.map(x => x.pick || 0));
-        const lines = items.map(x => {
-            const recommended = !d.commonOnly && picks.some(p => p.id === x.id);
-            const strong = x.wr >= .55 && x.lift >= 0;
-            const width = peak ? 100 * (x.pick || 0) / peak : 0;
-            return `<li class="dw-it${recommended ? ' is-rec' : ''}">${icon(x.id, 28)}
-                <span class="dw-it-name"><span class="dw-it-n">${esc(itemDisplayName(itemCatalogEntry(x.id)))}</span>
-                ${recommended ? `<span class="dw-tag">${l.m_rec}</span>` : ''}</span>
-                <span class="dw-c-wr${strong ? ' is-strong' : ''}">${x.wr == null ? '' : `<b>${pct(x.wr)}</b>`}
-                <span class="dw-lift ${liftToneClass(x.lift)}">(${signed(x.lift)})</span></span>
-                <span class="dw-c-pick">${x.pick == null ? '' : `<span class="dw-bar" aria-hidden="true"><i style="width:${width.toFixed(1)}%"></i></span><span>${pct(x.pick)}</span>`}</span></li>`;
+    function sheet(cid, tag, close) {
+        const c = champs[cid];
+        const rows = c.i.filter(([, wr]) => wr != null);
+        const top = rows.reduce((a, b) => ((b[2] || 0) > (a?.[2] || 0) ? b : a), null);
+        // The suggestion and the popular pick always show; the rest fill up by win rate.
+        const keep = new Set([rows.find(x => x[0] === c.r), top].filter(Boolean));
+        const byWr = [...rows].sort((a, b) => b[1] - a[1]);
+        for (const x of byWr) if (keep.size < SHEET_ROWS && x[2] >= MIN_PICK) keep.add(x);
+        const lines = byWr.filter(x => keep.has(x)).map(x => {
+            const [id, wr, pick, lift] = x;
+            const share = top[2] && pick ? pick / top[2] : 0;
+            return `<li class="dw-it${id === c.r ? ' is-rec' : ''}">${icon(id, 32)}<div><span>${esc(items[id])}</span>
+                ${pick == null ? '' : `<span class="dw-pick${x === top ? ' is-top' : ''}"><i style="width:calc((100% - 52px)*${share.toFixed(4)})"></i>${pct(pick)}</span>`}</div>
+                <b${lift < 0 ? ' class="is-neg"' : ''}>${pct(wr)}</b></li>`;
         }).join('');
-        const common = lang === 'en' ? 'Common pick' : lang === 'zh-Hans' ? '常见首件' : '常見首件';
-        const scale = lang === 'en' ? 'Full bar = this champion’s highest pick rate'
-            : lang === 'zh-Hans' ? '满格为该英雄最高选用率' : '滿格為該英雄最高選用率';
-        const title = slug ? `<a class="dw-more-champ" href="${esc(pathForRoute('champ', slug))}" aria-label="${name} · ${l.m_page}">${name}</a>`
-            : `<span class="dw-more-champ">${name}</span>`;
-        const steps = build.map((id, i) => `<li>${icon(id, 36)}${i + 1 < build.length ? '<span aria-hidden="true">&gt;</span>' : ''}</li>`).join('');
-        return `<div class="dw-more"><div class="dw-more-head">${title}
-            ${d.baseline == null ? '' : `<span>${l.h_wr} ${pct(d.baseline)}</span>`}
-            ${d.commonOnly ? `<span>${common}</span>` : ''}${d.prev ? `<span class="dw-prev">${l.prev}</span>` : ''}</div>
-            <div class="dw-it dw-it-head" aria-hidden="true"><span></span><span>${l.m_item}</span>
-            <span title="${esc(l.t_wr)}">${l.h_wr}</span><span title="${esc(l.t_pick)} · ${scale}">${l.h_pick}</span></div>
-            <ol class="dw-items">${lines}</ol>
-            ${steps ? `<div class="dw-sec">${d.commonOnly ? l.h_build : l.m_build}</div><ol class="dw-build">${steps}</ol>` : ''}</div>`;
+        const next = c.r && c.f.length ? `<div class="dw-next"><span>${esc(l.next)}</span>${
+            c.f.map(id => `<span>${icon(id, 32)}${esc(items[id])}</span>`).join('')}</div>` : '';
+        return `<div class="dw-sheet-head"><span class="dw-champ" style="--s:52px"><img width="52" height="52" src="${esc(c.p)}" alt=""></span>
+            <div><${tag} class="dw-sheet-name">${esc(c.n)}</${tag}><small>${c.b == null ? '' : `${esc(l.usual)} ${pct(c.b)}`}${c.prev ? ` · ${esc(l.prev)}` : ''}</small></div>
+            ${close ? `<button type="button" class="dw-close" aria-label="${esc(l.close)}"></button>` : ''}</div>
+            <div class="dw-it-head" aria-hidden="true"><span>${esc(l.first)}</span><span>${esc(l.wr)}</span></div>
+            <ol class="dw-items">${lines}</ol>${next}
+            ${c.s ? `<a class="dw-go" href="${esc(prefix)}/champions/${esc(c.s)}/">${esc(l.full.replace('{name}', c.n))}<i class="dw-arrow" aria-hidden="true"></i></a>` : ''}`;
     }
 
-    const entries = rows.map(([cid, keys, slug, build]) => {
-        const champ = DATA.champs[cid], d = champ.destinyItem;
-        const name = esc(champName(champ, cid));
-        const alt = d.alt && itemCatalogEntry(d.alt.id)
-            ? `<span class="dw-or" aria-hidden="true">/</span><span class="sr-only">${lang === 'en' ? 'or' : '或'}</span>${icon(d.alt.id, 40)}` : '';
-        const level = d.pick < heat[0] ? 1 : d.pick < heat[1] ? 2 : 3;
-        const label = l.h_pick + ' ' + pct(d.pick);
-        const row = document.createElement('li');
-        row.className = 'dw-row';
-        row.innerHTML = `<details><summary class="dw-sum" title="${name}">
-            <span class="dw-champ"><img loading="lazy" width="40" height="40" src="${esc(champ.image)}" alt="${name}"></span>
-            <span class="dw-best">${icon(d.id, 40)}</span><span class="dw-alt">${alt}</span>
-            <span class="dw-gain ${liftToneClass(d.lift)}">${signed(d.lift)}</span>
-            ${d.pick == null ? '<span class="dw-heat" aria-hidden="true"></span>' :
-                `<span class="dw-heat" data-lv="${level}" title="${label}" role="img" aria-label="${label}"><i></i><i></i><i></i></span>`}
-            <span class="dw-chev" aria-hidden="true"></span></summary></details>`;
-        const details = row.firstChild;
-        details.addEventListener('toggle', () => {
-            if (details.open && !details.querySelector('.dw-more')) {
-                details.insertAdjacentHTML('beforeend', comparison(d, build, name, slug));
-            }
-        });
-        return { row, keys, tags: champ.tags || [], item: String(d.id) };
+    // ---- Comparison dialog: beside the portrait on desktop, a bottom sheet on phones.
+    const dialog = document.createElement('dialog');
+    dialog.className = 'dw-sheet';
+    host.append(dialog);
+    const closeDialog = () => { if (dialog.open) dialog.close(); };
+    let opened = null;
+    function openDialog(source) {
+        closeDialog();
+        const cid = source.dataset.c;
+        dialog.innerHTML = sheet(cid, 'h2', true);
+        dialog.setAttribute('aria-label', champs[cid].n);
+        dialog.style.left = dialog.style.top = '';
+        opened = source;
+        source.classList.add('is-on');
+        dialog.showModal();
+        window.addEventListener('popstate', closeDialog, { once: true });
+        if (getComputedStyle(dialog).position === 'fixed') return;
+        const at = (source.querySelector('.dw-champ') || source).getBoundingClientRect();
+        const box = dialog.getBoundingClientRect();
+        const gap = 14, edge = 12, width = document.documentElement.clientWidth;
+        const right = at.right + gap;
+        const left = right + box.width + edge <= width ? right : Math.max(edge, at.left - gap - box.width);
+        const top = Math.max(edge, Math.min(at.top - 40, innerHeight - box.height - edge));
+        dialog.style.left = left + scrollX + 'px';
+        dialog.style.top = top + scrollY + 'px';
+    }
+    dialog.addEventListener('close', () => {
+        opened?.classList.remove('is-on');
+        window.removeEventListener('popstate', closeDialog);
     });
-    list.replaceChildren(...entries.map(e => e.row));
-    const search = get('.dw-search');
+
+    // ---- Search, class filter and the two tabs.
+    const search = get('.dw-search'), body = get('.dw-body'), results = get('.dw-results');
+    const empty = get('.dw-empty'), more = get('.dw-trap-more');
+    const tiles = all('.dw-board .dw-tile'), traps = all('.dw-trap'), tabs = all('.dw-tab');
+    const fits = (cid) => !state.role || champs[cid].t.includes(state.role);
+    if (!tabs.some(t => t.dataset.tab === state.tab)) state.tab = 'rec';
     search.value = state.query || '';
-    function filter() {
-        const q = search.value.trim();
-        const exact = q && entries.some(e => searchHasExactToken(e.keys, q));
-        let n = 0;
-        for (const e of entries) {
-            e.row.hidden = !!((state.item && e.item !== state.item) || (state.role && !e.tags.includes(state.role))
-                || (q && !(exact ? searchHasExactToken : searchMatchesText)(e.keys, q)));
-            if (!e.row.hidden) n++;
+
+    function showResults(q) {
+        const ids = Object.keys(champs);
+        const exact = ids.filter(cid => searchHasExactToken(champs[cid].k, q));
+        const hits = exact.length ? exact : ids.filter(cid => searchMatchesText(champs[cid].k, q));
+        const cards = hits.length <= RESULT_CARDS;
+        results.classList.toggle('is-cards', cards);
+        if (cards) results.innerHTML = hits.map(cid => `<section class="dw-card">${sheet(cid, 'h2', false)}</section>`).join('');
+        else results.replaceChildren(...tiles.filter(t => hits.includes(t.dataset.c)).map(t => {
+            const copy = t.cloneNode(true);
+            copy.hidden = false;
+            return copy;
+        }));
+        return hits.length;
+    }
+
+    function update() {
+        const q = (state.query || '').trim();
+        let shown;
+        body.hidden = Boolean(q);
+        results.hidden = !q;
+        if (q) {
+            shown = showResults(q);
+        } else {
+            for (const t of tiles) t.hidden = !fits(t.dataset.c);
+            for (const group of all('.dw-group')) {
+                const n = group.querySelectorAll('.dw-tile:not([hidden])').length;
+                group.hidden = !n;
+                group.querySelector('small').textContent = l.count.replace('{n}', n);
+            }
+            const visible = traps.filter(t => !(t.hidden = !fits(t.dataset.c)));
+            visible.forEach((t, i) => {
+                t.classList.toggle('is-x6', !state.more && i >= TRAPS_MOBILE);
+                t.classList.toggle('is-x9', !state.more && i >= TRAPS_DESKTOP);
+            });
+            if (more) {
+                more.hidden = Boolean(state.more) || visible.length <= TRAPS_MOBILE;
+                more.classList.toggle('is-phone', visible.length <= TRAPS_DESKTOP);
+                more.firstElementChild.textContent = l.more.replace('{n}', visible.length);
+                get('.dw-traps').classList.toggle('is-empty', !visible.length);
+            }
+            shown = state.tab === 'trap' ? visible.length : tiles.filter(t => !t.hidden).length;
         }
-        get('#dw-shown-n').textContent = n;
-        get('.dw-empty').hidden = n > 0;
-        for (const btn of host.querySelectorAll('.dw-common-btn, .dw-toolbar .role-seg')) {
-            const on = btn.dataset.item ? btn.dataset.item === state.item : btn.dataset.role === (state.role || '');
+        for (const el of all('[data-tab]')) {
+            const on = el.dataset.tab === state.tab;
+            if (el.matches('.dw-tab')) {
+                el.setAttribute('aria-selected', String(on));
+                el.classList.toggle('is-active', on);
+                el.tabIndex = on ? 0 : -1;
+            } else el.hidden = !on;
+        }
+        help.setAttribute('aria-describedby', 'dw-tip-' + state.tab);
+        get('#dw-shown-n').textContent = shown;
+        empty.hidden = shown > 0;
+        for (const btn of all('.dw-toolbar .role-seg')) {
+            const on = btn.dataset.role === (q ? '' : state.role || '');
             btn.setAttribute('aria-pressed', String(on));
-            if (!btn.dataset.item) btn.classList.toggle('active', on);
+            btn.classList.toggle('active', on);
         }
     }
-    search.oninput = () => { state.query = search.value; filter(); };
+
+    const help = get('.dw-help button');
+    const toggleHelp = on => {
+        help.setAttribute('aria-expanded', String(on));
+        help.parentElement.classList.toggle('is-on', on);
+    };
+    help.onblur = () => toggleHelp(false);
+    help.parentElement.onmouseleave = () => toggleHelp(false);
+
+    search.oninput = () => { state.query = search.value; update(); };
+    host.onkeydown = ev => {
+        if (ev.key === 'Escape') toggleHelp(false);
+        const tab = ev.target.closest('.dw-tab');
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+        if (!tab || !step) return;
+        const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+        state.tab = next.dataset.tab;
+        update();
+        next.focus();
+    };
     host.onclick = ev => {
-        const btn = ev.target.closest('.dw-common-btn, .dw-toolbar .role-seg');
-        if (btn) {
-            const key = btn.dataset.item ? 'item' : 'role';
-            state[key] = state[key] === btn.dataset[key] ? '' : btn.dataset[key];
-            filter();
+        const hit = selector => ev.target.closest(selector);
+        if (ev.target === dialog) {
+            closeDialog();
+            // The portrait under the backdrop opens in the same click.
+            const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-c]');
+            if (under && under !== opened && host.contains(under)) openDialog(under);
             return;
         }
-        const a = ev.target.closest('a[href]');
-        if (!a || a.target || ev.button || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+        if (hit('.dw-close')) return closeDialog();
+        if (hit('.dw-help button')) return toggleHelp(help.getAttribute('aria-expanded') !== 'true');
+        const role = hit('.dw-toolbar .role-seg'), tab = hit('.dw-tab');
+        if (role) {
+            state.role = state.role === role.dataset.role ? '' : role.dataset.role;
+            state.query = search.value = '';
+            return update();
+        }
+        if (tab) { state.tab = tab.dataset.tab; return update(); }
+        if (hit('.dw-trap-more')) { state.more = true; return update(); }
+        if (ev.button || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+        const champ = hit('[data-c]');
+        if (champ) { ev.preventDefault(); return openDialog(champ); }
+        const a = hit('a[href]');
+        if (!a || a.target || !setActiveView) return;
         const path = a.pathname.replace(/^\/(en|zh-cn)\//, '/');
-        if (path === '/') setActiveView('home', false, 'push');
-        else if (path.startsWith('/champions/')) setActiveView('champ', false, 'push', path.split('/')[2]);
-        else if (path.startsWith('/augments/')) setActiveView('augments', false, 'push', path.includes('/pools/') ? 'pools' : '');
+        if (path === '/augments/weapon-of-destiny/') scrollTo(0, 0);
+        else if (path === '/') setActiveView('home', false, 'push');
+        else if (path.startsWith('/champions/')) { closeDialog(); setActiveView('champ', false, 'push', path.split('/')[2]); }
+        else if (path === '/augments/') setActiveView('augments', false, 'push', '');
         else return;
         ev.preventDefault();
     };
-    filter();
+    update();
+    placeAd?.(get('.dw-ad'));
 }

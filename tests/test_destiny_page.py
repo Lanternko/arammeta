@@ -5,10 +5,10 @@ from aram_nn.site.destiny_page import (
     _lift_class,
     _signed,
     champion_destiny_details,
-    destiny_common_items,
     destiny_rows,
     destiny_faqs,
     destiny_summary,
+    destiny_traps,
     destiny_view_model,
     render_destiny_adsense_tag,
     write_destiny_pages,
@@ -52,6 +52,10 @@ def _payload():
     }
 
 
+def _data(page):
+    return json.loads(re.search(r"id='dw-data'>(.*?)</script>", page)[1].replace("<\\/", "</"))
+
+
 def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     (tmp_path / "api").mkdir()
     (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
@@ -70,47 +74,27 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert len(pages) == 3
     for page in pages:
         view = json.loads(page.with_name("view.json").read_text(encoding="utf-8"))
-        assert [r[0] for r in view["rows"]] == ["1", "10"]
-        assert "class='dw-list'></ul>" in view["layout"]
-        assert "<script" not in view["layout"]
-        assert "class='dw-row'" not in view["layout"]
-        assert "destinyItem" not in view
+        assert list(view["champs"]) == ["1", "10"]
+        assert "class='dw-page'" in view["layout"] and "<script" not in view["layout"]
     assert (tmp_path / "augments/weapon-of-destiny/view.js").is_file()
     zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "<h1>命定武器</h1>" in zh
-    assert zh.count("class='dw-row'") == 2 and "歐拉夫" not in zh
+    assert zh.count("class='dw-tile'") == 2 and "歐拉夫" not in zh
     assert zh.index("安妮") < zh.index("凱爾")  # strongest gain first
-    assert "+6.6%" in zh and "上版資料" in zh
-    build = zh[zh.index("<ol class='dw-build'>"):]
-    steps = build[:build.index("</ol>")]
-    assert steps.count("<span aria-hidden='true'>&gt;</span>") == steps.count("<li>") - 1
-    assert steps.endswith("</span></li>") and not steps.endswith("&gt;</span></li>")
-    assert "href='/champions/kayle/'" in zh and "/champions/annie/" not in zh
-    assert "版本 26.23" in zh
+    assert "<span class='dw-tile-v is-hot'>+6.6%</span>" in zh
+    # The portrait is a real link; view.js opens the comparison sheet over it.
+    assert "data-c='10' aria-haspopup='dialog' title='凱爾' href='/champions/kayle/'" in zh
+    assert "/champions/annie/" not in zh and "<button type='button' class='dw-tile' data-c='1'" in zh
     assert "href='https://arammeta.com/augments/weapon-of-destiny/'" in zh
     assert zh.count("rel='alternate'") == 4 and "noindex" not in zh
-    assert "class='dw-common-btn'" in zh
-    assert "data-item='3089' aria-pressed='false'" in zh
-    assert "data-item='3032' aria-pressed='false'" in zh
-    assert zh.count("data-item='3089'") >= 2
-    assert "role-seg-bar role-chip-bar" in zh
-    assert "role-seg-icon role-seg-mage" in zh
+    assert "role-seg-bar role-chip-bar" in zh and "role-seg-icon role-seg-mage" in zh
     assert "class='search-wrap dw-search-wrap'" in zh
-    assert "data-tags='Mage'" in zh
-    assert "火女" in zh  # nickname alias included in search keys
-    # Column order: champion > first item > alternative > gain > pick-rate meter.
-    assert "<span>英雄</span><span></span><span></span>" in zh and "<div class='dw-sec'>建議出裝</div>" in zh
-    kayle = zh[zh.rindex("<li class='dw-row'", 0, zh.index("href='/champions/kayle/'")):]
-    kayle = kayle[:kayle.index("</details>")]
-    # Visible summary is icons in priority order; names and build path sit in the dropdown.
-    summary, more = kayle.split("</summary>", 1)
-    order = [summary.index(c) for c in ("dw-champ", "dw-best", "dw-alt", "dw-gain", "dw-heat")]
-    assert order == sorted(order)
-    assert "dw-build" not in summary and "dw-build" in more and "class='dw-more'" in more
-    assert "61.2%" not in summary and "61.2%" in more  # full win rate only when opened
-    assert "58.3%" not in kayle and "999" not in kayle
-    build = more[more.index("<ol class='dw-build'>"):]
-    assert build[:build.index("</ol>")].count("<li>") == 3  # duplicate first item skipped, next pair fills slot three
+    view = _data(zh)
+    kayle, annie = view["champs"]["10"], view["champs"]["1"]
+    assert "火女" in annie["k"] and annie["t"] == ["Mage"] and annie["prev"] == 1
+    assert kayle["r"] == "3032" and kayle["i"][0] == ["3089", 0.55, 0.61, -0.031]
+    assert kayle["f"] == ["3089", "3115"]  # duplicate first item skipped, next pair fills slot three
+    assert "999" not in json.dumps(kayle) and "0.583" not in json.dumps(kayle)
     cn = (tmp_path / "zh-cn/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "<html lang='zh-Hans'>" in cn and "凯尔" in cn and "灭世者的死亡之帽" in cn
     assert "href='/zh-cn/champions/kayle/'" in cn
@@ -139,8 +123,6 @@ def test_destiny_view_model_extracts_summary_slots_and_omits_raw_counts():
     assert "3255020" not in serialized and "1881807" not in serialized
     assert vm["rows"][0]["champ_wr"] == 0.505
     assert vm["rows"][1]["item_ids"] == ["3032", "3089"]
-    common = destiny_common_items(vm["rows"], limit=2)
-    assert len(common) == 2 and common[0]["champion_count"] == 1
 
 
 def test_destiny_seo_titles_and_faq_jsonld_in_three_locales(tmp_path):
@@ -182,10 +164,14 @@ def test_destiny_adsense_is_opt_in_and_production_only(tmp_path):
     write_destiny_pages(tmp_path, site_url="https://arammeta.com")
     default_en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "ca-pub-8593280194977470" not in default_en
+    assert "<div class='dw-ad'></div>" in default_en
 
     write_destiny_pages(tmp_path, site_url="https://arammeta.com", include_adsense=True)
     enabled_en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "ca-pub-8593280194977470" in enabled_en
+    # One unit, requested by script when the reader gets near it.
+    assert enabled_en.count("data-ad-slot='7274412715'") == 1 and "IntersectionObserver" in enabled_en
+    assert enabled_en.index("class='dw-faq'") < enabled_en.index("class='dw-ad'") < enabled_en.index("dw-foot")
 
 
 def test_destiny_page_uses_supplied_site_header(tmp_path):
@@ -209,64 +195,60 @@ def test_static_site_header_marks_destiny_tab_active():
     assert "href='/en/augments/weapon-of-destiny/'" in en
 
 
-def test_destiny_rows_show_item_win_rate_with_gain_and_pick_rate(tmp_path):
+def test_traps_start_from_the_most_picked_item(tmp_path):
+    data = _payload()
+    rows = destiny_rows(data, {}, locale="zh-Hant")
+    assert [(t["row"]["cid"], t["most"]["id"]) for t in destiny_traps(rows)] == [("10", "3089")]
+    # A rarely built item is never a trap, however badly it does.
+    item = data["champs"]["10"]["destinyItem"]
+    item["items"][0]["pick"] = .02
+    assert destiny_traps(destiny_rows(data, {}, locale="zh-Hant")) == []
+    # A small loss is noise, and an endorsed-nothing champion has no better item to show.
+    item["items"][0].update(pick=.61, lift=-.004)
+    assert destiny_traps(destiny_rows(data, {}, locale="zh-Hant")) == []
+    item["items"][0]["lift"] = -.031
+    item["commonOnly"] = True
+    assert destiny_traps(destiny_rows(data, {}, locale="zh-Hant")) == []
+
     (tmp_path / "api").mkdir()
     (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
     write_destiny_pages(tmp_path)
     zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
-    # Collapsed row: one colored gain number plus a 3-step pick-rate meter
-    # (25.4% is under the 30% cut, so one bar lights); exact rate in the tooltip.
-    assert "<span class='dw-gain is-pos'>+6.6%</span>" in zh
-    assert "<span class='dw-heat' data-lv='1' title='選用率 25.4%'" in zh
-    assert "<span class='dw-heat' aria-hidden='true'></span>" in zh  # no pick data: empty meter
-    # Dropdown item table, in payload order; the engine's picks are tagged and the
-    # pick-rate bar is drawn to scale.
-    kayle = zh[zh.index("data-item='3032'><details>"):]
-    assert kayle.split("</summary>", 1)[0].count("width:40px;height:40px") == 2
-    assert "<span class='dw-alt'><span class='dw-or' aria-hidden='true'>/</span><span class='sr-only'>或</span>" in kayle
-    kayle = kayle[:kayle.index("</details>")]
-    assert "› 英雄頁" not in kayle and ">推定首件</div>" not in kayle
-    table = kayle[kayle.index("<ol class='dw-items'>"):]
-    assert table.index("死亡之帽") < table.index("芮蘭颶風箭")
-    assert "<b>55.0%</b><span class='dw-lift is-neg'>(-3.1%)</span>" in table
-    assert "style='width:100.0%'" in table and "style='width:41.6%'" in table
-    assert ">61.0%</span>" in table and ">25.4%</span>" in table
-    assert table.count("class='dw-tag'") == 2
-    assert "dw-c-wr is-strong'><b>61.2%" in table
-    assert "dw-c-wr'><b>55.0%" in table  # negative lift stays neutral
+    trap = zh[zh.index("class='dw-trap' data-c='10'"):]
+    assert trap.index("<b>55.0%</b><small>61.0%</small>") < trap.index("<b>61.2%</b><small>25.4%</small>")
 
 
-
-def test_destiny_page_renders_slots_visible_faq_footer_and_beacon(tmp_path):
+def test_destiny_page_renders_rounds_faq_footer_and_beacon(tmp_path):
     (tmp_path / "api").mkdir()
     (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
-    write_destiny_pages(tmp_path)
+    write_destiny_pages(tmp_path, footer_html={"zh-Hant": "<footer class='directory'>x</footer>"})
 
     en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
-    # 1. Visible FAQ matches FAQPage JSON-LD
-    assert "<section class='dw-faq'" in en
-    assert en.count("class='dw-faq-item'") == 3
+    # Three questions match the FAQPage JSON-LD; the fourth fold is the method.
+    assert "<section class='dw-faq'" in en and en.count("class='dw-faq-item'") == 4
     assert "How does Weapon of Destiny work in ARAM Mayhem?" in en
-    # 2. Standard footer with privacy, about, and Riot disclaimer
-    assert "<footer class='page-footer dw-footer'>" in en
-    assert "href='/privacy/'" in en and "href='/about/'" in en and "href='/en/augments/'" in en
-    assert "Riot Games" in en
-    # 3. Cloudflare Web Analytics beacon
+    assert "officially involved in" in en
     assert "static.cloudflareinsights.com/beacon.min.js" in en
-    # 4. Round 1-4 slot strength strip (no raw game counts)
-    assert "<section class='dw-slots'" in en
-    assert "dw-crumb" not in en and "dw-slot-all" not in en
-    assert "Overall win rate" in en and en.index("dw-method") > en.index("dw-table")
-    assert ">R1<" in en and "52.7%" in en
-    assert "dw-slot-neg" in en and ">R4<" in en and "-0.6%" in en
+    assert ">Round 1<" in en and ">52.7%</text>" in en
+    assert "class='dw-ln-v is-low'>49.1%</text>" in en  # under 50% is red
     assert "3255020" not in en and "1881807" not in en
 
     zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "static.cloudflareinsights.com/beacon.min.js" in zh
     assert "第1回合" in zh and "第4回合" in zh and "常見問題" in zh
-    assert "<footer class='page-footer dw-footer'>" in zh
-    assert "每隻英雄第一件該出什麼" not in zh
-    assert "<span>第一件</span>" not in zh and "<span>或</span>" not in zh
+    assert "<footer class='directory'>x</footer><div class='disclaimer'>" in zh
+    assert "正式參與製作或管理" in zh
+
+
+def test_static_footer_speaks_one_language():
+    from tierlist_render import static_site_footer_html
+
+    for key, prefix, word in (("zh", "", "英雄排行"), ("zh-CN", "/zh-cn", "海克斯排行"), ("en", "/en", "Champions")):
+        footer = static_site_footer_html(key, build_date="2026-12-23", patch="26.24")
+        assert f"href='{prefix}/augments/'" in footer and word in footer and "26.24" in footer
+        assert "data-i18n" not in footer and "data-href" not in footer
+        assert "id='feedback-fab" not in footer and "class='feedback-fab-tip'" in footer
+
 
 def test_lift_colors_follow_displayed_points():
     assert [_lift_class(v) for v in (-.01, -.0001, 0, .008, .03, .069, .07)] == [
@@ -315,10 +297,6 @@ def test_estimate_explains_baseline_and_does_not_endorse_common_only(tmp_path):
     (tmp_path / "api/tier-list.json").write_text(json.dumps(data), encoding="utf-8")
     write_destiny_pages(tmp_path)
     page = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
-    assert ">勝率 55.0%</span>" in page and "常見首件" in page
-    assert "每場只計一件" in page and "class='dw-tag'" not in page
-
-
-def test_six_common_items_by_default():
-    rows = [{"best": {"id": str(i), "name": str(i), "icon": "", "lift": 0}} for i in range(7)]
-    assert len(destiny_common_items(rows)) == 6
+    assert "沒有特別推薦" in page and "每場只計一件" in page
+    assert "class='dw-tile-v" not in page  # no number without a suggestion
+    assert _data(page)["champs"]["10"]["r"] == "" and _data(page)["champs"]["10"]["b"] == .5501

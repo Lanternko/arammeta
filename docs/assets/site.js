@@ -11212,7 +11212,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const lang = currentLang;
         if (!destinyLoads.has(lang)) {
             const root = location.origin + '/augments/weapon-of-destiny/';
-            const version = '363271814824';
+            const version = '4493af1dc6db';
             const url = location.origin + pathForRoute('destiny') + 'view.json?v='
                 + version + '-' + encodeURIComponent(DATA.detailVersion || '');
             const pending = Promise.all([import(root + 'view.js?v=' + version),
@@ -11238,8 +11238,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const [module, layout] = await loadDestiny();
             if (currentLang !== lang || !host.classList.contains('is-active') || host.dataset.lang === lang) return;
             module.mount(host, layout, destinyState, {
-                DATA, champName, itemCatalogEntry, itemDisplayName, liftToneClass, escHtml,
-                searchMatchesText, searchHasExactToken, setActiveView, pathForRoute,
+                searchMatchesText, searchHasExactToken, setActiveView, placeAd: placeDestinyAd,
             });
             host.dataset.lang = lang;
         } catch (error) {
@@ -11968,6 +11967,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // (secondary data, language) so those never request a second ad.
     var AD_INLINE = (__BUILD && __BUILD.adInline) || null;
     var champAdHost = null;
+    var destinyAdHost = null;
     var champAdCid = '';
     var adScriptCheck = null;
     function buildInlineAd(extraClass, slotId) {
@@ -12020,7 +12020,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const ins = aside.querySelector('ins');
             if (ins.dataset.adStatus || getComputedStyle(ins).display !== 'none') return;
         }
-        if (state === 'unreachable' || aside.closest('[data-ad-host^="tier-"]')) { aside.remove(); return; }
+        if (state === 'unreachable' || aside.closest('[data-ad-host^="tier-"], [data-ad-host="destiny"]')) { aside.remove(); return; }
         const note = document.createElement('p');
         note.className = 'support-note';
         note.setAttribute('data-nosnippet', '');
@@ -12115,6 +12115,13 @@ const feedbackFab = document.querySelector('.feedback-fab');
             champAdCid = cid;
         }
         host.append(champAdHost);
+    }
+
+    // Below the page content, above the site footer. One node across languages.
+    function placeDestinyAd(target) {
+        if (!AD_INLINE) return;
+        destinyAdHost = destinyAdHost || buildLazyAdHost('destiny');
+        target.append(destinyAdHost);
     }
 
     function renderChampPage(slug, force = false) {

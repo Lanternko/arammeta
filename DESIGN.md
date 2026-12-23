@@ -281,7 +281,7 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 
 選角側欄、隊伍標題與空白欄位沿用 surface、border 與 text 主題 token，淺色模式不得保留大面積黑底。已選英雄的圖片保留深色遮罩與亮色名稱，確保圖上文字清楚。
 
-桌面 header 高度為 56px，字標在左、主要 tab 在中、theme、language 與其他 utilities 在右。行動版改為兩列、共 114px，主要 tab 可水平捲動且 active item 必須被帶入可視區，不能把五個 tab 壓成無法閱讀的縮寫。
+桌面 header 高度為 56px，字標在左、主要 tab 在中、theme、language 與其他 utilities 在右。行動版改為兩列、共 94px，主要 tab 可水平捲動且 active item 必須被帶入可視區，不能把五個 tab 壓成無法閱讀的縮寫。
 
 ### Display modes
 
