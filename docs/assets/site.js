@@ -3932,6 +3932,18 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (currentLang === 'zh-CN') return '大乱斗海克斯排行与胜率 · arammeta';
         return 'ARAM 大亂鬥增幅排行與勝率 · arammeta';
     }
+    /** Bring a view tab into sight when its strip scrolls sideways. */
+    function revealTab(tab) {
+        const strip = tab && tab.parentElement;
+        if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+        const t = tab.getBoundingClientRect(), s = strip.getBoundingClientRect();
+        strip.scrollLeft += t.left + t.width / 2 - s.left - s.width / 2;
+    }
+    document.addEventListener('click', (ev) => {
+        const tab = ev.target.closest && ev.target.closest(
+            '.aug-mode-tab, .apool-views button, .draft-mode-tab, .game-mode-tab, .game-tab, .detail-tab-label');
+        if (tab) revealTab(tab);
+    });
     function setAugMode(next, historyMode) {
         const mode = next === 'pools' ? 'pools' : 'tier';
         const changed = mode !== augMode;
@@ -7054,8 +7066,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
         host.innerHTML = roles.map(r => {
             const label = pickLang(r.zh, r.en);
             const active = (draftRole || '') === r.role ? ' active' : '';
-            // data-role keeps home .chip[data-role] --role-color hooks; draft
-            // CSS still forces accent gold on .active so 戰士 stays 亮黃.
             return (
                 `<button type="button" class="chip${active}" data-role="${escHtml(r.role)}" `
                 + `data-draft-role="${escHtml(r.role)}" `
@@ -10659,8 +10669,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 ? [['notes', pickLang('更新說明', 'Patch notes')], ...Object.entries(labels.tabs)]
                 : Object.entries(labels.tabs);
             const tabHtml = tabEntries.map(([key, label]) => `
-                <button class="change-tab${activeUpdateTab === key ? ' active' : ''}" type="button"
-                        data-change-tab="${key}" aria-pressed="${activeUpdateTab === key ? 'true' : 'false'}">
+                <button class="change-tab" type="button" role="tab"
+                        data-change-tab="${key}" aria-selected="${activeUpdateTab === key}">
                     ${escHtml(label)}
                 </button>
             `).join('');
@@ -10670,6 +10680,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 ${renderChangeTabContent(changes, labels)}
                 ${activeUpdateTab === 'notes' ? sourceLink : ''}
             `;
+            revealTab(list.querySelector('.change-tab[aria-selected="true"]'));
         }
     }
 
@@ -12514,6 +12525,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
             activeUpdateTab = changeTab.getAttribute('data-change-tab') || 'heroes';
             updateTabChosen = true;
             renderUpdatesPanel();
+            // The panel is rebuilt, so hand focus to the new copy of this tab.
+            document.querySelector('.change-tab[aria-selected="true"]')?.focus({ preventScroll: true });
             trackEvent('patch_change_tab', { tab: activeUpdateTab });
             return;
         }

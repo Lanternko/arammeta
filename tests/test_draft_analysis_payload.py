@@ -260,11 +260,9 @@ class DraftStaticContractTests(unittest.TestCase):
         self.assertIn('[data-theme="light"] .game-an-grade.is-grade-c', self.css)
         self.assertIn(".draft-metrics:empty { display: none; }", self.css)
         self.assertIn("@media (max-width: 900px)", self.css)
-        self.assertIn("width: calc(100% + 32px);", self.css)
         self.assertIn("@media (max-width: 700px)", self.css)
-        self.assertIn("width: calc(100% + 24px);", self.css)
         mobile_match = re.search(
-            r"@media \(max-width: 900px\) \{\s*\.view-draft\.is-active \{([^}]*)\}",
+            r"@media \(max-width: 900px\) \{\s*body:has\([^}]*\}\s*\.view-draft\.is-active \{([^}]*)\}",
             self.css,
         )
         self.assertIsNotNone(mobile_match)

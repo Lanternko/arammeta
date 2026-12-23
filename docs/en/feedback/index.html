@@ -41,9 +41,7 @@
     /* 命定武器 page (aram_nn.site.destiny_page): product header + icon rows.
        Visual priority: champion > first item > alternative >> gain > win rate;
        names and the build path live in each row's dropdown. */
-    .destiny-page .brand, .destiny-page .nav-tab { text-decoration: none; }
-    .site-main.dw-main { padding-top: 40px; }
-    #view-destiny { padding-top: 16px; }
+    a.brand, a.nav-tab { text-decoration: none; }
     .dw-head { display: flex; align-items: center; gap: 14px; }
     .dw-head h1 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.25; }
     .dw-aug { width: 48px; height: 48px; flex: none; border-radius: var(--r-sm); background: var(--augment-icon-surface); }
@@ -74,7 +72,7 @@
     .dw-common .dw-ico { width: 40px; height: 40px; }
     .dw-common-btn {
         display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px;
-        border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface);
+        border: 1px solid var(--nfx-line); border-radius: 2px; background: transparent;
         color: var(--text); font: inherit; cursor: pointer;
     }
     .dw-ico { display: block; flex: none; overflow: hidden; border-radius: 6px; }
@@ -82,7 +80,8 @@
     .dw-main .dw-ico img { display: block; width: 100%; height: 100%; object-view-box: none; }
     .dw-common-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
     .dw-common-btn:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-    .dw-common-btn[aria-pressed="true"] { border-color: var(--accent); }
+    .dw-common-btn[aria-pressed="true"] { border-color: var(--nfx-accent); background: var(--nfx-accent); color: var(--nfx-accent-on); }
+    .dw-common-btn[aria-pressed="true"] .dw-common-n { color: inherit; }
     .dw-common-n { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .filter-bar.dw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 12px; }
     .dw-toolbar .role-chips { margin: 0; flex-wrap: wrap; }
@@ -191,7 +190,6 @@
         .dw-legend-cell:nth-child(3) { display: none; }
     }
     @media (max-width: 720px) {
-        .site-main.dw-main { padding-top: 24px; }
         .dw-head h1 { font-size: 22px; }
         .dw-common ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
         .dw-common-btn { width: 100%; padding: 6px; gap: 6px; justify-content: center; }
@@ -500,7 +498,7 @@
     .lang-menu { position: relative; display: inline-flex; }
     /* Shared row height so chips + sticky search sit on one baseline. */
     .view-home .main-col {
-        --filter-row-h: 40px;
+        --filter-row-h: 44px;
     }
     /* Role chips + shown-count: one row; reserve right gutter for sticky search.
        Search-rail is the *next sibling* under .main-col (not nested here) so
@@ -643,7 +641,7 @@
         background: var(--surface-raised);
         color: var(--text);
         border: 1px solid var(--border);
-        border-radius: 6px;
+        border-radius: 2px;
         font-size: 12px;
         font-weight: 600;
         font-family: inherit;
@@ -741,40 +739,6 @@
     .updates-close:hover { background: var(--chip-bg); border-color: var(--border-strong); color: var(--text); }
     .updates-list { display: block; margin: 0; padding: 0; list-style: none; }
 
-    /* Segmented tabs: same vocabulary as the augment sub-mode control. */
-    .change-tabs {
-        display: flex;
-        gap: 4px;
-        width: max-content;
-        max-width: 100%;
-        margin: 0 0 18px;
-        padding: 4px;
-        border-radius: var(--r-md);
-        background: var(--surface-raised);
-        border: 1px solid var(--border);
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-    .change-tabs::-webkit-scrollbar { display: none; }
-    .change-tab {
-        flex: 0 0 auto;
-        min-height: 32px;
-        padding: 6px 14px;
-        border: 0;
-        border-radius: 9px;
-        background: transparent;
-        color: var(--text-muted);
-        font: inherit;
-        font-size: 13px;
-        font-weight: 700;
-        white-space: nowrap;
-        cursor: pointer;
-        transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
-    }
-    .change-tab:hover { color: var(--text); }
-    .change-tab.active { background: var(--accent); color: var(--accent-on); }
-    .change-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-
     .change-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -811,7 +775,6 @@
     }
     .change-column.is-up .change-column-title span::before { background: var(--wr-positive); }
     .change-column.is-down .change-column-title span::before { background: var(--wr-negative); }
-    .view-changes .view-narrow { max-width: 1120px; }
     .change-icons {
         display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 14px 6px; padding: 14px 0;
@@ -1605,16 +1568,11 @@
     /* ===== 增幅榜 (augment tier) — reuses .tier-block / .tier-pill / .aug card,
        with a wider grid (aug cards carry more text than champ thumbnails) and a
        rarity-filter chip row above the category chips. ===== */
-    .aug-tier-filters { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 20px; }
+    .aug-tier-filters { margin: 0 0 20px; }
     /* Compact board: tighter card gap + shorter icon→name plinth so the grid
        doesn't read as loose empty chrome.  Floor ~86px so phones / narrow
        tablets already fit 4 before the mobile fixed-col override kicks in. */
     .aug.hidden { display: none; }
-    /* Solid fill like the category chips' active state; a translucent tint
-       over the dark surface reads muddy. */
-    .aug-rarity-chip.rarity-kPrismatic.is-active { border-color: #d36bff; color: #14110a; background: #d36bff; }
-    .aug-rarity-chip.rarity-kGold.is-active { border-color: #f5c518; color: #14110a; background: #f5c518; }
-    .aug-rarity-chip.rarity-kSilver.is-active { border-color: #c0c5cc; color: #14110a; background: #c0c5cc; }
     .champ {
         position: relative;
         aspect-ratio: 1 / 1;
@@ -2209,47 +2167,18 @@
         -webkit-backdrop-filter: saturate(180%) blur(12px);
         backdrop-filter: saturate(180%) blur(12px);
         margin: 0 -6px;
-        padding: 10px 6px 0;
+        padding: 8px 6px;
         border-bottom: 1px solid rgba(255,255,255,0.08);
     }
     .detail-tab-list {
         display: flex;
         align-items: center;
-        gap: 6px;
         min-width: 0;
         overflow-x: auto;
-        border-bottom: 1px solid rgba(255,255,255,0.08);
         scrollbar-width: none;
-    }
-    .detail-main-tabs > .detail-tab-rail .detail-tab-list {
-        border-bottom: 0;
     }
     .detail-tab-list::-webkit-scrollbar {
         display: none;
-    }
-    .detail-tab-label {
-        flex: 0 0 auto;
-        min-height: 38px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0 12px;
-        border-bottom: 2px solid transparent;
-        color: #9aa0a6;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0;
-        cursor: pointer;
-        user-select: none;
-        white-space: nowrap;
-    }
-    .detail-tab-label:hover {
-        color: #dce4ef;
-        background: rgba(255,255,255,0.03);
-    }
-    .detail-tab-label:focus-visible {
-        outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
-        outline-offset: -2px;
     }
     .detail-tabset > .detail-tab-input:nth-of-type(1):focus-visible ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(1),
     .detail-tabset > .detail-tab-input:nth-of-type(2):focus-visible ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(2),
@@ -2257,7 +2186,7 @@
     .detail-tabset > .detail-tab-input:nth-of-type(4):focus-visible ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(4),
     .detail-tabset > .detail-tab-input:nth-of-type(5):focus-visible ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(5),
     .detail-tabset > .detail-tab-input:nth-of-type(6):focus-visible ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(6) {
-        outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+        outline: 2px solid currentColor;
         outline-offset: -2px;
     }
     .detail-tab-panels {
@@ -2267,27 +2196,14 @@
         display: none;
         padding-top: 16px;
     }
-    .detail-sub-tabs {
-        margin-top: 0;
-    }
-    .detail-sub-tabs .detail-tab-list {
-        border-bottom-color: rgba(255,255,255,0.055);
-    }
-    .detail-sub-tabs .detail-tab-label {
-        min-height: 34px;
-        padding: 0 11px;
-        font-size: 11px;
-        font-weight: 700;
-    }
     .detail-tabset > .detail-tab-input:nth-of-type(1):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(1),
     .detail-tabset > .detail-tab-input:nth-of-type(2):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(2),
     .detail-tabset > .detail-tab-input:nth-of-type(3):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(3),
     .detail-tabset > .detail-tab-input:nth-of-type(4):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(4),
     .detail-tabset > .detail-tab-input:nth-of-type(5):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(5),
     .detail-tabset > .detail-tab-input:nth-of-type(6):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(6) {
-        color: var(--text);
-        border-bottom-color: var(--accent);
-        background: transparent;
+        color: var(--nfx-on-fg);
+        --slab: var(--nfx-selected);
     }
     .detail-tabset > .detail-tab-input:nth-of-type(1):checked ~ .detail-tab-panels > .detail-tab-panel:nth-child(1),
     .detail-tabset > .detail-tab-input:nth-of-type(2):checked ~ .detail-tab-panels > .detail-tab-panel:nth-child(2),
@@ -3357,31 +3273,6 @@
         gap: 6px;
         margin: 0 0 12px;
     }
-    .item-role-chip,
-    .item-scope-chip {
-        padding: 4px 11px;
-        background: #1f2530;
-        color: #c5cad3;
-        border: 1px solid #2f3645;
-        border-radius: 14px;
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 1.4;
-        cursor: pointer;
-        font-family: inherit;
-        transition: background 0.1s, border-color 0.1s, color 0.1s;
-        --role-color: #9aa0a6;
-    }
-    .item-role-chip:hover,
-    .item-scope-chip:hover { background: #2a3142; border-color: #3a4252; }
-    .item-role-chip.is-active,
-    .item-scope-chip.is-active {
-        background: var(--role-color);
-        color: #0e1116;
-        border-color: var(--role-color);
-    }
-    .item-role-chip:focus-visible,
-    .item-scope-chip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
     /* Cycling pick-share knob: dots say how many states there are and where
        you are, so a label that silently changes on click still reads as one
        control rather than three chips collapsing. */
@@ -3390,7 +3281,6 @@
         align-items: center;
         gap: 6px;
         margin-right: 4px;
-        --role-color: #c084fc;
     }
     .item-scope-dots {
         display: inline-flex;
@@ -3406,12 +3296,6 @@
         transition: opacity 0.1s;
     }
     .item-scope-dots i.is-on { opacity: 1; }
-    .item-role-chip.role-Assassin { --role-color: #ef4444; }
-    .item-role-chip.role-Fighter  { --role-color: #f97316; }
-    .item-role-chip.role-Mage     { --role-color: #3b82f6; }
-    .item-role-chip.role-Marksman { --role-color: #22c55e; }
-    .item-role-chip.role-Support  { --role-color: #ec4899; }
-    .item-role-chip.role-Tank     { --role-color: #a855f7; }
     .single-item-card.item-filter-hidden { display: none; }
     .item-filter-empty { margin: 4px 0 8px; }
 
@@ -4096,8 +3980,6 @@
         .updates-panel { margin: 0 0 14px; padding: 16px 14px 14px; }
         .updates-kicker { font-size: 28px; }
         .updates-patch-arrow { font-size: 18px; }
-        .change-tabs { width: 100%; }
-        .change-tab { flex: 1 1 auto; padding: 6px 8px; font-size: 12px; }
         .change-grid { grid-template-columns: 1fr; gap: 20px; }
         .side-panel {
             position: fixed;
@@ -4768,6 +4650,8 @@
         position: relative;
         display: inline-flex;
     }
+    .site-header a.header-search-toggle { text-decoration: none; }
+    .site-header a.header-search-toggle,
     .site-header .header-search > summary {
         list-style: none;
         cursor: pointer;
@@ -4949,41 +4833,22 @@
     #feature-status a { color: var(--text); }
     .view { display: none; }
     .view.is-active { display: block; }
-    .view-narrow { max-width: 920px; margin: 0 auto; }
 
     /* ===== Draft tab: ally rail | champion pool | enemy rail (draftgap-style).
        Rails are sticky team columns; the middle pool reuses the home board's
        icon-tile language (square thumb + WR pill, sorted by Bayes WR desc).
        Rails use a neutral (achromatic) chrome; --pick-color / --pool-ring mark
        picks without blue/red team paint. */
-    /* Full-bleed draft rails. Avoid bare 100vw without overflow-x:hidden —
-       on Windows 100vw includes the scrollbar gutter and creates a fake
-       horizontal scrollbar even when nothing is off-screen.
-       Shell is locked to one viewport so both 5-slot rails always fit;
-       the middle column scrolls if the pool/analysis needs more room. */
-    body:has(.view-draft.is-active) {
-        overflow-x: hidden;
-        overflow-y: hidden;
-    }
+    /* Draft uses the page rail. One screen tall on desktop: header, 24px above,
+       16px below. The page itself does not scroll; the middle column does. */
+    body:has(.view-draft.is-active) { overflow: hidden; }
     .view-draft.is-active {
-        /* Break out of .site-main padding + max-width centering to viewport edges. */
-        width: 100vw;
-        max-width: 100vw;
-        margin-left: calc(50% - 50vw);
-        margin-right: calc(50% - 50vw);
-        /* Cancel site-main vertical padding so header + rails ≈ one screen
-           (fixed 100vh side height was stacking under the header → page scroll). */
-        margin-top: -24px;
-        margin-bottom: -64px;
-        padding: 0;
-        height: calc(100dvh - var(--header-h, 56px));
-        min-height: 0;
-        max-height: calc(100dvh - var(--header-h, 56px));
+        height: calc(100dvh - var(--header-h, 56px) - 40px);
         overflow: hidden;
     }
     .draft-shell {
         display: grid;
-        grid-template-columns: minmax(200px, 17vw) minmax(0, 1fr) minmax(200px, 17vw);
+        grid-template-columns: minmax(200px, 17%) minmax(0, 1fr) minmax(200px, 17%);
         gap: 0;
         align-items: stretch;
         width: 100%;
@@ -4996,40 +4861,6 @@
         --pick-color: rgba(232, 234, 237, 0.92);
     }
     .draft-shell.is-target-enemy { --pick-color: rgba(180, 186, 194, 0.95); }
-    .draft-mode-tabs {
-        display: flex;
-        align-items: center;
-        gap: 22px;
-        min-height: 48px;
-        flex: none;
-        /* Spacing below comes from .draft-main gap — avoid double margin. */
-        margin-bottom: 0;
-        border-bottom: 1px solid var(--border);
-    }
-    .draft-mode-tab {
-        position: relative;
-        min-height: 48px;
-        padding: 0 2px;
-        border: 0;
-        background: transparent;
-        color: var(--text-muted);
-        font: inherit;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-    }
-    .draft-mode-tab::after {
-        content: '';
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: -1px;
-        height: 2px;
-        background: transparent;
-    }
-    .draft-mode-tab:hover { color: var(--text); }
-    .draft-mode-tab.is-active { color: var(--text); }
-    .draft-mode-tab.is-active::after { background: var(--accent); }
     .draft-pane[hidden] { display: none !important; }
     .draft-pane {
         display: flex;
@@ -5443,19 +5274,8 @@
     .draft-role-chips {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px;
+        gap: 6px;
         align-items: center;
-    }
-    .draft-role-chips .chip {
-        padding: 4px 10px;
-        font-size: 11px;
-    }
-    /* Always site accent gold when active (not Fighter orange / role tints). */
-    .draft-role-chips .chip.active {
-        background: var(--accent, #c084fc);
-        color: var(--accent-on, #14110a);
-        border-color: var(--accent, #c084fc);
-        font-weight: 700;
     }
     .draft-pool {
         display: grid;
@@ -5811,24 +5631,9 @@
         border-radius: 6px;
     }
     @media (max-width: 900px) {
-        .view-draft.is-active {
-            width: calc(100% + 32px);
-            max-width: none;
-            margin-left: -16px;
-            margin-right: -16px;
-            margin-top: -16px;
-            margin-bottom: -48px;
-            padding: 0;
-            min-height: 0;
-            overflow: hidden;
-        }
-        body:has(.view-draft.is-active) {
-            overflow-y: auto;
-        }
+        body:has(.view-draft.is-active) { overflow: visible; }
         .view-draft.is-active {
             height: auto;
-            max-height: none;
-            min-height: 0;
             overflow: visible;
         }
         .draft-shell {
@@ -5847,7 +5652,7 @@
             height: auto;
             max-height: none;
             overflow: visible;
-            padding: 12px 14px 16px;
+            padding: 12px 0 16px;
         }
         .draft-side {
             position: static;
@@ -5884,16 +5689,8 @@
         .draft-analysis-intro p { max-width: none; text-align: left; }
         .draft-metrics { grid-template-columns: minmax(0, 1fr); }
     }
-    @media (max-width: 700px) {
-        .view-draft.is-active {
-            width: calc(100% + 24px);
-            margin-left: -12px;
-            margin-right: -12px;
-        }
-    }
     @media (max-width: 520px) {
-        .draft-mode-tabs { gap: 16px; }
-        .draft-main { padding: 10px 10px 0; }
+        .draft-main { padding: 10px 0 0; }
         .draft-metric { min-height: 112px; padding: 13px 12px; }
         .draft-metric-value { font-size: 32px; }
         .draft-metric-note { font-size: 9px; }
@@ -5901,7 +5698,7 @@
     /* The 專欄 view is wider than the other narrow views so the card grid can
        run 3-up like an editorial guide index; the reader self-caps at 720. */
     .view-column-host { max-width: 1180px; margin: 0 auto; }
-    .section-head { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+    .section-head { margin: 0 0 16px; font-size: 28px; font-weight: 700; line-height: 1.25; }
     .section-sub { margin: 0 0 22px; color: var(--text-muted); font-size: 14px; }
 
     /* Augment tier — placeholder until the global augment rollup ships. */
@@ -6072,7 +5869,7 @@
             font-size: 11px;
         }
         .site-header .theme-toggle,
-        .site-header .header-search > summary,
+        .site-header .header-search-toggle,
         .site-header .lang-toggle { padding: 5px 8px; }
         /* Toggle sits mid-header here, so right-anchoring would push the
            panel off the left edge; pin it to the viewport gutters instead. */
@@ -6093,7 +5890,7 @@
         }
         .nav-tab { font-size: 15px; padding: 9px 11px 10px; }
         .site-main { padding: 16px 12px 48px; }
-        .section-head { font-size: 19px; }
+        .section-head { font-size: 22px; }
         .article-reader h1 { font-size: 23px; }
     }
 
@@ -6285,39 +6082,6 @@
     [data-theme="light"] .aug .alift.pick-4 { color: #ca8a04; font-weight: 700; }
     [data-theme="light"] .aug .alift.pick-5 { color: #0e7490; font-weight: 700; }
 
-    /* Category + rarity filter chips */
-    [data-theme="light"] .aug-cat-chip:not(.is-active),
-    [data-theme="light"] .item-role-chip:not(.is-active),
-    [data-theme="light"] .item-scope-chip:not(.is-active),
-    [data-theme="light"] .apool-role-chip:not(.is-active) {
-        background: var(--chip-bg);
-        color: var(--text-muted);
-        border-color: var(--border);
-    }
-    [data-theme="light"] .aug-cat-chip:not(.is-active):hover,
-    [data-theme="light"] .item-role-chip:not(.is-active):hover,
-    [data-theme="light"] .item-scope-chip:not(.is-active):hover,
-    [data-theme="light"] .apool-role-chip:not(.is-active):hover {
-        background: #e2e6ee;
-        border-color: var(--border-strong);
-        color: var(--text);
-    }
-    [data-theme="light"] .aug-rarity-chip.rarity-kPrismatic.is-active {
-        border-color: #a855f7;
-        color: #6b21a8;
-        background: color-mix(in srgb, #d36bff 18%, #ffffff);
-    }
-    [data-theme="light"] .aug-rarity-chip.rarity-kGold.is-active {
-        border-color: #c99600;
-        color: #7a5a00;
-        background: color-mix(in srgb, #c084fc 22%, #ffffff);
-    }
-    [data-theme="light"] .aug-rarity-chip.rarity-kSilver.is-active {
-        border-color: #8b939e;
-        color: #3f4754;
-        background: color-mix(in srgb, #c0c5cc 28%, #ffffff);
-    }
-
     /* --- Champion detail panel --- */
     [data-theme="light"] .detail {
         background: var(--surface);
@@ -6348,26 +6112,6 @@
     [data-theme="light"] .detail-role-tag {
         color: var(--text-muted);
         background: none;
-    }
-    [data-theme="light"] .detail-tab-list {
-        border-bottom-color: var(--border);
-    }
-    [data-theme="light"] .detail-tab-label {
-        color: var(--text-muted);
-    }
-    [data-theme="light"] .detail-tab-label:hover {
-        color: var(--text);
-        background: rgba(0, 0, 0, 0.03);
-    }
-    [data-theme="light"] .detail-tabset > .detail-tab-input:nth-of-type(1):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(1),
-    [data-theme="light"] .detail-tabset > .detail-tab-input:nth-of-type(2):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(2),
-    [data-theme="light"] .detail-tabset > .detail-tab-input:nth-of-type(3):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(3),
-    [data-theme="light"] .detail-tabset > .detail-tab-input:nth-of-type(4):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(4),
-    [data-theme="light"] .detail-tabset > .detail-tab-input:nth-of-type(5):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(5),
-    [data-theme="light"] .detail-tabset > .detail-tab-input:nth-of-type(6):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(6) {
-        color: var(--text);
-        border-bottom-color: var(--accent);
-        background: transparent;
     }
     [data-theme="light"] .detail-section + .detail-section {
         border-top-color: var(--border);
@@ -7022,74 +6766,13 @@
     .game-shell {
         max-width: 720px;
         margin: 0 auto;
-        padding: 4px 0 20px;
+        padding: 0 0 20px;
     }
     /* ---- Mini-game switcher (Meta Pick / 選增幅) ---- */
-    .game-mode-tabs {
-        display: flex;
-        gap: 6px;
-        max-width: 720px;
-        margin: 0 auto 14px;
-        padding: 4px;
-        border-radius: 12px;
-        background: var(--surface-raised, #1a1f29);
-        border: 1px solid var(--border, #2f3645);
-    }
-    .game-mode-tab {
-        flex: 1;
-        padding: 8px 12px;
-        border: 0;
-        border-radius: 9px;
-        background: transparent;
-        color: var(--text-muted, #9aa0a6);
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: background 0.12s, color 0.12s;
-    }
-    .game-mode-tab:hover { color: var(--text, #e6e9ef); }
-    .game-mode-tab.is-active {
-        background: var(--accent, #c084fc);
-        color: #0e1116;
-    }
-    .game-mode-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    .game-mode-tabs { max-width: 720px; margin: 0 auto 18px; }
 
-    /* ---- 增幅 view submodes (增幅榜 / 增幅池): same segmented control as the
-       Game view, on its own class so the Game click handler never sees it. ---- */
-    .aug-mode-tabs {
-        display: flex;
-        gap: 6px;
-        max-width: 360px;
-        margin: 10px 0 18px;
-        padding: 4px;
-        border-radius: 12px;
-        background: var(--surface-raised);
-        border: 1px solid var(--border);
-    }
-    .aug-mode-tab {
-        flex: 1;
-        padding: 8px 12px;
-        border: 0;
-        border-radius: 9px;
-        background: transparent;
-        color: var(--text-muted);
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 700;
-        text-align: center;
-        text-decoration: none;
-        box-sizing: border-box;
-        cursor: pointer;
-        transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
-    }
-    .aug-mode-tab:link,
-    .aug-mode-tab:visited { color: var(--text-muted); }
-    .aug-mode-tab:hover { color: var(--text); }
-    .aug-mode-tab.is-active,
-    .aug-mode-tab.is-active:link,
-    .aug-mode-tab.is-active:visited { background: var(--accent); color: var(--accent-on); }
-    .aug-mode-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    /* ---- 增幅 view submodes (增幅榜 / 增幅池): own class so the Game click
+       handler never sees it. ---- */
     .aug-mode-panel[hidden] { display: none !important; }
 
     /* ---- 增幅池: one flat lookup panel + hairline-separated reference sections.
@@ -8095,7 +7778,7 @@
         height: 28px;
         margin: 2px 0 0;
         padding: 0;
-        border-radius: 999px;
+        border-radius: 2px;
         border: 1px solid var(--border);
         background: var(--surface);
         color: var(--text-muted);
@@ -8467,7 +8150,6 @@
         color: var(--accent-on, #14110a);
         font-size: 14px;
         font-weight: 800;
-        border-radius: 10px;
         box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset,
                     0 4px 14px -4px rgba(192, 132, 252, 0.45);
     }
@@ -8752,33 +8434,7 @@
         background: var(--surface);
         overflow: hidden;
     }
-    .game-tabs {
-        display: flex;
-        gap: 0;
-        border-bottom: 1px solid var(--border);
-        background: var(--surface-2);
-        padding: 0 4px;
-    }
-    .game-tab {
-        appearance: none;
-        border: 0;
-        background: transparent;
-        color: var(--text-muted);
-        font: inherit;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.03em;
-        padding: 10px 14px;
-        margin: 0;
-        cursor: pointer;
-        border-bottom: 2px solid transparent;
-        margin-bottom: -1px;
-    }
-    .game-tab:hover { color: var(--text); }
-    .game-tab.is-active {
-        color: var(--text);
-        border-bottom-color: var(--accent, #c084fc);
-    }
+    .game-tabs { padding: 8px; border-bottom: 1px solid var(--border); }
     .game-tab-panel {
         padding: 0;
     }
@@ -9995,7 +9651,6 @@
        One champion per URL for the "look up the champ I just got" flow.  Reuses
        the detail panel (page mode: h1 name, no ×); the bar above it is search-
        first so the next game's lookup is one keystroke away. */
-    .champ-page { max-width: 1080px; margin: 0 auto; }
     .champ-page-bar {
         display: flex;
         flex-wrap: wrap;
@@ -10077,7 +9732,7 @@
         flex: 0 0 auto;
         height: 32px;
         padding: 0 10px 0 4px;
-        border-radius: 999px;
+        border-radius: 2px;
         border: 1px solid var(--border);
         background: var(--surface);
         color: var(--text);
@@ -10089,7 +9744,7 @@
     .champ-page-chip img {
         width: 24px;
         height: 24px;
-        border-radius: 50%;
+        border-radius: 2px;
     }
     .champ-page-empty {
         padding: 56px 16px;
@@ -10133,7 +9788,7 @@
         gap: 8px 16px;
         margin-bottom: 10px;
     }
-    .aug-tier-top .aug-tier-seg { flex: 0 1 360px; margin: 0; }
+    .aug-tier-top .aug-tier-seg { flex: 0 1 auto; margin: 0; }
     /* Sort, not filter: icon + label, then plain-text options split by hairlines;
        the chosen one is bright and carries a ↓ (high to low). */
     .aug-tile-sorts {
@@ -10510,7 +10165,6 @@
         font-weight: 500;
         white-space: nowrap;
     }
-    .detail-page .detail-main-tabs > .detail-tab-rail { top: calc(var(--header-h, 56px) - 10px); }
 
     @media (max-width: 700px) {
         .champ-page-bar { gap: 8px; margin-bottom: 10px; }
@@ -10524,18 +10178,6 @@
     /* Champion navigation */
     .detail-page .detail-main-tabs > .detail-tab-rail {
         background: color-mix(in oklab, var(--bg) 90%, transparent);
-    }
-    .detail-page .detail-tab-label { font-size: 14px; min-height: 44px; }
-    .detail-page .detail-sub-tabs .detail-tab-label { font-size: 13px; min-height: 36px; }
-    .detail-page .detail-tabset > .detail-tab-input:nth-of-type(1):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(1),
-    .detail-page .detail-tabset > .detail-tab-input:nth-of-type(2):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(2),
-    .detail-page .detail-tabset > .detail-tab-input:nth-of-type(3):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(3),
-    .detail-page .detail-tabset > .detail-tab-input:nth-of-type(4):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(4),
-    .detail-page .detail-tabset > .detail-tab-input:nth-of-type(5):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(5),
-    .detail-page .detail-tabset > .detail-tab-input:nth-of-type(6):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(6) {
-        color: var(--text);
-        border-bottom-color: currentColor;
-        background: transparent;
     }
 
 /* Transparent augment art requires the same black backing in both themes.
@@ -10582,36 +10224,6 @@
 
 /* Champion quick overview shares the detail panel's flat surface. */
 .champ-overview [hidden] { display: none !important; }
-/* Keep both native radio targets and the existing panel order in one split control. */
-.detail-main-tabs > .detail-tab-rail .detail-tab-list { gap:0 }
-.detail .detail-main-tabs .detail-tab-list .detail-tab-label:is([for$="-overview"],[for$="-compare"]) {
-    position:relative; isolation:isolate; padding-inline:14px; min-height:44px;
-    border:0; color:var(--text-muted); background:transparent;
-}
-.detail-main-tabs .detail-tab-label[for$="-overview"] { margin-right:-1px }
-.detail-main-tabs .detail-tab-label[for$="-compare"] { margin-right:6px }
-.detail-main-tabs .detail-tab-label:is([for$="-overview"],[for$="-compare"])::before {
-    content:""; position:absolute; inset:5px -4px; z-index:-1; background:var(--surface-2);
-}
-.detail-main-tabs .detail-tab-label[for$="-overview"]::before {
-    left:0; clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);
-}
-.detail-main-tabs .detail-tab-label[for$="-compare"]::before {
-    right:0; clip-path:polygon(10px 0,100% 0,100% 100%,0 100%);
-}
-.detail .detail-tabset.detail-main-tabs > .detail-tab-input[id$="-overview"]:checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label[for$="-overview"],
-.detail .detail-tabset.detail-main-tabs > .detail-tab-input[id$="-compare"]:checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label[for$="-compare"] {
-    color:var(--nfx-on-fg);
-}
-.detail-main-tabs > input[id$="-overview"]:checked ~ .detail-tab-rail label[for$="-overview"]::before,
-.detail-main-tabs > input[id$="-compare"]:checked ~ .detail-tab-rail label[for$="-compare"]::before {
-    background:var(--nfx-selected);
-}
-@media(max-width:700px) {
-    .detail-main-tabs .detail-tab-list .detail-tab-label { min-height:44px; padding-inline:clamp(7px, 5vw - 9px, 14px); font-size:14px }
-    .detail .detail-main-tabs .detail-tab-list .detail-tab-label:is([for$="-overview"],[for$="-compare"]) { padding-inline:10px }
-}
-
 /* The item art carries the colour. Use one surface and leave the rate scale intact. */
 .detail .item-build-card:not(.search-hit) {
     background: transparent; border-color: transparent; border-radius: 4px;
@@ -10721,7 +10333,8 @@
 /* ===== Netflix-style header + esports filter controls (2026-11-09) =====
    Both themes share one rule set; only the --nfx-* tokens differ.
    Header: gradient that turns solid once .site-header.scrolled is set by site.js.
-   Filters: "All" selected = neutral reverse; real filter = solid accent; view switches = slash-split slabs.
+   Shape: slash slabs swap the content below; 2px squares filter, sort or act on it.
+   Filter colour: "All" selected = neutral reverse; real filter = solid accent.
    Rules are prefixed with `html:not(.nfx-off)` so they keep the (0,1,1) weight the theme-scoped
    rules had, whether or not data-theme is set yet. ===== */
 html{
@@ -10736,7 +10349,7 @@ html[data-theme=light]{
   --nfx-fg:#201f22;--nfx-strong:#201f22;--nfx-line:rgba(28,29,33,.32);--nfx-line-soft:rgba(28,29,33,.14);
   --nfx-on-fg:#fff;--nfx-accent:var(--accent);--nfx-accent-on:#fff;
   --nfx-head:243,245,249;--nfx-tab-active:rgba(0,0,0,.08);
-  --nfx-slab:rgba(0,0,0,.06);--nfx-slab-hover:rgba(0,0,0,.1);--nfx-dim:#6b6e75;
+  --nfx-slab:rgba(0,0,0,.06);--nfx-slab-hover:rgba(0,0,0,.1);--nfx-dim:#595d65;
   --nfx-field:#fff;--nfx-placeholder:#8a8d93;--nfx-panel:rgba(255,255,255,.97)}
 
 /* ── header ── */
@@ -10749,8 +10362,7 @@ html:not(.nfx-off) .site-header.scrolled{background:rgb(var(--nfx-head))!importa
   --bg:#fff9f3;--surface:#fffefd;--surface-raised:#fdfdfe;--surface-2:#e8e8e8;--surface-sunken:#ebebeb;
   --chip-bg:#e6e6e6;--overlay:#fdfdfe;--tip-surface:#fdfdfe;
   --panel-surface:#fdfdfe;--panel-inner:#f5f5f5;--panel-quiet:#f0f0f0;
-  --nfx-head:255,249,243;--nfx-field:#fdfdfe;--nfx-panel:rgba(253,253,254,.97);
-  --nfx-search:#e3e3e3;--nfx-search-focus:#fdfdfe}
+  --nfx-head:255,249,243;--nfx-field:#fdfdfe;--nfx-panel:rgba(253,253,254,.97)}
 .site-header-inner{min-height:56px;gap:24px!important}
 .site-header .brand-title{font-size:22px}
 .nav-tabs{gap:12px!important}
@@ -10760,63 +10372,53 @@ html:not(.nfx-off) .header-actions .icon-btn{border:0!important;background:trans
 /* ── one control system: nav tabs + every filter chip ──
    Vertical centering: Noto Sans TC's line box (asc 1.16 / desc .29 em) puts glyphs ~1px low.
    text-box trims the box to cap-height..baseline so padding is optically symmetric. */
-.nav-tab,.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab{
-  border-radius:999px!important;line-height:1!important;text-box:trim-both cap alphabetic;
+.nav-tab,.aug-cat-chip,.chip.role-seg,.apool-role-chip,.item-role-chip,.item-scope-chip,.draft-role-chips .chip{
+  border-radius:2px!important;font-family:inherit;cursor:pointer;line-height:1!important;text-box:trim-both cap alphabetic;
   transition:background-color .15s,border-color .15s,color .15s}
 .nav-tab{font-size:15px!important;font-weight:500!important;padding:11px 18px!important;letter-spacing:.02em}
-.aug-cat-chip,.chip.role-seg,.apool-role-chip{font-size:13px!important;font-weight:500!important;padding:8px 14px!important}
-.aug-mode-tab{font-size:14px!important;font-weight:500!important;padding:10px 16px!important}
+.aug-cat-chip,.chip.role-seg,.apool-role-chip,.item-role-chip,.item-scope-chip,.draft-role-chips .chip{min-height:34px!important;font-size:13px!important;font-weight:500!important;padding:8px 14px!important}
 @supports not (text-box:trim-both cap alphabetic){
   .nav-tab{padding:7px 18px 9px!important}
-  .aug-cat-chip,.chip.role-seg,.apool-role-chip{padding:5px 14px 7px!important}
-  .aug-mode-tab{padding:7px 16px 9px!important}}
+  .aug-cat-chip,.chip.role-seg,.apool-role-chip,.item-role-chip,.item-scope-chip,.draft-role-chips .chip{padding:5px 14px 7px!important}}
 
 /* inactive */
 html:not(.nfx-off) .nav-tab{color:var(--text-muted)!important;background:transparent!important;border:0!important;border-radius:0!important;min-height:40px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
-html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab){
+html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.item-role-chip,.item-scope-chip,.draft-role-chips .chip){
   color:var(--nfx-fg)!important;background:transparent!important;border:1px solid var(--nfx-line)!important}
-html:not(.nfx-off) :is(.nav-tab,.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab):not([aria-selected=true]):not(.is-active):not(.active):hover{border-color:var(--nfx-fg)!important;color:var(--nfx-strong)!important}
+html:not(.nfx-off) :is(.nav-tab,.aug-cat-chip,.chip.role-seg,.apool-role-chip,.item-role-chip,.item-scope-chip,.draft-role-chips .chip):not([aria-selected=true]):not(.is-active):not(.active):hover{border-color:var(--nfx-fg)!important;color:var(--nfx-strong)!important}
 /* Navigation uses weight and contrast. Filters use a reversed fill. */
 html:not(.nfx-off) .nav-tab:is([aria-selected=true],[aria-current=page]){font-weight:700!important;color:var(--nfx-strong)!important}
-html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.aug-mode-tab):is(.is-active,.active){
-  background:var(--nfx-selected)!important;color:var(--nfx-on-fg)!important;border-color:var(--nfx-selected)!important}
-/* segmented container + icon role bar. The bar used to be one connected, clipped segment;
+/* icon role bar. The bar used to be one connected, clipped segment;
    with separate bordered chips the clip ate the last chip's edge, so overflow must stay visible. */
-html:not(.nfx-off) .aug-mode-tabs{background:transparent!important;border:0!important;gap:8px;padding:0!important}
 html:not(.nfx-off) .role-seg-bar{background:transparent!important;border:0!important;gap:6px;overflow:visible!important;border-radius:0!important}
-html:not(.nfx-off) .role-seg:not(.chip){border-radius:999px!important;border:1px solid var(--nfx-line)!important;background:transparent!important;color:var(--nfx-fg)!important}
-html:not(.nfx-off) .role-seg:not(.chip).is-active{background:var(--nfx-selected)!important;color:var(--nfx-on-fg)!important;border-color:var(--nfx-selected)!important}
+html:not(.nfx-off) .role-seg:not(.chip){border-radius:2px!important;border:1px solid var(--nfx-line)!important;background:transparent!important;color:var(--nfx-fg)!important}
 
-/* ── search: solid shade field (no border, no glass) at rest; on focus the inside goes
-   darker and a crisp 2px border appears. The border is always reserved (transparent) so
-   focus never shifts layout, and background-clip:padding-box stops the fill bleeding under
-   the anti-aliased rounded border edge (that bleed is what reads as a fuzzy rim). ── */
-html{--nfx-search:#2a2a2a;--nfx-search-focus:#141414;--nfx-search-ring:#fff;--nfx-search-icon:#a3a3a3}
-html[data-theme=light]{--nfx-search:#e1e4ea;--nfx-search-focus:#fff;--nfx-search-ring:#1c1d21;--nfx-search-icon:#6b6e75}
+/* ── search: one matte field on every page.  Opaque fallback keeps portraits out of the text. ── */
+html{--rail-base:#1c1d21;--rail-ink:#c6c7ce;--rail-edge:#494a51;--rail-focus:#c3afff;--rail-key:#ffffff08;--rail-rim:#ffffff0d;--rail-hover:#777880}
+html[data-theme=light]{--rail-base:#faf7ef;--rail-ink:#46464a;--rail-edge:#c8c2b9;--rail-focus:#7542bb;--rail-key:#62473209;--rail-rim:#ffffffbf;--rail-hover:#978f86}
 html:not(.nfx-off) :is(.search-wrap,.draft-search-wrap,.header-search-input,.apool-search){
-  background:var(--nfx-search) padding-box!important;
-  border:2px solid transparent!important;border-radius:10px!important;
-  box-shadow:none!important;outline:0!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-  transition:background-color .12s,border-color .12s}
+  background:linear-gradient(#ffffff08,transparent),var(--rail-base)!important;
+  border:1px solid var(--rail-edge)!important;border-radius:6px!important;
+  box-shadow:inset 0 1px var(--rail-rim),0 2px 5px #0001!important;outline:0!important;
+  transition:border-color .15s,box-shadow .15s}
+html:not(.nfx-off) :is(.search-wrap,.draft-search-wrap,.header-search-input,.apool-search):hover{border-color:var(--rail-hover)!important}
 html:not(.nfx-off) :is(.search-wrap,.draft-search-wrap):focus-within,
 html:not(.nfx-off) :is(.header-search-input,.apool-search):focus{
-  background-color:var(--nfx-search-focus)!important;border-color:var(--nfx-search-ring)!important}
+  border-color:var(--rail-focus)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--rail-focus) 17%,transparent)!important}
 /* the input inside a wrap is just text on the wrap's fill */
 html:not(.nfx-off) :is(.search-wrap,.draft-search-wrap) .search{
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important;
-  height:40px!important;padding:0 14px 0 42px!important;font-size:15px!important}
+  height:42px!important;padding:0 14px 0 42px!important;font-size:16px!important}
 html:not(.nfx-off) :is(.search-wrap,.draft-search-wrap) svg{
-  width:18px!important;height:18px!important;left:14px!important;stroke-width:2.6;color:var(--nfx-search-icon)!important}
-html:not(.nfx-off) :is(.search-wrap,.draft-search-wrap):focus-within svg{color:var(--nfx-strong)!important}
-html:not(.nfx-off) :is(.header-search-input,.apool-search){padding-left:14px!important}
+  width:18px!important;height:18px!important;left:14px!important;stroke-width:2.6;color:var(--rail-ink)!important}
+html:not(.nfx-off) :is(.search-wrap,.draft-search-wrap):focus-within svg{color:var(--rail-focus)!important}
+html:not(.nfx-off) :is(.header-search-input,.apool-search){min-height:44px;padding-left:14px!important;font-size:16px!important}
 /* champion-page search: the wrap is a <label> (inline), so its fill only covered a ~28px
-   line box around the 40px input. Block it, then a taller, squarer field. */
+   line box around the 40px input. */
 .champ-page-search .search-wrap{display:block}
-html:not(.nfx-off) .champ-page-search .search-wrap{border-radius:6px!important}
-html:not(.nfx-off) .champ-page-search .search-wrap .search{height:48px!important;font-size:16px!important}
 html:not(.nfx-off) :is(.search,.header-search-input,.apool-search){color:var(--nfx-strong)!important;caret-color:var(--nfx-strong)}
-html:not(.nfx-off) :is(.search,.header-search-input,.apool-search)::placeholder{color:var(--nfx-placeholder)!important}
+html:not(.nfx-off) :is(.search,.header-search-input,.apool-search)::placeholder{color:var(--rail-ink)!important;opacity:1}
 html:not(.nfx-off) .header-search-panel{background:var(--surface-raised)!important;border:1px solid var(--nfx-line-soft)!important;border-radius:4px!important}
 
 /* ── header icons at Netflix proportion (icon ≈ 1.4× nav text) ── */
@@ -10827,23 +10429,48 @@ html:not(.nfx-off) .header-search-panel{background:var(--surface-raised)!importa
 
 /* ── colour only means "a filter is narrowing the list" ──
    "All" is the resting state → neutral reverse. Real filters → accent fill; rarity chips use their own hue. */
-html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.role-seg):is(.is-active,.active){
+html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.item-role-chip,.item-scope-chip,.draft-role-chips .chip,.role-seg):is(.is-active,.active){
   background:var(--nfx-accent)!important;border-color:var(--nfx-accent)!important;color:var(--nfx-accent-on)!important}
 html:not(.nfx-off) .aug-rarity-chip.rarity-kPrismatic.is-active{--nfx-accent:#d36bff}
 html:not(.nfx-off) .aug-rarity-chip.rarity-kSilver.is-active{--nfx-accent:#c0c5cc}
 html:not(.nfx-off) .aug-rarity-chip.rarity-kGold.is-active{--nfx-accent:var(--nfx-gold-selected);--nfx-accent-on:#141414}
-html:not(.nfx-off) :is([data-role-seg=""],.chip[data-role=""],.aug-rarity-chip[data-rarity=""],.aug-rarity-chip[data-champ-pool-rarity=""],.aug-rarity-chip[data-aug-rarity=""],.aug-cat-all,[data-apool-role=""]):is(.is-active,.active){
+html:not(.nfx-off) :is([data-role-seg=""],.chip[data-role=""],.aug-rarity-chip[data-rarity=""],.aug-rarity-chip[data-champ-pool-rarity=""],.aug-rarity-chip[data-aug-rarity=""],.aug-cat-all,[data-apool-role=""],[data-draft-role=""]):is(.is-active,.active){
   background:var(--nfx-selected)!important;border-color:var(--nfx-selected)!important;color:var(--nfx-on-fg)!important}
 
-/* ── Tier list / Pools = one slab split by a slash (esports scoreboard look) ── */
-html:not(.nfx-off) .aug-mode-tabs{display:flex!important;gap:0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important}
-html:not(.nfx-off) .aug-mode-tabs .aug-mode-tab{flex:1;border:0!important;border-radius:0!important;padding:12px 28px!important;
-  font-size:15px!important;font-weight:600!important;letter-spacing:.04em;
-  background:var(--nfx-slab)!important;color:var(--nfx-dim)!important}
-html:not(.nfx-off) .aug-mode-tabs .aug-mode-tab:first-child{clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);margin-right:-10px}  /* 14px slant − 10px overlap = 4px slash gap */
-html:not(.nfx-off) .aug-mode-tabs .aug-mode-tab:last-child{clip-path:polygon(14px 0,100% 0,100% 100%,0 100%)}
-html:not(.nfx-off) .aug-mode-tabs .aug-mode-tab:hover{color:var(--nfx-strong)!important;background:var(--nfx-slab-hover)!important}
-html:not(.nfx-off) .aug-mode-tabs .aug-mode-tab.is-active{background:var(--nfx-selected)!important;color:var(--nfx-on-fg)!important}
+/* ── View switches: one slab split by slashes. The cut lives on ::before, so the
+   button keeps a full rectangle for focus and touch. 12px slant - 8px overlap = 4px gap. ── */
+:is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs){
+  display:flex;flex:none;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+:is(.aug-mode-tabs,.change-tabs){margin:0 0 18px}
+.apool-views{margin-top:16px}
+:is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs)::-webkit-scrollbar{display:none}
+:is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs) > *,
+.detail-tab-list > .detail-tab-label{
+  position:relative;isolation:isolate;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  min-height:36px;margin:0 -8px 0 0;padding:0 26px 1px;border:0;background:none;
+  color:var(--nfx-dim);font:600 15px/1 var(--font-ui);letter-spacing:.04em;white-space:nowrap;
+  text-decoration:none;cursor:pointer;user-select:none;transition:color .15s}
+:is(.game-tabs > *,.detail-tab-list > .detail-tab-label){padding-inline:20px;font-size:14px}
+:is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs) > *::before,
+.detail-tab-list > .detail-tab-label::before{
+  content:"";position:absolute;inset:0;z-index:-1;background:var(--slab,var(--nfx-slab));transition:background-color .15s;
+  clip-path:polygon(var(--cut-l,12px) 0,100% 0,calc(100% - var(--cut-r,12px)) 100%,0 100%)}
+:is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs,.detail-tab-list) > :first-child{--cut-l:0px}
+:is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs,.detail-tab-list) > :last-child{--cut-r:0px;margin-right:0}
+:is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs,.detail-tab-list) > :hover{color:var(--nfx-strong);--slab:var(--nfx-slab-hover)}
+:is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs) > :is(.is-active,[aria-selected=true],[aria-pressed=true]){color:var(--nfx-on-fg);--slab:var(--nfx-selected)}
+:is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs) > :focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+
+/* Fingers get 44px; the drawn control stays compact. */
+@media (pointer:coarse){
+ :is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs) > *,
+ .detail-tab-list > .detail-tab-label{min-height:44px}
+ :is(.aug-mode-tabs,.apool-views,.change-tabs,.draft-mode-tabs,.game-mode-tabs,.game-tabs) > *::before,
+ .detail-tab-list > .detail-tab-label::before{inset-block:4px}
+ :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.item-role-chip,.item-scope-chip,.draft-role-chips .chip){position:relative;min-height:36px!important}
+ :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.item-role-chip,.item-scope-chip,.draft-role-chips .chip)::before{content:"";position:absolute;inset:-5px -4px}
+ :is(.aug-cat-bar,.item-role-bar,.apool-role-bar,.draft-role-chips,.role-seg-bar){row-gap:9px!important}
+}
 
 /* ── mobile ── */
 @media (max-width:640px){
@@ -10855,18 +10482,7 @@ html:not(.nfx-off) .aug-mode-tabs .aug-mode-tab.is-active{background:var(--nfx-s
 
 }
 
-/* ── filter chips go square (esports), rarity row = 4-way slash slab ── */
-html:not(.nfx-off) :is(.aug-cat-chip,.chip.role-seg,.apool-role-chip,.role-seg:not(.chip)){border-radius:2px!important}
-html:not(.nfx-off) .aug-rarity-bar{display:flex!important;gap:0!important;width:360px;max-width:100%}
-html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip{flex:1;border:0!important;border-radius:0!important;padding:11px 18px!important;
-  font-size:14px!important;font-weight:600!important;letter-spacing:.04em;margin-right:-10px;
-  background:var(--nfx-slab)!important;color:var(--nfx-dim)!important;
-  clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
-html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip:first-child{clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
-html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip:last-child{clip-path:polygon(14px 0,100% 0,100% 100%,0 100%);margin-right:0}
-html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip:hover{color:var(--nfx-strong)!important;background:var(--nfx-slab-hover)!important}
-html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.is-active{background:var(--nfx-accent)!important;color:var(--nfx-accent-on)!important}
-html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip:is([data-rarity=""],[data-champ-pool-rarity=""],[data-aug-rarity=""]).is-active{background:var(--nfx-selected)!important;color:var(--nfx-on-fg)!important}
+html:not(.nfx-off) .aug-rarity-bar{display:flex;flex-wrap:wrap;gap:6px}
 
 /* 年度回顧 header link: lilac pill, same shape as the other tabs */
 .nav-tab.nav-wrapped{--lilac:#cbb8ff;--lilac-bg:rgba(184,164,255,.14);text-decoration:none;white-space:nowrap}
@@ -10962,7 +10578,7 @@ html:not([data-theme=light]) {
     --prism-glint: .35;
 }
 html:not([data-theme=light]) :is([data-frame=prismatic] .board-icon, [data-pool-rarity=kPrismatic] .pool-icon, .rarity-prismatic .aug-tile-icon, .quick-rarity.rarity-prismatic .quick-augment-icon) img,
-html:not([data-theme=light]) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic,
+html:not([data-theme=light]) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:is(.is-active,:hover,:focus-visible),
 html:not([data-theme=light]) .aug-tile.rarity-prismatic.is-podium::after {
     filter: brightness(var(--prism-brightness));
 }
@@ -11006,7 +10622,7 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:is(.is-act
 }
 .aug-rarity-chip.rarity-kPrismatic::after {
     content:""; pointer-events:none; position:absolute; inset:0;
-    background:linear-gradient(110deg,transparent 30%,#ffffff99 50%,transparent 70%) 110% 0 / 260% 100% no-repeat;
+    background:linear-gradient(110deg,transparent 30%,#ffffff99 50%,transparent 70%) 120% 0 / 260% 100% no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
     .aug-rarity-chip.rarity-kPrismatic::after { transition: background-position .52s ease; }
@@ -11100,8 +10716,7 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:focus-visi
 #apool-results [hidden] { display:none!important }
 #apool-results .champ-pools-summary { font-size:13px; color:var(--text-muted) }
 #apool-results .champ-pools-filters.aug-rarity-bar { margin-top:12px }
-.apool-views button:focus-visible,.apool-select summary:focus-visible,.apool-scope summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px }
-.apool-views button:hover { color:var(--text) }
+.apool-select summary:focus-visible,.apool-scope summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px }
 .apool-select { border-bottom:1px solid var(--border) }
 .apool-select summary { display:flex; align-items:center; gap:14px; cursor:pointer; list-style:none; padding:0 0 14px }
 .apool-select summary::-webkit-details-marker { display:none }
@@ -11113,9 +10728,6 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:focus-visi
 .apool-select .apool-champs { display:grid; grid-template-columns:repeat(auto-fill,minmax(138px,1fr)); gap:4px; max-height:234px }
 .apool-select .apool-champ { min-height:44px }
 .apool-select .apool-champ img { width:30px; height:30px }
-.apool-views { display:flex; gap:16px; overflow:auto }
-.apool-views button { white-space:nowrap; background:none; border:0; padding:0 3px; min-height:46px; cursor:pointer; color:var(--text-muted); font:700 14px var(--font-ui) }
-.apool-views button[aria-pressed=true] { color:var(--text); box-shadow:inset 0 -2px currentColor }
 .apool-scope { color:var(--text-muted); font-size:12px; margin:12px 0 }
 .apool-scope summary { cursor:pointer; line-height:1.6 }
 .apool-scope .apool-frozen { padding:8px 0; border:0; background:none }
@@ -11132,8 +10744,6 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:focus-visi
 .champ-pool-augment .pool-label small { font-weight:400 }
 .champ-pool-weight-group > h4 b { display:block; font:800 22px Barlow,var(--font-ui) }
 @media(max-width:700px) {
-    .apool-views { gap:10px }
-    .apool-views button { font-size:13px }
     .champ-pool-weight-group > h4 b { display:inline; font-size:16px }
     .champ-pool-augment .pool-icon img { width:32px; height:32px }
 }
@@ -11152,7 +10762,7 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 .prism-cover { display:none }
 .champ-hero, #view-home[data-view="home"] {
     --prism: radial-gradient(ellipse at 24% 64%,#8669fb,transparent 39%),radial-gradient(ellipse at 78% 34%,#66deff,transparent 38%),linear-gradient(155deg,#fff 12%,#e2ccff 38%,#aacfff 60%,#fff 88%);
-    --filter-row-h:46px;
+    --filter-row-h:44px;
     font-family:Barlow,var(--font-ui);
 }
 .champ-hero.prism-cover, #view-home[data-view="home"] .prism-cover {
@@ -11179,29 +10789,11 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 #view-home[data-view="home"] .chip-label,#view-home[data-view="home"] .shown-count { display:none }
 #view-home[data-view="home"] .filter-bar { padding:0 }
 #view-home[data-view="home"] .role-chip-bar { display:grid; grid-template-columns:repeat(7,44px); gap:6px; border:0; background:none }
-#view-home[data-view="home"] .chip.role-seg { width:100%; height:42px; padding:0!important; justify-content:center }
+#view-home[data-view="home"] .chip.role-seg { width:100%; height:44px; padding:0!important; justify-content:center }
 #view-home[data-view="home"] .role-seg-icon { width:23px; height:23px }
-#view-home[data-view="home"] .search-rail { width:calc(100% - 364px); margin:-46px 0 16px auto!important }
+#view-home[data-view="home"] .search-rail { width:calc(100% - 364px); margin:-44px 0 16px auto!important }
 #view-home[data-view="home"] .search-wrap { width:100%; max-width:none; flex:auto }
-#view-home[data-view="home"] .search { height:44px!important; font-size:16px!important }
-/* Matte champion search. Opaque fallback keeps portraits out of the text. */
-#view-home .search-rail {
-    --rail-base:#1c1d21; --rail-ink:#c6c7ce; --rail-edge:#494a51;
-    --rail-focus:#c3afff; --rail-key:#ffffff08; --rail-rim:#ffffff0d;
-    --rail-hover:#777880;
-}
-[data-theme=light] #view-home .search-rail {
-    --rail-base:#faf7ef; --rail-ink:#46464a; --rail-edge:#c8c2b9;
-    --rail-focus:#7542bb; --rail-key:#62473209; --rail-rim:#ffffffbf;
-    --rail-hover:#978f86;
-}
-#view-home .search-rail .search-wrap {
-    background:linear-gradient(#ffffff08,transparent),var(--rail-base)!important;
-    border:1px solid var(--rail-edge)!important;
-    border-radius:8px!important;
-    box-shadow:inset 0 1px var(--rail-rim),0 2px 5px #0001!important;
-    transition:border-color .15s,box-shadow .15s;
-}
+/* The list search sticks over portraits, so it alone blurs what is behind it. */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
     #view-home .search-rail .search-wrap {
         background-color:color-mix(in srgb,var(--rail-base) 90%,transparent)!important;
@@ -11209,13 +10801,6 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
         backdrop-filter:blur(16px)!important;
     }
 }
-#view-home .search-rail .search::placeholder { color:var(--rail-ink)!important; opacity:1 }
-#view-home .search-rail .search-wrap:hover { border-color:var(--rail-hover)!important }
-#view-home .search-rail:focus-within .search-wrap {
-    border-color:var(--rail-focus)!important;
-    box-shadow:0 0 0 3px color-mix(in srgb,var(--rail-focus) 17%,transparent)!important;
-}
-#view-home .search-rail:focus-within .search-wrap svg { color:var(--rail-focus)!important }
 @media (max-width:700px) {
     #view-home .search-rail { position:relative; top:auto; z-index:auto }
 }
@@ -11234,10 +10819,10 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 #accept-search-hint[hidden],.search-rail:has(.search:not(:placeholder-shown)) #accept-search-hint { display:none }
 #view-home .search-rail .search:placeholder-shown { padding-right:46px!important; text-overflow:ellipsis }
 @media (prefers-reduced-motion:reduce) {
-    #view-home .search-rail .search-wrap { transition:none }
+    :is(.search-wrap,.draft-search-wrap,.header-search-input,.apool-search) { transition:none!important }
 }
 @media (forced-colors:active) {
-    #view-home .search-rail:focus-within .search-wrap { outline:2px solid Highlight!important }
+    :is(.search-wrap,.draft-search-wrap):focus-within, :is(.header-search-input,.apool-search):focus { outline:2px solid Highlight!important }
 }
 #view-home[data-view="home"] .tier-heading { margin:16px 0 12px; gap:12px }
 #view-home[data-view="home"] .tier-pill {
@@ -11514,29 +11099,10 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     .detail-inline .detail-head .cname { font-size: 19px; font-weight: 700; }
     .detail-inline .inline-champ-stats b { font-family: Barlow,var(--font-ui); }
     .detail-inline .quick-overview h3 { font-size: 14px; font-weight: 700; }
-    .detail-inline .detail-main-tabs > .detail-tab-rail .detail-tab-list { gap: clamp(12px,4vw,20px); }
     .detail-inline .inline-champ-stats b { font-size: 15px; color: var(--text); }
     .detail.detail-inline .detail-main-tabs > .detail-tab-rail {
         background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
-        margin: 0; padding: 4px 0 0; border-color: var(--border);
-    }
-    .detail-inline .detail-main-tabs > .detail-tab-rail .detail-tab-list { border: 0; }
-    .detail-inline .detail-main-tabs > .detail-tab-rail .detail-tab-label::before { display: none; }
-    .detail.detail-inline .detail-main-tabs > .detail-tab-rail .detail-tab-list .detail-tab-label {
-        margin: 0; padding-inline: 0; min-height: 44px;
-        font-weight: 500; border-bottom: 0; background: transparent;
-    }
-    .detail.detail-inline .detail-main-tabs > .detail-tab-rail .detail-tab-list .detail-tab-label:first-child { padding-left: 0; }
-    .detail.detail-inline .detail-main-tabs > .detail-tab-rail .detail-tab-list .detail-tab-label[for] {
-        color: var(--text-muted);
-    }
-    .detail.detail-inline .detail-main-tabs > .detail-tab-input:nth-of-type(1):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(1),
-    .detail.detail-inline .detail-main-tabs > .detail-tab-input:nth-of-type(2):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(2),
-    .detail.detail-inline .detail-main-tabs > .detail-tab-input:nth-of-type(3):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(3),
-    .detail.detail-inline .detail-main-tabs > .detail-tab-input:nth-of-type(4):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(4),
-    .detail.detail-inline .detail-main-tabs > .detail-tab-input:nth-of-type(5):checked ~ .detail-tab-rail .detail-tab-list .detail-tab-label:nth-child(5) {
-        color: var(--text); font-weight: 700;
-        box-shadow: inset 0 -2px currentColor;
+        margin: 0; padding: 4px 0 8px; border-color: var(--border);
     }
     .detail-inline .quick-route-choices button {
         border-radius: 5px; border-color: var(--border-strong);
@@ -11859,16 +11425,15 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     }
 
 /* Feedback is an information page within the same product shell. */
-.feedback-page .brand, .feedback-page .nav-tab { text-decoration: none; }
-.feedback-main { max-width: 720px; padding-top: 48px; }
-.feedback-main h1 { margin: 0 0 28px; font-size: 28px; font-weight: 600; }
+.feedback-main > * { max-width: 620px; }
+.feedback-main h1 { margin: 0 0 24px; font-size: 28px; font-weight: 700; line-height: 1.25; }
 .feedback-form { display: flex; flex-direction: column; gap: 20px; }
 .feedback-field { display: flex; flex-direction: column; gap: 8px; }
 .feedback-label { color: var(--text); font-size: 14px; font-weight: 600; }
 .feedback-help, .feedback-check, .feedback-privacy, .feedback-fallback { color: var(--text-muted); font-size: 13px; line-height: 1.6; }
 .feedback-field textarea, .feedback-field input {
     width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-strong);
-    border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit;
+    border-radius: 6px; background: var(--surface); color: var(--text); font: inherit;
 }
 .feedback-field textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
 .feedback-field input { max-width: 420px; }
@@ -11879,7 +11444,7 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 .feedback-check input { accent-color: var(--accent); margin-top: 4px; }
 .feedback-privacy { margin: 0; max-width: 68ch; }
 .feedback-submit-row { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
-.feedback-submit-row .action { min-height: 44px; border: 0; border-radius: var(--r-sm); padding: 10px 20px; background: var(--accent); color: var(--accent-on); font: inherit; font-weight: 600; cursor: pointer; }
+.feedback-submit-row .action { min-height: 44px; border: 0; border-radius: 2px; padding: 10px 20px; background: var(--accent); color: var(--accent-on); font: inherit; font-weight: 600; cursor: pointer; }
 .feedback-submit-row .action:hover { filter: brightness(1.07); }
 .feedback-submit-row .action:disabled { opacity: .6; cursor: wait; }
 .feedback-status { font-size: 14px; margin: 0; }
@@ -11887,11 +11452,10 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 .feedback-fallback { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
 .feedback-fallback a { color: var(--accent-soft); }
 .feedback-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-@media (max-width: 700px) {
-    .feedback-main { padding-top: 28px; }
-    .feedback-main h1 { font-size: 24px; }
+@media (max-width: 720px) {
+    .feedback-main h1 { font-size: 22px; }
 }
-</style><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;483cb89af9ee4d1da31ce69cee310b49&quot;}'></script></head><body class='feedback-page'><header class='site-header' data-nosnippet><div class='site-header-inner'><a class='brand' data-nav-tab='home' aria-label='arammeta' href='/en/'><span class='brand-title' id='site-title' aria-label='arammeta'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a><nav class='nav-tabs' aria-label='Main navigation'><a class='nav-tab' id='tab-champions' data-nav-tab='champions' data-i18n-zh='英雄' data-i18n-en='Champions' href='/en/champions/'>Champions</a><a class='nav-tab' id='tab-augments' data-nav-tab='augments' data-i18n-zh='增幅' data-i18n-zh-cn='海克斯' data-i18n-en='Augments' href='/en/augments/'>Augments</a><a class='nav-tab' id='nav-destiny' href='/en/augments/weapon-of-destiny/' data-href-zh='/augments/weapon-of-destiny/' data-href-zh-cn='/zh-cn/augments/weapon-of-destiny/' data-href-en='/en/augments/weapon-of-destiny/' data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' data-i18n-en='Weapon of Destiny'>Weapon of Destiny</a><a class='nav-tab' id='tab-changes' data-nav-tab='changes' data-i18n-zh='改版資訊' data-i18n-zh-cn='版本更新' data-i18n-en='Patch Notes' href='/en/changes/'>Patch Notes</a><a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧</a></nav><div class='header-actions'><button class='icon-btn theme-toggle' id='theme-toggle' data-theme-toggle type='button' title='切換淺色' aria-label='切換主題'><svg class='icon-sun' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'></path></svg><svg class='icon-moon' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5Z'></path></svg></button><details class='lang-menu' id='lang-menu'><summary class='icon-btn lang-toggle' id='lang-toggle' title='Language' aria-label='Language / 語言: English'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'></circle><path d='M2 12h20'></path><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'></path></svg><span id='lang-toggle-label' lang='en'>Language</span></summary><div class='lang-menu-list' role='menu'><button type='button' role='menuitem' data-lang='zh'>繁體中文</button><button type='button' role='menuitem' data-lang='zh-CN'>简体中文</button><button type='button' role='menuitem' data-lang='en' class='is-active' aria-current='true'>English</button></div></details></div></div></header><main class='site-main feedback-main'><h1>Feedback</h1>
+</style><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;483cb89af9ee4d1da31ce69cee310b49&quot;}'></script></head><body class='feedback-page'><header class='site-header' data-nosnippet><div class='site-header-inner'><a class='brand' data-nav-tab='home' aria-label='arammeta' href='/en/'><span class='brand-title' id='site-title' aria-label='arammeta'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a><nav class='nav-tabs' aria-label='Main navigation'><a class='nav-tab' id='tab-champions' data-nav-tab='champions' data-i18n-zh='英雄' data-i18n-en='Champions' href='/en/champions/'>Champions</a><a class='nav-tab' id='tab-augments' data-nav-tab='augments' data-i18n-zh='增幅' data-i18n-zh-cn='海克斯' data-i18n-en='Augments' href='/en/augments/'>Augments</a><a class='nav-tab' id='nav-destiny' href='/en/augments/weapon-of-destiny/' data-href-zh='/augments/weapon-of-destiny/' data-href-zh-cn='/zh-cn/augments/weapon-of-destiny/' data-href-en='/en/augments/weapon-of-destiny/' data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' data-i18n-en='Weapon of Destiny'>Weapon of Destiny</a><a class='nav-tab' id='tab-changes' data-nav-tab='changes' data-i18n-zh='改版資訊' data-i18n-zh-cn='版本更新' data-i18n-en='Patch Notes' href='/en/changes/'>Patch Notes</a><a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧</a></nav><div class='header-actions'><a class='icon-btn header-search-toggle' href='/en/champions/' title='Find a champion' aria-label='Find a champion'><svg viewBox='0 0 24 24' width='15' height='15' fill='currentColor' aria-hidden='true'><path d='M4.2 4h15.6a1 1 0 0 1 .78 1.63L14.5 13.2v5.3a1 1 0 0 1-.55.9l-3 1.5A1 1 0 0 1 9.5 20v-6.8L3.42 5.63A1 1 0 0 1 4.2 4z'></path></svg></a><button class='icon-btn theme-toggle' id='theme-toggle' data-theme-toggle type='button' title='切換淺色' aria-label='切換主題'><svg class='icon-sun' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'></path></svg><svg class='icon-moon' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5Z'></path></svg></button><details class='lang-menu' id='lang-menu'><summary class='icon-btn lang-toggle' id='lang-toggle' title='Language' aria-label='Language / 語言: English'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'></circle><path d='M2 12h20'></path><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'></path></svg><span id='lang-toggle-label' lang='en'>Language</span></summary><div class='lang-menu-list' role='menu'><button type='button' role='menuitem' data-lang='zh'>繁體中文</button><button type='button' role='menuitem' data-lang='zh-CN'>简体中文</button><button type='button' role='menuitem' data-lang='en' class='is-active' aria-current='true'>English</button></div></details></div></div></header><main class='site-main feedback-main'><h1>Feedback</h1>
 <form class="feedback-form" data-feedback-form data-endpoint="https://api.arammeta.com/api/feedback" data-locale="en">
 <label class="feedback-field"><span class="feedback-label">Message</span>
 <textarea name="message" minlength="5" maxlength="3000" required placeholder="For example:

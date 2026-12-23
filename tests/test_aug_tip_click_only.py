@@ -96,7 +96,7 @@ def test_champion_augments_render_as_tile_grid_with_detail_row():
     assert detail and "grid-column: 1 / -1;" in detail.group(1)
 
 
-def test_rarity_switch_reuses_the_shared_slash_slab():
+def test_rarity_switch_reuses_the_shared_filter_chips():
     js, css = _js(), _css()
     build = _between(js, "function buildChampAugTable", "function syncChampAugTable")
     assert 'class="aug-cat-bar aug-rarity-bar aug-tier-seg"' in build
@@ -108,7 +108,7 @@ def test_rarity_switch_reuses_the_shared_slash_slab():
     assert "'data-score'" in _between(js, "function syncChampAugTable", "function champAugCollapsedCount")
     assert "getAttribute('data-aug-rarity') || ''" in js, "All must not fall back to Gold"
     # the shared white "All" active state covers this row's data attribute; no 270px override left
-    assert css.count('[data-aug-rarity=""]') == 2
+    assert css.count('[data-aug-rarity=""]') == 1
     assert "270px" not in css
     for gone in (".aug-tier-seg-btn", "--hx-", "hextech"):
         assert gone not in css, gone

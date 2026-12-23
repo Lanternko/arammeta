@@ -41,4 +41,3 @@ class AugmentPoolPickerUiTests(unittest.TestCase):
         self.assertIn("href='/augments/pools/'", self.render)
         self.assertIn("function poolsPageTitle()", self.js)
         self.assertIn("function augmentsPageTitle()", self.js)
-        self.assertIn(".aug-mode-tab:visited", self.css)

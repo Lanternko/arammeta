@@ -1,171 +1,27 @@
-<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>如何閱讀這份 Tier List | arammeta</title><meta name='description' content='勝率、貝氏修正、樣本數與分級門檻怎麼算、怎麼讀，以及這些數字不能回答什麼。'><link rel='canonical' href='https://arammeta.com/column/how-to-read/'><link rel='icon' href='/favicon.svg?v=a1dd42f38680' type='image/svg+xml'><link rel='alternate' hreflang='zh-Hant' href='https://arammeta.com/column/how-to-read/'><link rel='alternate' hreflang='zh-Hans' href='https://arammeta.com/zh-cn/column/how-to-read/'><link rel='alternate' hreflang='en' href='https://arammeta.com/en/column/how-to-read/'><link rel='alternate' hreflang='x-default' href='https://arammeta.com/column/how-to-read/'><script type='application/ld+json'>{"@context": "https://schema.org", "@type": "Article", "headline": "如何閱讀這份 Tier List", "description": "勝率、貝氏修正、樣本數與分級門檻怎麼算、怎麼讀，以及這些數字不能回答什麼。", "datePublished": "2026-06-27", "inLanguage": "zh-Hant", "mainEntityOfPage": "https://arammeta.com/column/how-to-read/", "author": {"@type": "Organization", "name": "arammeta", "url": "https://arammeta.com/about/"}, "publisher": {"@type": "Organization", "name": "arammeta", "url": "https://arammeta.com/"}}</script><script async src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8593280194977470' crossorigin='anonymous'></script><style>
-:root {
-  color-scheme: light dark;
-  --bg: oklch(0.975 0.006 250);
-  --surface: oklch(0.995 0.004 250);
-  --text: oklch(0.245 0.018 250);
-  --muted: oklch(0.49 0.018 250);
-  --border: oklch(0.88 0.012 250);
-  --accent: oklch(0.58 0.14 151);
-  --accent-soft: oklch(0.94 0.035 151);
-  --focus: oklch(0.68 0.15 151);
+<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>如何閱讀這份 Tier List | arammeta</title><meta name='description' content='勝率、貝氏修正、樣本數與分級門檻怎麼算、怎麼讀，以及這些數字不能回答什麼。'><link rel='canonical' href='https://arammeta.com/column/how-to-read/'><link rel='icon' href='/favicon.svg?v=a1dd42f38680' type='image/svg+xml'><link rel='alternate' hreflang='zh-Hant' href='https://arammeta.com/column/how-to-read/'><link rel='alternate' hreflang='zh-Hans' href='https://arammeta.com/zh-cn/column/how-to-read/'><link rel='alternate' hreflang='en' href='https://arammeta.com/en/column/how-to-read/'><link rel='alternate' hreflang='x-default' href='https://arammeta.com/column/how-to-read/'><script type='application/ld+json'>{"@context": "https://schema.org", "@type": "Article", "headline": "如何閱讀這份 Tier List", "description": "勝率、貝氏修正、樣本數與分級門檻怎麼算、怎麼讀，以及這些數字不能回答什麼。", "datePublished": "2026-06-27", "inLanguage": "zh-Hant", "mainEntityOfPage": "https://arammeta.com/column/how-to-read/", "author": {"@type": "Organization", "name": "arammeta", "url": "https://arammeta.com/about/"}, "publisher": {"@type": "Organization", "name": "arammeta", "url": "https://arammeta.com/"}}</script><link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;display=swap'><script>try{document.documentElement.dataset.theme=localStorage.getItem('aram-mayhem-site-theme')==='light'?'light':'dark'}catch{}</script><link rel='stylesheet' href='/assets/site.css?v=10d7d5627d37'><script async src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8593280194977470' crossorigin='anonymous'></script><style>
+.info-page { --muted: var(--text-muted); }
+.info-main { font-size: 16px; line-height: 1.75; }
+.info-main > * { max-width: 720px; }
+.info-main a { color: var(--accent); text-underline-offset: 0.18em; }
+.info-main :is(h1, h2) { color: var(--text); line-height: 1.25; }
+.info-main h1 { margin: 0; font-size: 28px; font-weight: 700; }
+.info-main h2 { margin: 0 0 14px; font-size: 20px; font-weight: 700; }
+.info-main .eyebrow { margin: 0 0 6px; color: var(--text-muted); font-size: 13px; line-height: 1.4; }
+.info-main .lede { margin: 12px 0 0; color: var(--text-muted); line-height: 1.7; }
+.info-main .updated { margin: 8px 0 0; color: var(--text-muted); font-size: 13px; }
+.info-main section { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--border); }
+:where(.info-main) :is(ul, ol) { padding-left: 1.25em; }
+.info-main li + li { margin-top: 8px; }
+.info-main .notice { margin-top: 28px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.info-main .notice p { margin: 0; }
+.info-main .action {
+  display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; padding: 8px 20px;
+  border-radius: 2px; background: var(--accent); color: var(--accent-on); font-weight: 600; text-decoration: none;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: oklch(0.17 0.012 250);
-    --surface: oklch(0.205 0.014 250);
-    --text: oklch(0.91 0.009 250);
-    --muted: oklch(0.69 0.015 250);
-    --border: oklch(0.31 0.016 250);
-    --accent: oklch(0.71 0.14 151);
-    --accent-soft: oklch(0.25 0.04 151);
-    --focus: oklch(0.76 0.14 151);
-  }
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.75;
-  text-rendering: optimizeLegibility;
-}
-a { color: var(--accent); text-underline-offset: 0.18em; }
-a:hover { text-decoration-thickness: 2px; }
-a:focus-visible {
-  outline: 3px solid color-mix(in oklch, var(--focus) 55%, transparent);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-.topbar {
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in oklch, var(--surface) 92%, transparent);
-}
-.topbar-inner {
-  width: min(100% - 32px, 980px);
-  min-height: 64px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-.brand {
-  color: var(--text);
-  font-size: 22px;
-  font-weight: 720;
-  letter-spacing: -0.045em;
-  text-decoration: none;
-}
-.brand span { color: var(--accent); }
-.topnav { display: flex; align-items: center; gap: 18px; }
-.topnav a {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.topnav a:hover,
-.topnav a[aria-current="page"] { color: var(--text); }
-main {
-  width: min(100% - 32px, 760px);
-  margin: 0 auto;
-  padding: 72px 0 88px;
-}
-.eyebrow {
-  margin: 0 0 10px;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-h1, h2 { line-height: 1.25; letter-spacing: -0.025em; }
-h1 { margin: 0; font-size: 38px; }
-h2 { margin: 0 0 14px; font-size: 22px; }
-.lede {
-  max-width: 62ch;
-  margin: 20px 0 0;
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1.7;
-}
-.updated { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
-section { margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--border); }
-p, li { max-width: 72ch; }
-ul { padding-left: 1.25em; }
-li + li { margin-top: 8px; }
-.notice {
-  margin-top: 28px;
-  padding: 18px 20px;
-  border: 1px solid color-mix(in oklch, var(--accent) 32%, var(--border));
-  border-radius: 10px;
-  background: var(--accent-soft);
-}
-.notice p { margin: 0; }
-.action {
-  display: inline-flex;
-  min-height: 42px;
-  margin-top: 12px;
-  padding: 8px 16px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in oklch, var(--accent) 55%, var(--border));
-  border-radius: 8px;
-  background: var(--accent);
-  color: oklch(0.985 0.006 151);
-  font-weight: 700;
-  text-decoration: none;
-}
-.action:hover { filter: brightness(1.06); }
-.page-footer {
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 12px;
-}
-.page-footer-inner {
-  width: min(100% - 32px, 980px);
-  margin: 0 auto;
-  padding: 28px 0 34px;
-}
-.page-footer nav { display: flex; flex-wrap: wrap; gap: 10px 18px; }
-.page-footer p { max-width: 90ch; margin: 18px 0 0; }
-@media (max-width: 640px) {
-  .topbar-inner { min-height: auto; padding: 14px 0; align-items: flex-start; flex-direction: column; gap: 10px; }
-  .topnav { width: 100%; gap: 16px; overflow-x: auto; padding-bottom: 2px; }
-  main { padding: 48px 0 64px; }
-  h1 { font-size: 31px; }
-  .lede { font-size: 17px; }
-}
-
-.site-ad-slot {
-  margin-top: 44px;
-  padding: 12px 16px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.site-ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
-.site-ad-label {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.2;
-  letter-spacing: 0.04em;
-  text-align: center;
-}
-.site-ad-slot ins {
-  display: block;
-  min-height: 90px;
-  overflow: hidden;
-}
-@media (max-width: 640px) {
-  .site-ad-slot { margin-top: 32px; padding: 10px 12px 12px; }
-  .site-ad-slot ins { min-height: 60px; }
+.info-main .action:hover { filter: brightness(1.06); }
+.info-main .site-ad-slot { margin: 44px 0 0; }
+@media (max-width: 720px) {
+  .info-main h1 { font-size: 22px; }
 }
 
 .art-body h2 { margin: 40px 0 14px; }
@@ -206,7 +62,7 @@ li + li { margin-top: 8px; }
   .art-rank { grid-template-columns: 20px 34px minmax(0, 1fr) auto; gap: 9px; }
   .art-face { width: 34px; height: 34px; }
 }
-</style><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;483cb89af9ee4d1da31ce69cee310b49&quot;}'></script><meta property='og:image' content='https://arammeta.com/og/column-how-to-read.jpg?v=c3e3ddae77'><meta property='og:image:type' content='image/jpeg'><meta property='og:image:width' content='1200'><meta property='og:image:height' content='630'><meta property='og:image:alt' content='如何閱讀這份 Tier List · arammeta'><meta name='twitter:image' content='https://arammeta.com/og/column-how-to-read.jpg?v=c3e3ddae77'><meta name='twitter:image:alt' content='如何閱讀這份 Tier List · arammeta'><meta name='twitter:card' content='summary_large_image'></head><body class=''><header class='topbar'><div class='topbar-inner'><a class='brand' href='/' aria-label='arammeta 首頁'>aram<span>meta</span></a><nav class='topnav' aria-label='站務導覽'><a href='/'>首頁</a><a href='/column/' aria-current='page'>專欄</a><a href='/about/'>關於</a><a href='/feedback/'>回饋與聯絡</a></nav></div></header><main><p class='eyebrow'>入門</p><h1>如何閱讀這份 Tier List</h1><p class='lede'>勝率、貝氏修正、樣本數與分級門檻怎麼算、怎麼讀，以及這些數字不能回答什麼。</p><p class='updated'>發布日期：2026-06-27</p><article class='art-body'><p>這份 tier list 把英雄依「貝氏修正後的勝率」分級，而不是單純的原始勝率。原因很簡單：小樣本的原始勝率非常不穩。這篇說明每個數字怎麼算、該怎麼讀，以及它不能回答什麼問題。</p>
+</style><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;483cb89af9ee4d1da31ce69cee310b49&quot;}'></script><meta property='og:image' content='https://arammeta.com/og/column-how-to-read.jpg?v=c3e3ddae77'><meta property='og:image:type' content='image/jpeg'><meta property='og:image:width' content='1200'><meta property='og:image:height' content='630'><meta property='og:image:alt' content='如何閱讀這份 Tier List · arammeta'><meta name='twitter:image' content='https://arammeta.com/og/column-how-to-read.jpg?v=c3e3ddae77'><meta name='twitter:image:alt' content='如何閱讀這份 Tier List · arammeta'><meta name='twitter:card' content='summary_large_image'></head><body class='info-page'><header class='site-header' data-nosnippet><div class='site-header-inner'><a class='brand' data-nav-tab='home' aria-label='arammeta' href='/'><span class='brand-title' id='site-title' aria-label='arammeta'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a><nav class='nav-tabs' aria-label='主要分頁'><a class='nav-tab' id='tab-champions' data-nav-tab='champions' data-i18n-zh='英雄' data-i18n-en='Champions' href='/champions/'>英雄</a><a class='nav-tab' id='tab-augments' data-nav-tab='augments' data-i18n-zh='增幅' data-i18n-zh-cn='海克斯' data-i18n-en='Augments' href='/augments/'>增幅</a><a class='nav-tab' id='nav-destiny' href='/augments/weapon-of-destiny/' data-href-zh='/augments/weapon-of-destiny/' data-href-zh-cn='/zh-cn/augments/weapon-of-destiny/' data-href-en='/en/augments/weapon-of-destiny/' data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' data-i18n-en='Weapon of Destiny'>命定武器</a><a class='nav-tab' id='tab-changes' data-nav-tab='changes' data-i18n-zh='改版資訊' data-i18n-zh-cn='版本更新' data-i18n-en='Patch Notes' href='/changes/'>改版資訊</a><a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧</a></nav><div class='header-actions'><a class='icon-btn header-search-toggle' href='/champions/' title='搜尋英雄' aria-label='搜尋英雄'><svg viewBox='0 0 24 24' width='15' height='15' fill='currentColor' aria-hidden='true'><path d='M4.2 4h15.6a1 1 0 0 1 .78 1.63L14.5 13.2v5.3a1 1 0 0 1-.55.9l-3 1.5A1 1 0 0 1 9.5 20v-6.8L3.42 5.63A1 1 0 0 1 4.2 4z'></path></svg></a><button class='icon-btn theme-toggle' id='theme-toggle' data-theme-toggle type='button' title='切換淺色' aria-label='切換主題'><svg class='icon-sun' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'></path></svg><svg class='icon-moon' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5Z'></path></svg></button><details class='lang-menu' id='lang-menu'><summary class='icon-btn lang-toggle' id='lang-toggle' title='Language' aria-label='Language / 語言: 繁體中文'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'></circle><path d='M2 12h20'></path><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'></path></svg><span id='lang-toggle-label' lang='en'>Language</span></summary><div class='lang-menu-list' role='menu'><button type='button' role='menuitem' data-lang='zh' class='is-active' aria-current='true'>繁體中文</button><button type='button' role='menuitem' data-lang='zh-CN'>简体中文</button><button type='button' role='menuitem' data-lang='en'>English</button></div></details></div></div></header><main class='site-main info-main'><p class='eyebrow'>入門</p><h1>如何閱讀這份 Tier List</h1><p class='lede'>勝率、貝氏修正、樣本數與分級門檻怎麼算、怎麼讀，以及這些數字不能回答什麼。</p><p class='updated'>發布日期：2026-06-27</p><article class='art-body'><p>這份 tier list 把英雄依「貝氏修正後的勝率」分級，而不是單純的原始勝率。原因很簡單：小樣本的原始勝率非常不穩。這篇說明每個數字怎麼算、該怎麼讀，以及它不能回答什麼問題。</p>
 <h2>資料從哪裡來</h2>
 <p>Riot 的公開 API 不提供 Mayhem 大亂鬥（queue 2400）的對局，所以一般的統計網站拿不到這個模式的資料。arammeta 的對局由玩家在自己電腦上的 League Client 收集，再整理成彙總統計。每一場記錄雙方各五位玩家的英雄、增幅、裝備與勝負，並用 Riot 的對局編號去除重複，同一場不會因為被多位玩家貢獻而重複計算。網站只發布彙總後的數字，不公開任何玩家的身分資訊。</p>
 <h2>三個關鍵欄位</h2>
@@ -237,4 +93,15 @@ li + li { margin-top: 8px; }
 <li><b>因果關係</b>：統計描述的是歷史對局中的關聯。隊伍組成、對手陣容、增幅選擇都會同時影響結果。</li>
 <li><b>跨版本比較</b>：每個數字都標示版本。平衡改動後，上一版的結論不一定成立。</li></ul>
 <h2>實際使用建議</h2>
-<p>先看分級，再看場次。OP 與 T1 的英雄在這個模式的平均表現明顯較好；T3 上下的英雄差異很小，選自己熟的通常比追半個百分點有用。點開英雄頁後，優先看差距大、場次也多的增幅與裝備；差距大但場次少的組合，把它當成值得一試的假設，而不是結論。</p></article><section><h2>其他文章</h2><ul><li><a href='/column/sprees-not-snowball/'>你以為的滾雪球，不是滾雪球</a></li><li><a href='/column/skill-scaling/'>操作係數：誰吃操作，誰專屠低分</a></li><li><a href='/column/scaling-snowball/'>後期 × 滾雪球：英雄定位圖</a></li><li><a href='/column/draw-your-sword/'>拔劍吧：誰用最強，怎麼出裝</a></li></ul><p><a href='/column/'>所有文章</a></p></section><section><h2>接著看數據</h2><ul class='art-links'><li><a href='/'>英雄榜</a></li><li><a href='/augments/'>增幅勝率</a></li><li><a href='/draft/'>選角分析</a></li><li><a href='/changes/'>版本變動</a></li></ul></section><aside class='site-ad-slot' aria-label='Advertisement' data-nosnippet><span class='site-ad-label'>廣告</span><ins class='adsbygoogle' style='display:block' data-ad-client='ca-pub-8593280194977470' data-ad-slot='7274412715' data-ad-format='horizontal' data-full-width-responsive='true'></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></aside></main><footer class='page-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/'>首頁</a><a href='/column/' aria-current='page'>專欄</a><a href='/about/'>關於</a><a href='/feedback/'>回饋與聯絡</a></nav><p>arammeta 並未獲 Riot Games 認可，也不代表 Riot Games 或任何正式參與管理 Riot Games 相關資產者的觀點。Riot Games 與其相關資產為 Riot Games, Inc. 的商標或註冊商標。</p></div></footer></body></html>
+<p>先看分級，再看場次。OP 與 T1 的英雄在這個模式的平均表現明顯較好；T3 上下的英雄差異很小，選自己熟的通常比追半個百分點有用。點開英雄頁後，優先看差距大、場次也多的增幅與裝備；差距大但場次少的組合，把它當成值得一試的假設，而不是結論。</p></article><section><h2>其他文章</h2><ul><li><a href='/column/sprees-not-snowball/'>你以為的滾雪球，不是滾雪球</a></li><li><a href='/column/skill-scaling/'>操作係數：誰吃操作，誰專屠低分</a></li><li><a href='/column/scaling-snowball/'>後期 × 滾雪球：英雄定位圖</a></li><li><a href='/column/draw-your-sword/'>拔劍吧：誰用最強，怎麼出裝</a></li></ul><p><a href='/column/'>所有文章</a></p></section><section><h2>接著看數據</h2><ul class='art-links'><li><a href='/'>英雄榜</a></li><li><a href='/augments/'>增幅勝率</a></li><li><a href='/draft/'>選角分析</a></li><li><a href='/changes/'>版本變動</a></li></ul></section><aside class='site-ad-slot' aria-label='Advertisement' data-nosnippet><span class='site-ad-label'>廣告</span><ins class='adsbygoogle' style='display:block' data-ad-client='ca-pub-8593280194977470' data-ad-slot='7274412715' data-ad-format='horizontal' data-full-width-responsive='true'></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></aside></main><footer class='page-footer dw-footer'><div class='page-footer-inner'><nav aria-label='頁尾導覽'><a href='/'>首頁</a><a href='/column/' aria-current='page'>專欄</a><a href='/about/'>關於</a><a href='/feedback/'>回饋與聯絡</a></nav><p>arammeta 並未獲 Riot Games 認可，也不代表 Riot Games 或任何正式參與管理 Riot Games 相關資產者的觀點。Riot Games 與其相關資產為 Riot Games, Inc. 的商標或註冊商標。</p></div></footer><script>(()=>{
+const root=document.documentElement;
+document.querySelector('[data-theme-toggle]').addEventListener('click',()=>{
+  const theme=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=theme;
+  try{localStorage.setItem('aram-mayhem-site-theme',theme)}catch{}});
+const paths={"zh": "/column/how-to-read/", "zh-CN": "/zh-cn/column/how-to-read/", "en": "/en/column/how-to-read/"};
+for(const b of document.querySelectorAll('.site-header [data-lang]'))b.addEventListener('click',()=>{
+  try{localStorage.setItem('aram-mayhem-site-lang',b.dataset.lang)}catch{}
+  location.assign(paths[b.dataset.lang])});
+const close=e=>{for(const m of document.querySelectorAll('.site-header details[open]'))
+  if(e.type==='keydown'?e.key==='Escape':!m.contains(e.target))m.open=false};
+document.addEventListener('click',close);document.addEventListener('keydown',close)})();</script></body></html>

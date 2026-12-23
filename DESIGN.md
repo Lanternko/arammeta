@@ -149,7 +149,7 @@ arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設�
 
 **The Answer-Evidence-Trust Rule.** 每個資料視圖必須依序回答「該看什麼」、「為什麼」與「能否相信」，不可先堆 metadata 再讓玩家自己找結論。
 
-**The One-Rail Rule.** 主要內容固定在 1320px rail 內，頁面水平 padding 為 24px，窄版閱讀內容可縮到 920px，長文閱讀寬度上限為 720px。
+**The One-Rail Rule.** 所有頁面共用同一條 1320px rail：頁首、頁面標題、主要工具列與內容區的左緣對齊，水平 padding 24px（手機 12px），頁首到內容 24px（手機 16px）。長文（上限 720px）與表單（上限 620px）從 rail 左緣開始限寬，不置中；只有小遊戲這種需要視覺中心的操作區可整組置中（720px）。年度回顧的主視覺例外，但頁首相同。
 
 ## Colors
 
@@ -253,7 +253,7 @@ arammeta 採 tonal layering 加低透明 hairline 的混合深度。Surface 預�
 - **Overlay** (`0 18px 50px rgba(0, 0, 0, 0.50)`): 只用於真正離開 document flow 的 overlay，不可套在每張資料卡。
 - **Overlay light** (`0 18px 50px rgba(31, 41, 55, 0.16)`): Light theme 的 overlay。
 
-Panel 使用 8px、12px、16px 三級圓角。8px 屬於 button、input、tile 與緊湊控制項；12px 屬於主要 panel；16px 只給大型 overlay 或特殊容器。Pill 只屬於 chip、badge 與 segmented control，不可把每個容器做成膠囊。
+圓角依用途固定：按鈕與篩選 2px、輸入框 6px、tile 8px、主要 panel 12px、大型 overlay 16px。Pill 只給不能點的 badge，不可把每個容器做成膠囊。
 
 **The Flat-by-Default Rule.** Resting surface 不使用陰影。只有需要跨越內容層的 panel 或 overlay 才能升高。
 
@@ -273,7 +273,7 @@ Panel 使用 8px、12px、16px 三級圓角。8px 屬於 button、input、tile �
 4. 小遊戲 / Game
 5. 版本變動 / Patch Changes
 
-遊戲模式使用 header 右側的次級下拉選單，顯示目前模式並提供 Mayhem／Classic 切換，不計入第六個主要分頁。切換器與 theme、language 同層級：透明底、中性文字、hairline 邊框與 8px 圓角，hover／展開才提高對比；金色只保留給選單內目前模式的小標記及鍵盤 focus，不作常態黃底。Home、About、Privacy、Contact 不加入產品 tab。Articles / 專欄是獨立的靜態文章頁（`/column/`，沿用站務資訊頁的版型），不是 app view：不加入產品 tab，只從頁尾站務連結與資訊頁導覽進入。各產品分頁在 active view 下方有一段該路由自己的說明文字（`.route-intro`），屬於閱讀內容而非 chrome，文字 owner 是 `src/aram_nn/site/route_intro.py`。
+遊戲模式使用 header 右側的次級下拉選單，顯示目前模式並提供 Mayhem／Classic 切換，不計入第六個主要分頁。切換器與 theme、language 同層級：透明底、中性文字、hairline 邊框與 8px 圓角，hover／展開才提高對比；金色只保留給選單內目前模式的小標記及鍵盤 focus，不作常態黃底。Home、About、Privacy、Contact 不加入產品 tab。Articles / 專欄是獨立的靜態文章頁（`/column/`，與關於、隱私權共用主站頁首、配色與 `site.css`），不是 app view：不加入產品 tab，只從頁尾站務連結與資訊頁導覽進入。各產品分頁在 active view 下方有一段該路由自己的說明文字（`.route-intro`），屬於閱讀內容而非 chrome，文字 owner 是 `src/aram_nn/site/route_intro.py`。
 
 Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、出裝與增幅池，收合後保留搜尋、篩選與捲動位置。選取金框貼齊頭像原框，角色標籤使用中性文字。展開區提供「查看完整英雄分析」入口。首頁不提供點選方式切換；新分頁由展開區的頭像、英雄名與勝率共用連結或 Ctrl／中鍵點頭像開啟。Champions（`/champions/`）沿用同一套 tier 分組、搜尋與角色篩選，但每張卡放大成資訊卡：頭像（tier 色框）、英雄名、勝率、出場率與兩件推薦核心裝（沿用詳細頁第一組核心，以精簡 shell 設定帶入）；桌面自動填滿欄數，手機固定兩欄。首頁維持小頭像，兩頁外觀刻意不同以對應不同點選行為。點頭像或名稱進入獨立詳細頁（`/champions/<slug>/`），提供完整概覽、出裝、增幅、增幅池與能力分析。首頁不選取產品 tab，表格與詳細頁選取 Champions；三語路由、桌面與手機使用相同規則。英雄增幅分頁在窄版將目前排序的前四名排成兩欄兩列，寬版依空間排滿一列三或四張。其餘增幅接續排列，不重複。稜彩框沿用首頁 OP 配色，推薦與避開保留在詳情，不用整張底色標示。
 
@@ -281,7 +281,7 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 
 選角側欄、隊伍標題與空白欄位沿用 surface、border 與 text 主題 token，淺色模式不得保留大面積黑底。已選英雄的圖片保留深色遮罩與亮色名稱，確保圖上文字清楚。
 
-桌面 header 高度為 56px，字標在左、主要 tab 在中、theme、language 與其他 utilities 在右。行動版改為兩列，主要 tab 可水平捲動且 active item 必須被帶入可視區，不能把五個 tab 壓成無法閱讀的縮寫。
+桌面 header 高度為 56px，字標在左、主要 tab 在中、theme、language 與其他 utilities 在右。行動版改為兩列、共 114px，主要 tab 可水平捲動且 active item 必須被帶入可視區，不能把五個 tab 壓成無法閱讀的縮寫。
 
 ### Display modes
 
@@ -303,7 +303,7 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 
 ### Buttons
 
-- **Primary:** Signal Orchid 填滿、Ink on Orchid 文字、8px 圓角、10px 14px padding，只用於當下唯一主要動作。
+- **Primary:** Signal Orchid 填滿、Ink on Orchid 文字、2px 圓角、10px 14px padding，只用於當下唯一主要動作。
 - **Quiet:** Raised surface、主要文字、1px hairline，用於 theme、language、close 與次要操作。
 - **Hover:** 只提高亮度、邊界或輕微位移，不造成 layout shift。
 - **Focus:** `focus-visible` 使用 2px accent outline 與足夠 offset，不能只重用 hover。
@@ -311,9 +311,11 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 
 ### Chips and segmented controls
 
+- **形狀判準:** 按下去會換掉整塊內容 → 斜角切換板；只是縮小範圍、排序或執行動作 → 2px 方形。同一種操作在每一頁長得一樣。
 - **Style:** 篩選 chip（深淺主題共用同一套規則，只換 `--nfx-*` token）用 2px 圓角方形、透明底、hairline 邊框與 13px/500 文字；以 `text-box: trim-both cap alphabetic` 做光學垂直置中。
 - **Selected:** 顏色只代表「正在縮小清單」：「全部」選中是白底反白（中性、不上色）；實際篩選是 accent 實心底配 `accent-on` 文字；稀有度用自己的色相。不使用彩色外框。
-- **View switches:** 切換頁面或資料集的控制（增幅榜／增幅池、稀有度）做成一整塊斜線分割的長方形，選中段實心填滿；斜切只用在這類切換，篩選 chip 不斜切。
+- **View switches:** 切換頁面或資料集的控制（增幅榜／增幅池、增幅池三個檢視、改版資訊、選角、小遊戲、英雄詳細分頁）共用一套斜角切換板：高 36px、選中段實心填滿，放不下時橫捲並把選中段帶入可視區。英雄詳細分頁與小遊戲結果分頁是次級，字級 14px。稀有度是篩選，用方形 chip。
+- **Touch:** 觸控裝置的可點範圍至少 44px，外觀高度維持 36px。
 - **Role filters:** 色彩只出現在 dot、細邊或小面積 selected state，label 始終保留。
 - **Semantics:** Filter 使用 `aria-pressed`，tab 使用正確 tab 語意與 selected state，不能只靠 class 名稱。
 
@@ -333,14 +335,14 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 
 ### Search and inputs
 
-- **Style:** 40px 高、8px 圓角、10px 12px padding、surface 背景、1px hairline。
-- **Focus:** Border 切到 accent 並出現 2px focus ring，placeholder 不得變成唯一 label。改英雄搜尋提示時一併檢查 [初始 HTML](scripts/tierlist_render.py) 與 [searchPlaceholderFor](scripts/templates/site.js)，切換語系和窄螢幕後再核對文字與無障礙名稱。
+- **Style:** 搜尋框全站同一款：44px 高、6px 圓角、16px 文字、`--rail-*` 霧面底與 1px 邊框。
+- **Focus:** Border 切到 `--rail-focus` 並出現 3px focus ring，placeholder 不得變成唯一 label。改英雄搜尋提示時一併檢查 [初始 HTML](scripts/tierlist_render.py) 與 [searchPlaceholderFor](scripts/templates/site.js)，切換語系和窄螢幕後再核對文字與無障礙名稱。
 - **States:** Loading、empty、error 與 disabled 均保留同一高度和 layout，避免資料到達時跳動。
 - **Search behavior:** Champion、augment 與跨語系 alias 可被索引，結果更新不應阻塞鍵盤輸入。
 
 ### Augment category hierarchy
 
-增幅用途分類由 `src/aram_nn/site/augment_taxonomy.py` 共用。增幅裝置保留 AD、AP、暴擊、增傷、防守、輔助、冷卻、經濟、特殊機制的細分類；英雄增幅池將 AD／AP／暴擊／增傷合併為「輸出」，其餘名稱一致。不設「未分類」：每個增幅都要在 `scripts/augment_category_overrides.json` 有用途（含池內但本窗口無戰績者，build 以 `augCategories.poolCats` 一併輸出），漏網者歸入「特殊機制」；「本版新增」是獨立狀態篩選，不作用途分類。細分類可多選，池內採固定優先序指定單一主類，以保留跨英雄一致的去重呈現。池內以用途分類為大標題、最高來源池權重為小標題；分類依固定順序排列，各分類內權重由高到低，同權重按銀／金／彩稀有度排序，同稀有度按該英雄選取率由高到低，缺少統計者置後，同率按名稱排序。稀有度按鈕下方另列用途分類按鈕，兩列篩選可交叉使用；英雄頁與增幅榜共用同一套按鈕樣式（稀有度＝斜線分隔板 `.aug-rarity-bar`，用途＝方框 `.aug-cat-chip`）；所有來源權重保留在增幅提示中。
+增幅用途分類由 `src/aram_nn/site/augment_taxonomy.py` 共用。增幅裝置保留 AD、AP、暴擊、增傷、防守、輔助、冷卻、經濟、特殊機制的細分類；英雄增幅池將 AD／AP／暴擊／增傷合併為「輸出」，其餘名稱一致。不設「未分類」：每個增幅都要在 `scripts/augment_category_overrides.json` 有用途（含池內但本窗口無戰績者，build 以 `augCategories.poolCats` 一併輸出），漏網者歸入「特殊機制」；「本版新增」是獨立狀態篩選，不作用途分類。細分類可多選，池內採固定優先序指定單一主類，以保留跨英雄一致的去重呈現。池內以用途分類為大標題、最高來源池權重為小標題；分類依固定順序排列，各分類內權重由高到低，同權重按銀／金／彩稀有度排序，同稀有度按該英雄選取率由高到低，缺少統計者置後，同率按名稱排序。稀有度按鈕下方另列用途分類按鈕，兩列篩選可交叉使用；英雄頁與增幅榜共用同一套按鈕樣式（稀有度與用途都是方框 `.aug-cat-chip`，稀有度列另帶 `.aug-rarity-bar`）；所有來源權重保留在增幅提示中。
 
 ### Tier tiles and data rows
 
