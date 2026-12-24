@@ -95,7 +95,7 @@ def test_quick_ui_uses_one_supported_completion_and_all_three_rarities():
     const low={core:[six[3]],g:400,wr:.51,pick:.7}, high={core:[six[4]],quickCore:{items:six.slice(3,5),g:200,wr:.61},g:300,wr:.5,pick:.1};
     html=buildQuickOverview('2',{itemClusters:{groups:[low,high]},top:{}});
     assert(html.indexOf('Item4')<html.indexOf('Item3')); assert(html.includes('61.0%'));
-    assert(html.includes('data-quick-route="0" aria-pressed="true" aria-label="Item4 · 選用率 10.0%"'));
+    assert(html.includes('data-quick-route="0" aria-pressed="true" aria-label="Item4 · 勝率 61.0% · 選用率 10.0%"'));
     assert(html.includes('class="quick-route-icons" aria-hidden="true"><img src="i14.png">'));
     assert(html.includes('<b>10.0%</b>'));
     html=buildQuickOverviewPanel('1',info);

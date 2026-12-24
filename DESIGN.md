@@ -12,14 +12,14 @@ colors:
   accent-orchid-soft-dark: "#e2c2ff"
   accent-on: "#1a0b26"
   accent-on-light: "#ffffff"
-  canvas-light: "#fff9f3"
-  surface-light: "#fffefd"
-  surface-soft-light: "#e8e8e8"
-  text-light: "#201f22"
-  text-muted-light: "#5b6472"
-  border-light: "#0000001a"
-  accent-orchid-light: "#af0a77"
-  accent-orchid-soft-light: "#7e22ce"
+  canvas-light: "#e6eff8"
+  surface-light: "#f8fbfe"
+  surface-soft-light: "#d9e6f3"
+  text-light: "#0f1f38"
+  text-muted-light: "#465b78"
+  border-light: "#183e7024"
+  accent-orchid-light: "#1d56d8"
+  accent-orchid-soft-light: "#1d56d8"
   tier-op: "#d8b8ff"
   tier-t1: "#ff5a3c"
   tier-t2: "#f5c518"
@@ -131,7 +131,7 @@ components:
 
 **Creative North Star: "Engineered Calm"**
 
-arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設「流光黑」用近黑底與淡紫色，日間「奶油白」用暖白底、近黑正文與莓紅強調色。兩套主題共用資訊層級、資料色階與操作。
+arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設「流光黑」用近黑底與淡紫色，日間「淺冰藍」用淺藍底、深藍正文與藍色強調色。兩套主題共用資訊層級、資料色階與操作。
 
 資訊順序固定為答案、證據、可信度。畫面先讓玩家看見 tier、選擇或版本變化，再補勝率、lift、patch 與限制；樣本數預設不顯示（判例 A2）。每個 view 可以密集，但不能吵雜；一個平面 panel 以 hairline 分區，比一疊互相包覆的卡片更能呈現資料關係。
 
@@ -153,11 +153,11 @@ arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設�
 
 ## Colors
 
-色彩以流光黑、奶油白與各自的操作色構成。Dark theme 的核心 token 是 `canvas-dark`、`surface-dark`、`surface-raised-dark`、`text-dark` 與 `accent-orchid-dark`；Light theme 以對應的 light token 保留相同層級，不做機械反相。
+色彩以流光黑、淺冰藍與各自的操作色構成。Dark theme 的核心 token 是 `canvas-dark`、`surface-dark`、`surface-raised-dark`、`text-dark` 與 `accent-orchid-dark`；Light theme 以對應的 light token 保留相同層級，不做機械反相。
 
 ### Primary
 
-- **操作色** 深色用淡紫 `#d5a1ff`，淺色用莓紅 `#af0a77`。沿用既有 accent token，字標用獨立的品牌漸層。
+- **操作色** 深色用淡紫 `#d5a1ff`，淺色用藍 `#1d56d8`。沿用既有 accent token，字標用獨立的品牌漸層。
 - **Soft Orchid:** `accent-orchid-soft-dark` 與 `accent-orchid-soft-light` 只用在 accent 文字、次級提示或較安靜的狀態，不作大面積背景。
 - **Ink on Orchid:** 操作色填滿元件的前景色一律用 `var(--accent-on)`：dark theme 為深紫 `accent-on`，light theme 為白色 `accent-on-light`。不可在元件裡寫死深色字，否則 light theme 會變成黑字壓深紫。
 - **Semantic gold stays gold:** 金色稀有度、金錢池、暴擊分類、S 評級與 T2 tier 是遊戲語意色，不跟著品牌色改變。稜彩稀有度 `#d36bff` 與品牌操作色相近，同時出現時要靠位置與文字區分。
@@ -206,7 +206,7 @@ arammeta 讓玩家在選角前、遊戲中或賽後快速比較選項。預設�
 | 主題 | M 底色與漸層強度 | aram | meta 強度及合成後色標（0 / 37 / 73 / 100%） |
 | --- | --- | --- | --- |
 | 流光黑 | #dea6ff · 75% | #eeeaf5 | 45% · #b6a2ff / #d2a1fe / #eda3f1 / #edb3ed |
-| 奶油白 | #b80870 · 60% | #32142f | 30% · #96108c / #b3087a / #cd176a / #cd2760 |
+| 淺冰藍 | #b80870 · 60% | #32142f | 30% · #96108c / #b3087a / #cd176a / #cd2760 |
 
 M 整體共用徑向漸層，中心 (82, 21)、半徑 81，色標位置 0 / 27 / 63 / 100%。深色依序 #ffc2d8、#ffa0df、#c49bfc、#869eff，淺色依序 #ff703a、#fe395d、#a70891、#4822ce。強度指漸層疊在不透明底色的比例，meta 已合成，勿再降低透明度。小尺寸保留靜態輪廓，避免分面、摺帶、白色高光和掃光。
 
@@ -216,7 +216,7 @@ M 整體共用徑向漸層，中心 (82, 21)、半徑 81，色標位置 0 / 27 /
 
 ### 首頁封面與操作
 
-凱爾圖像靠右，左側依序放模式、排行標題、版本。流光黑使用低亮度紫灰分隔線，奶油白用淡粉弧面。整行標題只用一道雙色過渡（深色 #f0eafb 至 #c5aceb、淺色 #812173 至 #b61662），移除重複斜向高光，窄版分兩行並保留中文字上下筆畫。職業篩選的「全部」沿用四格線框。其餘六個按鈕依序使用短刀、戰斧、法書、弓箭、翼杖、盾牌的原創實心剪影（48 × 48 SVG）。首頁圖示顯示 23px，點擊高度 42px，透過 CSS 遮罩沿用按鈕的文字色與選取狀態。搜尋框高 44px、文字 16px，850px 以下另起一行。地球語言鍵 46px，窄版導覽可橫滑，回顧入口只在繁中顯示。
+封面只在手機（≤600px）顯示，桌面不放。凱爾圖像靠右，左側放排行標題與版本。整行標題只用一道雙色過渡（深色 #f0eafb 至 #c5aceb、淺色 #812173 至 #b61662），移除重複斜向高光，窄版分兩行並保留中文字上下筆畫。職業篩選的「全部」沿用四格線框。其餘六個按鈕依序使用短刀、戰斧、法書、弓箭、翼杖、盾牌的原創實心剪影（48 × 48 SVG）。首頁圖示顯示 23px，點擊高度 42px，透過 CSS 遮罩沿用按鈕的文字色與選取狀態。搜尋框高 44px、文字 16px，850px 以下另起一行。地球語言鍵 46px，窄版導覽可橫滑，回顧入口只在繁中顯示。
 
 ### Hierarchy
 
@@ -275,7 +275,7 @@ arammeta 採 tonal layering 加低透明 hairline 的混合深度。Surface 預�
 
 遊戲模式使用 header 右側的次級下拉選單，顯示目前模式並提供 Mayhem／Classic 切換，不計入第六個主要分頁。切換器與 theme、language 同層級：透明底、中性文字、hairline 邊框與 8px 圓角，hover／展開才提高對比；金色只保留給選單內目前模式的小標記及鍵盤 focus，不作常態黃底。Home、About、Privacy、Contact 不加入產品 tab。Articles / 專欄是獨立的靜態文章頁（`/column/`，與關於、隱私權共用主站頁首、配色與 `site.css`），不是 app view：不加入產品 tab，只從頁尾站務連結與資訊頁導覽進入。各產品分頁在 active view 下方有一段該路由自己的說明文字（`.route-intro`），屬於閱讀內容而非 chrome，文字 owner 是 `src/aram_nn/site/route_intro.py`。
 
-Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、出裝與增幅池，收合後保留搜尋、篩選與捲動位置。選取金框貼齊頭像原框，角色標籤使用中性文字。展開區提供「查看完整英雄分析」入口。首頁不提供點選方式切換；新分頁由展開區的頭像、英雄名與勝率共用連結或 Ctrl／中鍵點頭像開啟。Champions（`/champions/`）沿用同一套 tier 分組、搜尋與角色篩選，但每張卡放大成資訊卡：頭像（tier 色框）、英雄名、勝率、出場率與兩件推薦核心裝（沿用詳細頁第一組核心，以精簡 shell 設定帶入）；桌面自動填滿欄數，手機固定兩欄。首頁維持小頭像，兩頁外觀刻意不同以對應不同點選行為。點頭像或名稱進入獨立詳細頁（`/champions/<slug>/`），提供完整概覽、出裝、增幅、增幅池與能力分析。首頁不選取產品 tab，表格與詳細頁選取 Champions；三語路由、桌面與手機使用相同規則。英雄增幅分頁在窄版將目前排序的前四名排成兩欄兩列，寬版依空間排滿一列三或四張。其餘增幅接續排列，不重複。稜彩框沿用首頁 OP 配色，推薦與避開保留在詳情，不用整張底色標示。
+Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、出裝與增幅池，收合後保留搜尋、篩選與捲動位置。選取金框貼齊頭像原框，角色標籤使用中性文字。展開區提供「查看完整英雄分析」入口。首頁不提供點選方式切換；新分頁由展開區的頭像、英雄名與勝率共用連結或 Ctrl／中鍵點頭像開啟。Champions（`/champions/`）沿用同一套 tier 分組、搜尋與角色篩選，但每張卡放大成資訊卡：頭像（tier 色框）、英雄名、勝率、出場率與兩件推薦核心裝（沿用詳細頁第一組核心，以精簡 shell 設定帶入）；桌面自動填滿欄數，手機固定兩欄。首頁維持小頭像，兩頁外觀刻意不同以對應不同點選行為。點頭像或名稱進入獨立詳細頁（`/champions/<slug>/`），提供完整概覽、出裝、增幅、增幅池與能力分析。英雄詳細頁一律先開概覽，分頁選擇只在同一次瀏覽的英雄之間沿用，不寫入 localStorage。頁首英雄區壓低高度，只放裁切主視覺、名字、總勝率／選用率與名次（`#23/173`），不放需要解讀的小圖，讓出裝在首屏可見。手機隱藏最近英雄，搜尋收成圖示。首頁不選取產品 tab，表格與詳細頁選取 Champions；三語路由、桌面與手機使用相同規則。英雄增幅分頁在窄版將目前排序的前四名排成兩欄兩列，寬版依空間排滿一列三或四張。其餘增幅接續排列，不重複。稜彩框沿用首頁 OP 配色，推薦與避開保留在詳情，不用整張底色標示。
 
 選角（Draft）內含「選角」（Draft）與「分析勝率」（Draft Analysis）兩個 submode。Game 內含 Meta Pick 與 Augment Draft 兩個 submode。增幅內含 增幅榜（`/augments/`）與 增幅池（`/augments/pools/`）。所有 submode 採同一組 tab 語意與 URL/state 規則，不另創一套視覺。
 
@@ -284,6 +284,8 @@ Logo 返回首頁（`/`）：點英雄頭像，在同一排下方展開增幅、
 桌面 header 高度為 56px，字標在左、主要 tab 在中、theme、language 與其他 utilities 在右。行動版改為兩列、共 94px，主要 tab 可水平捲動且 active item 必須被帶入可視區，不能把五個 tab 壓成無法閱讀的縮寫。
 
 ### Display modes
+
+桌面首頁不放橫幅，直接顯示榜單；手機（≤600px）保留 84px 的精簡橫幅。
 
 首頁展開區沿用頁面底色，上下用細線分隔。英雄頭像、名字與勝率共用一個連結，另開完整分析，右邊只留收合鍵。滑鼠懸停、鍵盤焦點與按壓須有回饋。手機展開後若內容超出畫面，允許上方的英雄列捲入頁首下方。使用者已手動捲動時不再自動定位。
 

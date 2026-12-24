@@ -1291,7 +1291,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             augChampsEmpty: '樣本不足',
             augChampsFoot: n => `lift 與選取率皆為該英雄自身的數據；每組英雄×增幅樣本 ≥${n} 場`,
             overviewWrLabel: '勝率',
-            overviewPickLabel: '選取率',
+            overviewPickLabel: '選用率',
             overviewGamesLabel: '場次',
             overviewRank: (rank, total) => `#${rank} / ${total}`,
             compFitTitle: '英雄能力',
@@ -5129,7 +5129,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const name = champName(info, cid);
         const rank = (r) => (
             Number(r) > 0 && Number(overview.rankTotal) > 0
-                ? `<small>${escHtml(copy.overviewRank(Number(r), Number(overview.rankTotal)))}</small>`
+                ? `<small>#${Number(r)}/${Number(overview.rankTotal)}</small>`
                 : ''
         );
         const stat = (value, label, r) => `
@@ -5138,17 +5138,16 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 <dd><b>${value}</b>${r || ''}</dd>
             </div>`;
         return `
-            <header class="champ-hero prism-cover">
+            <header class="champ-hero">
                 ${splash ? `<div class="champ-hero-art" aria-hidden="true"><img src="${splash}" alt="" decoding="async" fetchpriority="high"></div>` : ''}
-                <div class="prism-mode">
-                    <span class="prism-caption"><b>${tier}</b></span>
-                    ${buildDetailRoleTags(info)}
+                <div class="champ-hero-id">
+                    <div class="champ-hero-tags"><b class="champ-hero-tier">${tier}</b>${buildDetailRoleTags(info)}</div>
+                    <h1 class="cname champ-hero-name" id="detail-title-${cid}">${escHtml(name)}</h1>
+                    <dl class="champ-hero-stats">
+                        ${stat(pct(info.wr), copy.overviewWrLabel, rank(overview.wrRank))}
+                        ${stat(pct(overview.pickRate), copy.overviewPickLabel, rank(overview.pickRank))}
+                    </dl>
                 </div>
-                <h1 class="cname prism-title prism-ink" id="detail-title-${cid}">${escHtml(name)}</h1>
-                <dl class="champ-hero-stats">
-                    ${stat(pct(info.wr), copy.overviewWrLabel, rank(overview.wrRank))}
-                    ${stat(pct(overview.pickRate), copy.overviewPickLabel, rank(overview.pickRank))}
-                </dl>
             </header>`;
     }
     /** Fade the splash in once decoded; drop it if the CDN has no art for this key. */
@@ -5193,9 +5192,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const names = path.map(itemDisplayName).join(' + ');
             const pick = Number(g.pick) > 0 ? pct(g.pick) : '';
             const label = pickLang('選用率', 'Pick rate');
-            const description = pick ? `${names} · ${label} ${pick}` : names;
+            const wr = routeWr(g) > 0 ? pct(routeWr(g)) : '';
+            const description = [names, wr && `${pickLang('勝率', 'Win rate')} ${wr}`, pick && `${label} ${pick}`].filter(Boolean).join(' · ');
             return `<button type="button" data-quick-route="${i}" aria-pressed="${i === selected}" aria-label="${escHtml(description)}" title="${escHtml(names)}">
                 <span class="quick-route-icons" aria-hidden="true">${path.map(item => itemIconHtml(item, 'quick-route-icon', itemDisplayName(item))).join('')}</span>
+                ${wr ? `<b class="quick-route-wr"><small>${escHtml(pickLang('勝率', 'WR'))}</small>${wr}</b>` : ''}
                 ${pick ? `<span class="quick-route-pick"><small>${escHtml(label)}</small><b>${pick}</b></span>` : ''}
             </button>`;
         }).join('')}</div>` : '';
@@ -11872,11 +11873,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
 
     // ---- Champion page (/champions/<slug>) ------------------------------------------
     // Each champion has a shareable URL. The static route hydrates the shared
-    // app shell in place; this view renders full detail with a remembered tab.
-    const CHAMP_TAB_KEY = 'aram-detail-tab';
+    // app shell in place; this view renders full detail.
+    // The tab carries over between champions within one visit only. A shared link
+    // always opens on the overview, whatever was read last time.
+    let champTabNow = 'overview';
     const RECENT_CHAMPS_KEY = 'aram-recent-champs';
     const RECENT_CHAMPS_MAX = 8;
-    const CHAMP_PAGE_TABS = ['overview', 'compare', 'items', 'augments', 'pools', 'compfit'];
     const CHAMP_SEARCH_LIMIT = 8;
     let champPageSlugNow = '';
     let champPageToken = 0;
@@ -11908,12 +11910,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
             if (info && champPageSlug(info.alias) === target) return cid;
         }
         return '';
-    }
-    function readChampTab() {
-        try {
-            const key = localStorage.getItem(CHAMP_TAB_KEY);
-            return CHAMP_PAGE_TABS.includes(key) ? key : 'overview';
-        } catch { return 'overview'; }
     }
     function readRecentChamps() {
         try {
@@ -12160,7 +12156,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
         yieldToMain().then(() => ensureChampDetail(cid)).then(() => {
             if (token !== champPageToken || !host.isConnected) return;
-            const tab = readChampTab();
+            const tab = champTabNow;
             host.innerHTML = `<div class="detail detail-page">${renderDetail(cid, { page: true, tab })}</div>`;
             placeChampAd(host, cid);
             wireChampHero(host);
@@ -12317,7 +12313,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!t || !t.matches || !t.matches('.detail-page .detail-tab-input[id^="detail-main-"]')) return;
         const m = /-(overview|compare|items|augments|pools|compfit)$/.exec(t.id);
         if (!m) return;
-        try { localStorage.setItem(CHAMP_TAB_KEY, m[1]); } catch {}
+        champTabNow = m[1];
     });
     document.addEventListener('click', ev => {
         if (ev.target.closest('[data-champ-page-retry]')) {
