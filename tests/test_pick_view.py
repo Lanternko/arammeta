@@ -55,3 +55,50 @@ def test_html_pick_render_requests_quick_picks_for_current_champion():
 
     assert requested == [103]
     assert pushed == [True]
+
+
+def _load_gui_module():
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "recommend_gui_ux_test",
+        Path(__file__).resolve().parents[1] / "scripts" / "recommend_gui.py",
+    )
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_lcu_event_wake_filter_and_wait_or_wake():
+    import threading
+    import time
+    from aram_nn.lcu.events import LCUApiEvent
+
+    mod = _load_gui_module()
+    assert mod._should_wake_on_lcu_event(LCUApiEvent("/lol-champ-select/v1/session", "Update", {}, {}))
+    assert mod._should_wake_on_lcu_event(LCUApiEvent("/lol-gameflow/v1/gameflow-phase", "Update", "ChampSelect", {}))
+    assert not mod._should_wake_on_lcu_event(LCUApiEvent("/lol-chat/v1/friends", "Update", [], {}))
+
+    stop = threading.Event()
+    wake = threading.Event()
+    threading.Timer(0.05, wake.set).start()
+    t0 = time.monotonic()
+    stopped = mod._wait_or_wake(stop, wake, 2.0)
+    elapsed = time.monotonic() - t0
+    assert stopped is False
+    assert elapsed < 0.5
+    assert not wake.is_set()
+
+    stop.set()
+    assert mod._wait_or_wake(stop, wake, 2.0) is True
+
+
+def test_format_phase_label_translates_known_phases_and_suffixes():
+    mod = _load_gui_module()
+    assert mod._format_phase_label("Lobby") == "房間大廳"
+    assert mod._format_phase_label("Matchmaking") == "配對列隊中"
+    assert mod._format_phase_label("InProgress (live data unavailable)") == "遊戲中（遊戲資料載入中）"
+    assert mod._format_phase_label("ChampSelect (session incomplete)") == "選角中（選角資料載入中）"
+    assert mod._format_phase_label("CustomPhase") == "CustomPhase"
