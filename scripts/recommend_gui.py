@@ -1883,6 +1883,8 @@ class RecommenderApp:
         self.header.config(text=f"選角中 · {cur_name}", fg=FG)
         if self._html_pick_ready():
             self.subheader.config(text=f"位置 {parsed.my_cell_id}　·　評分 B ≈ 普通")
+            if self.quick_source is not None and parsed.my_current_id:
+                self._request_quick_picks(int(parsed.my_current_id))
             self._clear_body()
             self._show_matchup(True)
             self._push_web_pick()
