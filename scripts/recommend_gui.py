@@ -24,6 +24,7 @@ import queue
 import ssl
 import sys
 import threading
+import time
 import tkinter as tk
 import tkinter.font as tkfont
 import urllib.request
@@ -41,6 +42,7 @@ from aram_nn.lcu.client import (
     LCUClient, get_champion_summary, get_champ_select_session, get_current_summoner,
     get_gameflow_phase, get_gameflow_session,
 )
+from aram_nn.lcu.events import LCUApiEvent, LCUEventListener
 from aram_nn.lcu.process import get_credentials
 from aram_nn.recommend import (
     ParsedSession, best_available_team_combos, describe_team_combo, load_composition_lr, load_lr,
@@ -814,6 +816,71 @@ def predict_matchup_prob(
     return _sigmoid_scalar(logit)
 
 
+_LCU_WAKE_PREFIXES = (
+    "/lol-champ-select/v1/session",
+    "/lol-gameflow/v1/gameflow-phase",
+    "/lol-gameflow/v1/phase",
+)
+
+_PHASE_LABELS = {
+    "None": "大廳外",
+    "Lobby": "房間大廳",
+    "Matchmaking": "配對列隊中",
+    "ReadyCheck": "等待接受對戰",
+    "ChampSelect": "選角中",
+    "GameStart": "對戰即將開始",
+    "InProgress": "遊戲中",
+    "WaitingForStats": "結算統計中",
+    "PreEndOfGame": "對戰結束",
+    "EndOfGame": "結算畫面",
+    "Reconnect": "等待重新連線",
+}
+
+
+def _should_wake_on_lcu_event(event: LCUApiEvent) -> bool:
+    uri = str(getattr(event, "uri", "") or "")
+    return any(uri.startswith(prefix) for prefix in _LCU_WAKE_PREFIXES)
+
+
+def _wait_or_wake(
+    stop_event: threading.Event,
+    wake_event: threading.Event | None,
+    timeout: float,
+) -> bool:
+    """Wait up to *timeout* seconds, returning early on stop or LCU WebSocket wake."""
+    if wake_event is None:
+        return stop_event.wait(timeout)
+    deadline = time.monotonic() + max(0.0, timeout)
+    while not stop_event.is_set():
+        if wake_event.is_set():
+            wake_event.clear()
+            return False
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        if wake_event.wait(min(remaining, 0.25)):
+            wake_event.clear()
+            return stop_event.is_set()
+    return True
+
+
+def _format_phase_label(phase: str) -> str:
+    text = str(phase or "").strip()
+    if not text:
+        return "待命中"
+    suffixes = (
+        (" (session incomplete)", "（選角資料載入中）"),
+        (" (live data unavailable)", "（遊戲資料載入中）"),
+    )
+    tail = ""
+    for raw_suffix, zh_suffix in suffixes:
+        if text.endswith(raw_suffix):
+            text = text[: -len(raw_suffix)].strip()
+            tail = zh_suffix + tail
+    base = _PHASE_LABELS.get(text, text)
+    return f"{base}{tail}"
+
+
 def poll_loop(
     stop_event: threading.Event, q: queue.Queue, model, pair_stats, composition_model, creds,
     poll_interval: float, verbose: bool = False,
@@ -839,7 +906,7 @@ def poll_loop(
         if current_creds is None:
             current_creds = get_credentials()
             if current_creds is None:
-                q.put(("status", "Waiting for League client", "No LCU credentials found."))
+                q.put(("status", "等待開啟 LoL 客戶端", "尚未偵測到英雄聯盟客戶端，開啟後將自動連線。"))
                 log("[poll] waiting for LCU credentials")
                 stop_event.wait(max(poll_interval, 2.0))
                 continue
@@ -847,7 +914,7 @@ def poll_loop(
         try:
             with LCUClient(current_creds) as lcu:
                 if get_current_summoner(lcu) is None:
-                    q.put(("status", "LCU not ready", "Refreshing League client credentials..."))
+                    q.put(("status", "正在連線 LoL 客戶端", "客戶端尚未就緒，正在重新整理連線資訊…"))
                     log("[poll] LCU health check failed; refreshing credentials")
                     current_creds = None
                     stop_event.wait(max(poll_interval, 1.0))
@@ -861,101 +928,113 @@ def poll_loop(
                 q.put(("static", id_to_name))
                 log(f"[poll] loaded {len(id_to_name)} champion names from LCU")
 
+                wake_event = threading.Event()
+
+                def _on_ws_event(event: LCUApiEvent) -> None:
+                    if _should_wake_on_lcu_event(event):
+                        wake_event.set()
+
+                listener = LCUEventListener(current_creds, on_event=_on_ws_event)
+                listener.start()
+
                 last_hash: tuple | None = None
                 last_phase: str | None = None
 
-                while not stop_event.is_set():
-                    session = get_champ_select_session(lcu)
-                    parsed = parse_session(session) if session else None
+                try:
+                    while not stop_event.is_set():
+                        session = get_champ_select_session(lcu)
+                        parsed = parse_session(session) if session else None
 
-                    if parsed is None:
-                        phase = get_gameflow_phase(lcu)
-                        if phase == "None" and get_current_summoner(lcu) is None:
-                            q.put(("status", "LCU reconnecting", "League client credentials changed."))
-                            log("[poll] LCU became unreachable; reconnecting")
-                            current_creds = None
-                            break
-                        if phase == "InProgress":
-                            snapshot = get_live_game_snapshot(alias_to_id)
-                            if snapshot is None:
-                                snapshot = get_gameflow_team_snapshot(
-                                    get_gameflow_session(lcu),
-                                    get_current_summoner(lcu),
-                                )
-                            if snapshot is not None:
-                                state = (
-                                    "ingame",
-                                    tuple(snapshot["my_team_ids"]),
-                                    tuple(snapshot["enemy_team_ids"]),
-                                    snapshot["my_side"],
-                                )
-                                if state != last_hash:
-                                    current_combo = describe_team_combo(
-                                        snapshot["my_team_ids"],
-                                        model,
-                                        composition_model,
+                        if parsed is None:
+                            phase = get_gameflow_phase(lcu)
+                            if phase == "None" and get_current_summoner(lcu) is None:
+                                q.put(("status", "重新連線 LoL 客戶端", "客戶端狀態已變更，正在重新連線…"))
+                                log("[poll] LCU became unreachable; reconnecting")
+                                current_creds = None
+                                break
+                            if phase == "InProgress":
+                                snapshot = get_live_game_snapshot(alias_to_id)
+                                if snapshot is None:
+                                    snapshot = get_gameflow_team_snapshot(
+                                        get_gameflow_session(lcu),
+                                        get_current_summoner(lcu),
                                     )
-                                    enemy_combo = describe_team_combo(
-                                        snapshot["enemy_team_ids"],
-                                        model,
-                                        composition_model,
-                                    )
-                                    snapshot["matchup_prob"] = predict_matchup_prob(
-                                        snapshot["my_team_ids"],
-                                        snapshot["enemy_team_ids"],
-                                        model,
-                                        composition_model,
+                                if snapshot is not None:
+                                    state = (
+                                        "ingame",
+                                        tuple(snapshot["my_team_ids"]),
+                                        tuple(snapshot["enemy_team_ids"]),
                                         snapshot["my_side"],
                                     )
-                                    q.put(("ingame", snapshot, current_combo, enemy_combo))
-                                    last_hash = state
-                                stop_event.wait(max(poll_interval, 2.0))
-                                continue
-                            active_id = get_live_active_champion(alias_to_id)
-                            if active_id:
-                                q.put(("active_champion", active_id))
-                            phase = "InProgress (live data unavailable)"
-                        phase_label = f"{phase} (session incomplete)" if session else phase
-                        if verbose or phase != last_phase:
-                            log(f"[poll] idle  phase={phase_label}  "
-                                f"session={'yes(incomplete)' if session else 'no'}")
-                        if phase != last_phase:
-                            q.put(("idle", phase_label))
-                            last_phase = phase
-                            last_hash = None
-                        stop_event.wait(max(poll_interval, 2.0))
-                        continue
-                    last_phase = "ChampSelect"
+                                    if state != last_hash:
+                                        current_combo = describe_team_combo(
+                                            snapshot["my_team_ids"],
+                                            model,
+                                            composition_model,
+                                        )
+                                        enemy_combo = describe_team_combo(
+                                            snapshot["enemy_team_ids"],
+                                            model,
+                                            composition_model,
+                                        )
+                                        snapshot["matchup_prob"] = predict_matchup_prob(
+                                            snapshot["my_team_ids"],
+                                            snapshot["enemy_team_ids"],
+                                            model,
+                                            composition_model,
+                                            snapshot["my_side"],
+                                        )
+                                        q.put(("ingame", snapshot, current_combo, enemy_combo))
+                                        last_hash = state
+                                    _wait_or_wake(stop_event, wake_event, max(poll_interval, 2.0))
+                                    continue
+                                active_id = get_live_active_champion(alias_to_id)
+                                if active_id:
+                                    q.put(("active_champion", active_id))
+                                phase = "InProgress (live data unavailable)"
+                            phase_label = f"{phase} (session incomplete)" if session else phase
+                            if verbose or phase != last_phase:
+                                log(f"[poll] idle  phase={phase_label}  "
+                                    f"session={'yes(incomplete)' if session else 'no'}")
+                            if phase != last_phase:
+                                q.put(("idle", phase_label))
+                                last_phase = phase
+                                last_hash = None
+                            _wait_or_wake(stop_event, wake_event, max(poll_interval, 2.0))
+                            continue
+                        last_phase = "ChampSelect"
 
-                    state = session_state_hash(parsed)
-                    if state != last_hash:
-                        suggestions = suggest_for_cell(
-                            parsed.my_team_ids,
-                            parsed.my_current_id,
-                            parsed.bench_ids,
-                            model,
-                            pair_stats,
-                            composition_model,
-                        )
-                        combos = best_available_team_combos(
-                            parsed.my_team_ids,
-                            parsed.bench_ids,
-                            model,
-                            composition_model,
-                        )
-                        current_combo = describe_team_combo(
-                            parsed.my_team_ids,
-                            model,
-                            composition_model,
-                        )
-                        q.put(("suggestions", parsed, suggestions, combos, current_combo))
-                        last_hash = state
-                        log(f"[poll] champ-select update  cell={parsed.my_cell_id}  "
-                            f"current={parsed.my_current_id}  bench={len(parsed.bench_ids)}")
+                        state = session_state_hash(parsed)
+                        if state != last_hash:
+                            suggestions = suggest_for_cell(
+                                parsed.my_team_ids,
+                                parsed.my_current_id,
+                                parsed.bench_ids,
+                                model,
+                                pair_stats,
+                                composition_model,
+                            )
+                            combos = best_available_team_combos(
+                                parsed.my_team_ids,
+                                parsed.bench_ids,
+                                model,
+                                composition_model,
+                            )
+                            current_combo = describe_team_combo(
+                                parsed.my_team_ids,
+                                model,
+                                composition_model,
+                            )
+                            q.put(("suggestions", parsed, suggestions, combos, current_combo))
+                            last_hash = state
+                            log(f"[poll] champ-select update  cell={parsed.my_cell_id}  "
+                                f"current={parsed.my_current_id}  bench={len(parsed.bench_ids)}")
 
-                    stop_event.wait(poll_interval)
+                        _wait_or_wake(stop_event, wake_event, poll_interval)
+                finally:
+                    listener.stop()
         except Exception as exc:  # pragma: no cover - surfaced to GUI as status
-            q.put(("status", "LCU reconnecting", repr(exc)))
+            q.put(("status", "重新連線 LoL 客戶端", repr(exc)))
             log(f"[poll] reconnect after error: {exc!r}")
             current_creds = None
             stop_event.wait(max(poll_interval, 2.0))
@@ -1264,7 +1343,7 @@ class _HeaderBand:
         self._bg = self.canvas.create_image(0, 0, anchor="nw")
         self.canvas.create_rectangle(16, 18, 19, 56, fill=GOLD, width=0)
         self.title = _CanvasText(self.canvas, self.canvas.create_text(
-            30, 16, anchor="nw", text="Loading...", fill=FG, font=font_head))
+            30, 16, anchor="nw", text="啟動中…", fill=FG, font=font_head))
         self.sub = _CanvasText(self.canvas, self.canvas.create_text(
             31, 50, anchor="nw", text="", fill=DIM, font=font_sub))
         self._pin_box = self.canvas.create_polygon(0, 0, 0, 0, smooth=True, width=1, tags=("pin",))
@@ -1519,7 +1598,7 @@ class RecommenderApp:
         finally:
             # Reschedule unconditionally — the update loop must outlive any
             # error above, otherwise the GUI silently stops refreshing.
-            self.root.after(150, self._drain)
+            self.root.after(50, self._drain)
 
     def _poll_augments(self, force: bool = False) -> None:
         event = read_latest_augment_event()
@@ -1666,24 +1745,32 @@ class RecommenderApp:
             self._last_ingame_args = None
         if kind == "static":
             self.id_to_name = msg[1]
-            self.header.config(text="Waiting for champ select", fg=FG)
-            self.subheader.config(text=f"{len(self.id_to_name)} champions loaded")
-            self._clear_body()
+            self.header.config(text="已連線 LoL 客戶端 · 等待選角", fg=FG)
+            self.subheader.config(text=f"已載入 {len(self.id_to_name)} 位英雄資料")
+            self._render_idle_card(
+                "已連線 LoL 客戶端",
+                "進入 ARAM / 海克斯大亂鬥選角後，畫面會自動切換並顯示最佳 5 人組合、替補池推薦與一鍵套用召喚師技能 / 裝備欄。",
+                connected=True,
+            )
         elif kind == "idle":
-            phase = msg[1]
+            phase = _format_phase_label(msg[1])
             self._loadout_status.clear()
-            self.header.config(text=f"Idle · {phase}", fg=DIM)
-            self.subheader.config(text="Queue for ARAM/Mayhem to see swap suggestions.")
-            self._clear_body()
+            self.header.config(text=f"待命中 · {phase}", fg=FG)
+            self.subheader.config(text="已連線 LoL 客戶端 · 進入 ARAM / 海克斯大亂鬥選角後將自動顯示推薦")
+            self._render_idle_card(
+                f"已連線 LoL 客戶端（{phase}）",
+                "目前不在選角階段。列隊並進入選角畫面後會立即自動偵測並更新推薦。",
+                connected=True,
+            )
         elif kind == "status":
             _, title, detail = msg
             self.header.config(text=title, fg=DIM)
             self.subheader.config(text=detail)
-            self._clear_body()
+            self._render_idle_card(title, detail, connected=False)
         elif kind == "error":
-            self.header.config(text="LCU error", fg=RED)
+            self.header.config(text="客戶端連線錯誤", fg=RED)
             self.subheader.config(text=msg[1])
-            self._clear_body()
+            self._render_idle_card("客戶端連線錯誤", str(msg[1]), connected=False, error=True)
         elif kind == "suggestions":
             _, parsed, suggestions, *rest = msg
             self.active_champion_id = int(parsed.my_current_id)
@@ -1846,6 +1933,35 @@ class RecommenderApp:
         for index in range(3):
             self.body.grid_columnconfigure(index, weight=0, minsize=0, uniform="")
             self.body.grid_rowconfigure(index, weight=0, minsize=0)
+
+    def _render_idle_card(
+        self,
+        status_title: str,
+        detail: str,
+        *,
+        connected: bool,
+        error: bool = False,
+    ) -> None:
+        """Show a clear connection/readiness card instead of an empty dark body."""
+        self._clear_body()
+        outer, _, inner = self._panel(self.body, "連線狀態", pad=16)
+        outer.pack(fill="x", pady=(4, 0))
+        badge_color = RED if error else (GREEN if connected else GOLD)
+        badge_text = "● " + status_title if connected else ("▲ " if error else "○ ") + status_title
+        tk.Label(
+            inner, text=badge_text, bg=SURFACE, fg=badge_color,
+            font=self._font(FONT_NAME_B), anchor="w",
+        ).pack(fill="x", pady=(2, 6))
+        tk.Label(
+            inner, text=detail, bg=SURFACE, fg=FG,
+            font=self._font(FONT_SUB), anchor="w", justify="left", wraplength=720,
+        ).pack(fill="x", pady=(0, 12))
+        tk.Frame(inner, bg=EDGE, height=1).pack(fill="x", pady=(0, 10))
+        tk.Label(
+            inner,
+            text="提示：右上角可切換視窗置頂 · Ctrl + / - 可調整字體大小 · 選角時上方分頁可查看網站詳細數據",
+            bg=SURFACE, fg=DIM, font=self._font(FONT_SUB), anchor="w", justify="left", wraplength=720,
+        ).pack(fill="x")
 
     def _panel(self, parent: tk.Frame, title: str, *, pad: int = 12) -> tuple[tk.Frame, tk.Frame, tk.Frame]:
         """Raised section: hairline edge, gold tick + title, content area.
