@@ -23,7 +23,7 @@ from pathlib import Path
 import click
 from aram_nn import heavy_jobs, parquet_batches
 from aram_nn.parquet_batches import iter_parquet_rows
-from aram_nn.site import stage_memo
+from aram_nn.site import artifact_io, stage_memo
 
 SCHEMA_KIND = "champ_empirical_axes"
 SNOWBALL_SPREE_W = 0.6
@@ -58,7 +58,7 @@ def main(data, patches, min_duration, late_min, early_max, min_bucket, min_games
     # parquet -- every cycle between two model refreshes -- skips the 10+ minute
     # JSON pass over every participant.
     memo_key = stage_memo.stage_key(
-        code=(Path(__file__), Path(parquet_batches.__file__), Path(stage_memo.__file__)),
+        code=(Path(__file__), Path(parquet_batches.__file__), Path(artifact_io.__file__), Path(stage_memo.__file__)),
         data=str(data), parquet=stage_memo.file_identity(data), patches=sorted(patch_set),
         params=[min_duration, late_min, early_max, min_bucket, min_games])
     if stage_memo.restore(SCHEMA_KIND, memo_key, out):
@@ -146,7 +146,7 @@ def main(data, patches, min_duration, late_min, early_max, min_bucket, min_games
     artifact = {
         "kind": SCHEMA_KIND,
         "version": 3,
-        "source_parquet": str(data),
+        "source_parquet": Path(data).name,
         "median_duration_sec": median_dur,
         "n_games": len(dur),
         "params": {"late_min_sec": late_min, "early_max_sec": early_max,
@@ -157,8 +157,7 @@ def main(data, patches, min_duration, late_min, early_max, min_bucket, min_games
                    "e_participate": "(kills + assists) / min"},
         "champs": champs_out,
     }
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(artifact, ensure_ascii=False, indent=2), encoding="utf-8")
+    artifact_io.write_json_atomic(out, artifact, ensure_ascii=False, indent=2)
     stage_memo.store(SCHEMA_KIND, memo_key, out)
 
     def top(metric, rev, n=8):

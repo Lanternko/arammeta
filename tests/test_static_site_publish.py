@@ -225,10 +225,16 @@ class StaticSitePublishTests(unittest.TestCase):
                 return CommandResult(1, "")
             if any("build_champ_archetype_fit.py" in part for part in cmd):
                 # What heavy_jobs.run_command does when it kills the child.
+                radar.write_bytes(b'{"partial":')
                 raise ResourcePressure("commit 98% >= 98%")
             return CommandResult(0, "")
 
         with tempfile.TemporaryDirectory() as tmp:
+            worktree = Path(tmp) / "wt"
+            radar = worktree / "docs/api/champ-archetype-fit.json"
+            radar.parent.mkdir(parents=True, exist_ok=True)
+            radar.write_bytes(b'{"previous": true}')
+            runner.cwd = worktree  # type: ignore[attr-defined]
             db = Path(tmp) / "games.db"
             insert_public_games(db, [game_row("TW_1")])
             parquet = Path(tmp) / "pool.parquet"
@@ -241,19 +247,18 @@ class StaticSitePublishTests(unittest.TestCase):
                 comp_fit_parquet=parquet,
                 runner=runner,
             )
+            restored = radar.read_bytes()
 
         # The tier list that was already built still goes out...
         self.assertEqual(result["reason"], "dry run")
         self.assertEqual(result["comp_fit"]["built"], False)
         # ...with the previous radar artifact, not a half-written one.
-        self.assertIn(
-            ["git", "checkout", "HEAD", "--", str(Path("docs/api/champ-archetype-fit.json"))],
-            commands,
-        )
+        self.assertEqual(restored, b'{"previous": true}')
         self.assertTrue(any("build_classic_page.py" in part for cmd in commands for part in cmd))
 
     def test_failed_classic_build_restores_pages_and_still_publishes(self) -> None:
         commands: list[list[str]] = []
+        pages = ["docs/classic.html", "docs/zh-cn/classic.html", "docs/en/classic.html"]
 
         def runner(command: Sequence[str]) -> CommandResult:
             cmd = list(command)
@@ -265,10 +270,18 @@ class StaticSitePublishTests(unittest.TestCase):
             if cmd[:3] == ["git", "diff", "--quiet"]:
                 return CommandResult(1, "")
             if any("build_classic_page.py" in part for part in cmd):
+                for page in pages:
+                    (worktree / page).write_text("partial", encoding="utf-8")
                 return CommandResult(1, "", "CommunityDragon timed out")
             return CommandResult(0, "")
 
         with tempfile.TemporaryDirectory() as tmp:
+            worktree = Path(tmp) / "wt"
+            for page in pages:
+                target = worktree / page
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(f"previous:{page}", encoding="utf-8")
+            runner.cwd = worktree  # type: ignore[attr-defined]
             db = Path(tmp) / "games.db"
             insert_public_games(db, [game_row("TW_1")])
             result = publish_static_site_once(
@@ -279,14 +292,11 @@ class StaticSitePublishTests(unittest.TestCase):
                 comp_fit_parquet=Path(tmp) / "pool.parquet",
                 runner=runner,
             )
+            restored = {page: (worktree / page).read_text(encoding="utf-8") for page in pages}
 
         self.assertEqual(result["reason"], "dry run")
         self.assertEqual(result["classic"]["built"], False)
-        pages = ["docs/classic.html", "docs/zh-cn/classic.html", "docs/en/classic.html"]
-        self.assertIn(
-            ["git", "checkout", "HEAD", "--", *(str(Path(page)) for page in pages)],
-            commands,
-        )
+        self.assertEqual(restored, {page: f"previous:{page}" for page in pages})
 
     def test_player_history_allowlist_is_exact_and_build_passes_api_only_for_hidden_shell(self) -> None:
         self.assertIn(Path("docs/sitemap.xml"), DEFAULT_DOC_PATHS)
