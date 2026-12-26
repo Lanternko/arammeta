@@ -11919,36 +11919,83 @@ const feedbackFab = document.querySelector('.feedback-fab');
         renderChampionTable();
     }
 
+    // @ranking
+    // Both entry points paint the same row on the click, before any network
+    // round trip. Use the visible card's values until the snapshot is ready.
+    function inlineFocusTarget(host) {
+        const active = document.activeElement;
+        if (!host.contains(active)) return null;
+        if (active.matches('.inline-champ-link')) return '.inline-champ-link';
+        if (active.matches('[data-home-detail-close]')) return '[data-home-detail-close]';
+        return null;
+    }
+    function placeInlineDetail(card, host) {
+        const focus = inlineFocusTarget(host);
+        host.style.display = 'none';
+        const top = card.offsetTop;
+        let anchor = card;
+        card.parentElement.querySelectorAll(':scope > .champ:not(.hidden)').forEach(peer => {
+            if (Math.abs(peer.offsetTop - top) < 2) anchor = peer;
+        });
+        if (anchor.nextElementSibling !== host) anchor.after(host);
+        host.style.removeProperty('display');
+        if (focus) host.querySelector(focus)?.focus({ preventScroll: true });
+    }
+    function mountInlineDetail(card) {
+        const cid = card.dataset.cid;
+        const name = card.querySelector('.name')?.textContent || card.dataset.nameEn;
+        const portrait = card.querySelector('.champ-portrait img');
+        const src = portrait?.getAttribute('src') || portrait?.dataset.src;
+        const host = document.createElement('div');
+        host.className = 'detail-host';
+        host.id = `home-detail-${cid}`;
+        host.setAttribute('role', 'region');
+        host.setAttribute('aria-label', name);
+        host.setAttribute('aria-busy', 'true');
+        card.classList.add('detail-selected');
+        card.setAttribute('aria-expanded', 'true');
+        card.setAttribute('aria-controls', host.id);
+        const actions = `<div class="inline-detail-actions"><button class="inline-detail-close" type="button" data-home-detail-close aria-label="${escHtml(pickLang('收合', 'Collapse'))}" title="${escHtml(pickLang('收合', 'Collapse'))}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`;
+        host.innerHTML = `<div class="detail detail-inline">
+            <div class="detail-head">
+                <a class="inline-champ-link" href="${escHtml(card.href)}" target="_blank" rel="noopener">
+                    ${src ? `<span class="detail-avatar"><img src="${escHtml(src)}" alt=""></span>` : ''}
+                    <div class="inline-champ-id"><h2 class="cname">${escHtml(name)}</h2>
+                        <span class="inline-champ-stats"><b>${escHtml(card.dataset.wr)}</b>
+                        <span role="status">${escHtml(pickLang('載入中…', 'Loading…'))}</span></span></div>
+                </a>${actions}
+            </div>
+            <div class="inline-placeholder" aria-hidden="true"><div class="detail-skeleton"></div><div class="detail-skeleton"></div><div class="detail-skeleton"></div></div>
+        </div>`;
+        placeInlineDetail(card, host);
+        return { host, actions };
+    }
+    function unmountInlineDetail(card, host) {
+        host.remove();
+        card.classList.remove('detail-selected');
+        card.setAttribute('aria-expanded', 'false');
+        card.removeAttribute('aria-controls');
+    }
+    // @endranking
+
     function closeHomeDetail(restore = false) {
         homeDetailToken++;
         const card = homeDetailCard;
-        homeDetailHost?.remove();
+        if (!card) return;
+        unmountInlineDetail(card, homeDetailHost);
         homeDetailHost = null;
         homeDetailCard = null;
-        if (card) {
-            card.classList.remove('detail-selected');
-            card.setAttribute('aria-expanded', 'false');
-            card.removeAttribute('aria-controls');
-            if (restore) {
-                window.scrollTo(0, homeDetailScrollY);
-                card.focus({ preventScroll: true });
-            }
+        if (restore) {
+            window.scrollTo(0, homeDetailScrollY);
+            card.focus({ preventScroll: true });
         }
     }
 
     let detailGridWidth = 0;
     function positionHomeDetail() {
         if (!homeDetailCard || !homeDetailHost) return;
-        // Measure without the full-width row, but retain focus if its anchor is unchanged.
         detailGridWidth = homeDetailCard.parentElement.clientWidth;
-        homeDetailHost.style.display = 'none';
-        const top = homeDetailCard.offsetTop;
-        let anchor = homeDetailCard;
-        homeDetailCard.parentElement.querySelectorAll(':scope > .champ:not(.hidden)').forEach(card => {
-            if (Math.abs(card.offsetTop - top) < 2) anchor = card;
-        });
-        if (anchor.nextElementSibling !== homeDetailHost) anchor.after(homeDetailHost);
-        homeDetailHost.style.removeProperty('display');
+        placeInlineDetail(homeDetailCard, homeDetailHost);
     }
 
     function openHomeDetail(card, force = false) {
@@ -11959,25 +12006,17 @@ const feedbackFab = document.querySelector('.feedback-fab');
         homeDetailCard = card;
         homeDetailScrollY = savedScroll;
         const cid = card.getAttribute('data-cid');
-        const host = document.createElement('div');
+        const { host, actions } = mountInlineDetail(card);
         homeDetailHost = host;
-        host.className = 'detail-host';
-        host.id = `home-detail-${cid}`;
-        host.setAttribute('role', 'region');
-        host.setAttribute('aria-label', champName(DATA.champs[cid], cid));
-        host.setAttribute('aria-busy', 'true');
-        card.classList.add('detail-selected');
-        card.setAttribute('aria-expanded', 'true');
-        card.setAttribute('aria-controls', host.id);
-        const actions = `<div class="inline-detail-actions"><button class="inline-detail-close" type="button" data-home-detail-close aria-label="${escHtml(pickLang('收合', 'Collapse'))}" title="${escHtml(pickLang('收合', 'Collapse'))}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`;
-        host.innerHTML = `<div class="detail detail-inline">${actions}<div class="detail-skeleton" aria-hidden="true"></div></div>`;
-        positionHomeDetail();
+        detailGridWidth = card.parentElement.clientWidth;
         const token = ++homeDetailToken;
         if (!force) trackEvent('champion_detail_open', { champion_id: cid, source: 'home' });
         yieldToMain().then(() => ensureChampDetail(cid)).then(() => {
             if (token !== homeDetailToken || !host.isConnected) return;
+            const focus = inlineFocusTarget(host);
             host.innerHTML = `<div class="detail detail-inline">${renderDetail(cid, { inline: true, tab, actions })}</div>`;
             host.setAttribute('aria-busy', 'false');
+            if (focus) host.querySelector(focus)?.focus({ preventScroll: true });
             syncChampAugTable(host);
             applySingleItemFilter(host);
             if (tab === 'pools') {
@@ -12000,8 +12039,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }).catch(err => {
             if (token !== homeDetailToken) return;
             console.error('home champion detail load failed', cid, err);
+            const focus = inlineFocusTarget(host);
             host.setAttribute('aria-busy', 'false');
             host.innerHTML = `<div class="detail detail-inline detail-load-error">${actions}<p role="alert">${escHtml(pickLang('英雄資料載入失敗。', 'Champion details could not be loaded.'))}</p><button class="detail-retry" type="button" data-home-detail-retry>${escHtml(pickLang('重試', 'Retry'))}</button></div>`;
+            if (focus) host.querySelector(focus === '.inline-champ-link' ? '.detail-retry' : focus)?.focus({ preventScroll: true });
         });
     }
 

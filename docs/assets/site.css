@@ -2076,6 +2076,21 @@
         background-size: 220% 100%;
         animation: detailSkeletonSweep 1.1s ease-in-out infinite;
     }
+    /* Keep the next grid row below the overview while its data arrives. */
+    .inline-placeholder {
+        display: grid;
+        grid-template-rows: 40px 2fr 1fr;
+        gap: 16px;
+        height: 594px;
+        margin-top: 8px;
+    }
+    .inline-placeholder .detail-skeleton { height: auto; }
+    @media (min-width: 701px) and (max-width: 1000px) {
+        .inline-placeholder { height: 750px; }
+    }
+    @media (max-width: 700px) {
+        .inline-placeholder { height: 540px; }
+    }
     @keyframes detailSkeletonSweep {
         from { background-position: 180% 0; }
         to   { background-position: -80% 0; }
