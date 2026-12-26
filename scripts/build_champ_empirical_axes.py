@@ -17,10 +17,15 @@ Sustain stays the kit-semantic score (LCU has no shield field).
 from __future__ import annotations
 
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 import click
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 from aram_nn import heavy_jobs, parquet_batches
 from aram_nn.parquet_batches import iter_parquet_rows
 from aram_nn.site import artifact_io, stage_memo

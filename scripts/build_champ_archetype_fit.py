@@ -26,6 +26,10 @@ from pathlib import Path
 
 import click
 import numpy as np
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 from aram_nn import heavy_jobs, parquet_batches
 from aram_nn.parquet_batches import TEAM_COLUMNS
 from aram_nn.site import artifact_io, stage_memo
