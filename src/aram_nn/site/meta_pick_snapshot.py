@@ -56,10 +56,15 @@ def _validate(raw: bytes) -> dict:
     return snapshot
 
 
-def _install(path: Path, raw: bytes, *, check_order: bool) -> None:
+def _install(path: Path, raw: bytes, *, check_order: bool, older_response: bool = False) -> None:
     snapshot = _validate(raw)
     if path.is_file() and path.stat().st_size == len(raw) and path.read_bytes() == raw:
+        # Different Pages deployments/edges can stamp identical scoring data
+        # differently. This revalidates the file without replacing it.
         return
+    if older_response:
+        _LOG.warning("Meta Pick ignored older Pages response with different content")
+        raise SnapshotUnavailable()
     if check_order and path.is_file():
         try:
             current = _validate(path.read_bytes())
@@ -111,27 +116,36 @@ class SnapshotMirror:
             response.raise_for_status()
             stamp = response.headers.get("Last-Modified")
             modified = parsedate_to_datetime(stamp).timestamp() if stamp else None
-            if response.status_code != 200 or (modified is not None and modified < self._modified):
+            if response.status_code != 200:
                 raise SnapshotUnavailable()
             data = bytearray()
             async for chunk in response.aiter_bytes(chunk_size=64 * 1024):
                 if len(data) + len(chunk) > _MAX_BYTES:
                     raise SnapshotUnavailable()
                 data.extend(chunk)
-        await asyncio.to_thread(_install, self.path, bytes(data), check_order=not self._modified or not modified)
+        await asyncio.to_thread(
+            _install, self.path, bytes(data), check_order=not self._modified or not modified,
+            older_response=modified is not None and modified < self._modified,
+        )
         if modified is not None:
-            self._modified = modified
+            self._modified = max(self._modified, modified)
         self._identity = self._file_id()
         self._etag = response.headers.get("etag", "")
         self.last_ok = time.monotonic()
 
     async def run(self) -> None:
         async with httpx.AsyncClient(timeout=8, follow_redirects=False) as client:
+            retry_delay = 15
             while True:
+                started = time.monotonic()
                 try:
                     async with asyncio.timeout(20):
                         await self.refresh(client)
                 except Exception as exc:
                     # Keep serving the previous verified file. Never log the body.
                     _LOG.warning("Meta Pick refresh failed (%s), retaining snapshot", type(exc).__name__)
-                await asyncio.sleep(_INTERVAL)
+                    await asyncio.sleep(retry_delay)
+                    retry_delay = min(_INTERVAL, retry_delay * 2)
+                else:
+                    retry_delay = 15
+                    await asyncio.sleep(max(1, _INTERVAL - (time.monotonic() - started)))
