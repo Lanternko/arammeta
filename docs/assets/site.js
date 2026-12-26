@@ -106,8 +106,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
         } catch {}
     }
 
+    const startupRequests = window.__ARAM_HOME__?.requests;
     let activePayloadVersion = '';
-    async function loadSitePayload(url) {
+    async function loadSitePayload(url, options) {
         // Resolve against window.location.origin — NOT document.baseURI.
         // Local previews (and production HTML) ship
         //   <base href="https://arammeta.com/">
@@ -131,7 +132,13 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const version = activePayloadVersion;
         if (version && asset.origin === window.location.origin && asset.pathname.startsWith('/api/')
             && !asset.searchParams.has('v')) asset.searchParams.set('v', version);
-        const response = await fetch(asset.href);
+        const shared = startupRequests?.get(asset.href);
+        if (shared) {
+            startupRequests.delete(asset.href);
+            return await shared;
+        }
+
+        const response = await fetch(asset.href, options);
         if (!response.ok) {
             throw new Error(`payload ${response.status}: ${resolved}`);
         }
@@ -217,16 +224,19 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }).finally(() => { fullAugmentStatsLoad = null; });
         return fullAugmentStatsLoad;
     }
-    function waitForFullAugmentStats(host, resume) {
-        if (fullAugmentStatsReady) return false;
-        const text = fullAugmentStatsFailed
+    function showAugmentStatus(host, failed) {
+        const text = failed
             ? pickLang('增幅資料載入失敗。', 'Could not load augment data.')
             : pickLang('正在載入增幅資料…', 'Loading augment data…');
-        const content = `<p role="status">${escHtml(text)}</p>${fullAugmentStatsFailed
+        const content = `<p role="status">${escHtml(text)}</p>${failed
             ? `<button type="button" class="tool-btn" data-augment-stats-retry>${escHtml(pickLang('重試', 'Retry'))}</button>` : ''}`;
         host.innerHTML = host.id === 'augch-host'
             ? `<div class="augch-card" role="dialog" aria-modal="true" aria-label="${escHtml(pickLang('增幅推薦英雄', 'Champions for this augment'))}"><button type="button" class="augch-close" id="augch-close" aria-label="${escHtml(pickLang('關閉', 'Close'))}">×</button>${content}</div>`
             : content;
+    }
+    function waitForFullAugmentStats(host, resume) {
+        if (fullAugmentStatsReady) return false;
+        showAugmentStatus(host, fullAugmentStatsFailed);
         if (!fullAugmentStatsFailed) ensureFullAugmentStats().then(resume).catch(resume);
         return true;
     }
@@ -347,9 +357,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
             refreshDraftSlotsIfOpen();
         }).catch(() => { DRAFT_SPLASH_HD = null; });
     }
+    // @ranking
     const pct = x => (x * 100).toFixed(1) + '%';
     const signed = x => (x >= 0 ? '+' : '') + (x * 100).toFixed(1) + '%';
     const escHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    // @endranking
 
     // INP: hand the main thread back between chunks of startup work so no single
     // task blocks input for the whole 17 MB payload's post-parse processing.
@@ -827,7 +839,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
     document.addEventListener('change', ev => {
         if (ev.target.matches && ev.target.matches('.detail-tab-input[id$="-compfit"]')) renderChampionAnalysis();
     });
+    // @ranking
     const ROLE_LABELS = {"zh": {"Assassin": "刺客", "Fighter": "戰士", "Mage": "法師", "Marksman": "射手", "Support": "輔助", "Tank": "坦克"}, "en": {"Assassin": "Assassin", "Fighter": "Fighter", "Mage": "Mage", "Marksman": "Marksman", "Support": "Support", "Tank": "Tank"}};
+    // @endranking
     // itemId → Assassin|Fighter|Mage|Marksman|Support|Tank  (shell-injected from
     // CDragon item styles; empty object when catalogue unavailable).
     const ITEM_FILTER_ROLES = {"2049":["Mage"],"2050":["Mage"],"2051":["Tank"],"2065":["Support"],"2501":["Fighter"],"2502":["Tank"],"2503":["Mage"],"2504":["Tank"],"2510":["Mage"],"2512":["Marksman"],"2517":["Fighter","Marksman"],"2520":["Marksman"],"2522":["Mage"],"2523":["Marksman"],"2524":["Support"],"2525":["Tank"],"2526":["Support"],"2530":["Support"],"3001":["Tank"],"3002":["Tank"],"3003":["Mage"],"3004":["Assassin","Fighter","Marksman"],"3011":["Support"],"3026":["Fighter"],"3031":["Fighter","Marksman"],"3032":["Marksman"],"3033":["Fighter","Marksman"],"3036":["Fighter","Marksman"],"3039":["Fighter"],"3040":["Mage"],"3042":["Assassin","Fighter","Marksman"],"3046":["Fighter","Marksman"],"3050":["Support","Tank"],"3053":["Fighter"],"3065":["Tank"],"3068":["Tank"],"3071":["Fighter"],"3072":["Fighter","Marksman"],"3073":["Fighter"],"3074":["Fighter"],"3075":["Tank"],"3078":["Fighter","Marksman"],"3083":["Tank"],"3084":["Tank"],"3085":["Marksman"],"3087":["Mage","Marksman"],"3089":["Mage"],"3091":["Fighter","Marksman"],"3094":["Marksman"],"3095":["Marksman"],"3100":["Mage"],"3102":["Mage"],"3107":["Support"],"3109":["Support","Tank"],"3110":["Tank"],"3112":["Mage"],"3115":["Mage","Marksman"],"3116":["Fighter","Mage"],"3118":["Mage"],"3119":["Tank"],"3121":["Tank"],"3124":["Marksman"],"3128":["Mage"],"3131":["Marksman"],"3135":["Mage"],"3137":["Mage"],"3139":["Marksman"],"3142":["Assassin"],"3143":["Tank"],"3146":["Fighter","Mage"],"3152":["Mage"],"3153":["Fighter","Marksman"],"3156":["Fighter"],"3157":["Mage"],"3161":["Fighter"],"3165":["Mage"],"3177":["Assassin","Fighter","Marksman"],"3179":["Assassin"],"3181":["Fighter"],"3184":["Fighter","Marksman"],"3190":["Support","Tank"],"3193":["Tank"],"3222":["Support"],"3302":["Marksman"],"3430":["Mage","Marksman"],"3504":["Support"],"3508":["Marksman"],"3742":["Tank"],"3748":["Fighter","Tank"],"3814":["Assassin"],"4004":["Assassin"],"4005":["Mage","Support"],"4010":["Fighter"],"4011":["Support"],"4012":["Tank"],"4013":["Fighter"],"4014":["Marksman"],"4015":["Mage"],"4016":["Mage"],"4017":["Marksman"],"4401":["Tank"],"4402":["Support"],"4403":["Mage","Marksman"],"4628":["Mage"],"4629":["Mage"],"4633":["Fighter","Mage"],"4636":["Mage"],"4637":["Mage"],"4643":["Tank"],"4644":["Fighter"],"4645":["Mage"],"4646":["Mage"],"6035":["Fighter"],"6333":["Fighter"],"6609":["Fighter"],"6610":["Fighter"],"6616":["Support"],"6617":["Support"],"6620":["Support"],"6621":["Support"],"6630":["Fighter"],"6631":["Fighter"],"6632":["Marksman"],"6653":["Mage"],"6655":["Mage"],"6656":["Fighter"],"6657":["Fighter","Mage"],"6662":["Tank"],"6664":["Tank"],"6665":["Tank"],"6667":["Tank"],"6671":["Marksman"],"6672":["Marksman"],"6673":["Fighter","Marksman"],"6675":["Marksman"],"6676":["Fighter","Marksman"],"6691":["Assassin"],"6692":["Assassin","Fighter"],"6693":["Assassin"],"6694":["Assassin","Fighter"],"6695":["Assassin","Fighter"],"6696":["Assassin","Fighter"],"6697":["Assassin"],"6698":["Assassin","Fighter"],"6699":["Assassin"],"6700":["Fighter"],"6701":["Assassin"],"8001":["Tank"],"8010":["Mage"],"8020":["Tank"],"123430":["Mage","Marksman"],"124011":["Support"],"126697":["Assassin","Fighter"],"222051":["Tank"],"222065":["Support"],"222502":["Tank"],"222503":["Mage"],"222504":["Tank"],"222510":["Marksman"],"222512":["Marksman"],"222517":["Fighter"],"222522":["Mage"],"222523":["Marksman"],"222524":["Tank"],"222525":["Tank"],"222526":["Tank"],"222530":["Tank"],"223001":["Tank"],"223002":["Tank"],"223003":["Mage"],"223004":["Marksman"],"223011":["Support"],"223026":["Fighter"],"223031":["Marksman"],"223032":["Marksman"],"223033":["Marksman"],"223036":["Marksman"],"223039":["Marksman"],"223040":["Mage"],"223042":["Marksman"],"223046":["Marksman"],"223050":["Tank"],"223053":["Fighter"],"223057":["Marksman"],"223065":["Tank"],"223068":["Tank"],"223069":["Tank"],"223071":["Marksman"],"223072":["Fighter"],"223073":["Marksman"],"223074":["Marksman"],"223075":["Tank"],"223078":["Marksman"],"223084":["Tank"],"223085":["Marksman"],"223087":["Marksman"],"223089":["Mage"],"223091":["Marksman"],"223094":["Marksman"],"223095":["Marksman"],"223100":["Marksman"],"223102":["Fighter"],"223107":["Support"],"223109":["Tank"],"223110":["Tank"],"223112":["Mage"],"223115":["Marksman"],"223116":["Fighter"],"223118":["Mage"],"223119":["Tank"],"223121":["Tank"],"223124":["Marksman"],"223135":["Mage"],"223137":["Mage"],"223139":["Fighter"],"223142":["Assassin"],"223143":["Tank"],"223146":["Mage"],"223152":["Mage"],"223153":["Marksman"],"223156":["Fighter"],"223157":["Fighter"],"223161":["Fighter"],"223165":["Fighter"],"223172":["Marksman"],"223177":["Fighter"],"223181":["Fighter"],"223184":["Marksman"],"223185":["Assassin"],"223190":["Support"],"223193":["Tank"],"223222":["Support"],"223302":["Marksman"],"223504":["Support"],"223508":["Marksman"],"223742":["Tank"],"223748":["Marksman"],"223814":["Assassin"],"224004":["Assassin"],"224005":["Support"],"224401":["Tank"],"224403":["Mage","Marksman"],"224628":["Mage"],"224629":["Fighter"],"224633":["Fighter"],"224636":["Mage"],"224637":["Mage"],"224644":["Fighter"],"224645":["Mage"],"224646":["Mage"],"226035":["Fighter"],"226333":["Fighter"],"226609":["Fighter"],"226610":["Fighter"],"226616":["Support"],"226617":["Support"],"226620":["Support"],"226621":["Support"],"226630":["Fighter"],"226631":["Marksman"],"226632":["Marksman"],"226653":["Mage"],"226655":["Mage"],"226656":["Fighter"],"226657":["Fighter"],"226662":["Marksman"],"226664":["Tank"],"226665":["Tank"],"226667":["Tank"],"226668":["Fighter"],"226671":["Marksman"],"226672":["Marksman"],"226673":["Marksman"],"226675":["Marksman"],"226676":["Marksman"],"226691":["Assassin"],"226692":["Fighter"],"226693":["Assassin"],"226694":["Marksman"],"226695":["Assassin"],"226696":["Assassin"],"226697":["Assassin"],"226698":["Assassin"],"226699":["Assassin"],"226701":["Assassin"],"228001":["Tank"],"228002":["Mage"],"228003":["Marksman"],"228004":["Tank"],"228005":["Marksman"],"228006":["Marksman"],"228008":["Marksman"],"228020":["Fighter"],"322065":["Support"],"322526":["Tank"],"322530":["Tank"],"323002":["Tank"],"323003":["Mage"],"323004":["Marksman"],"323040":["Mage"],"323042":["Marksman"],"323050":["Tank"],"323075":["Tank"],"323107":["Support"],"323109":["Tank"],"323110":["Tank"],"323119":["Tank"],"323121":["Tank"],"323190":["Support"],"323222":["Support"],"323504":["Support"],"324005":["Support"],"326616":["Support"],"326617":["Support"],"326620":["Support"],"326621":["Support"],"326657":["Fighter"],"328020":["Tank"],"443054":["Marksman"],"443055":["Marksman"],"443056":["Fighter"],"443058":["Tank"],"443059":["Tank"],"443060":["Mage","Marksman"],"443061":["Marksman"],"443062":["Fighter"],"443063":["Tank"],"443064":["Mage","Marksman"],"443069":["Marksman"],"443079":["Tank"],"443080":["Fighter"],"443081":["Marksman"],"443083":["Tank"],"443090":["Marksman"],"443193":["Tank"],"444636":["Mage"],"444637":["Mage"],"444644":["Fighter"],"446632":["Marksman"],"446656":["Fighter"],"446667":["Tank"],"446671":["Marksman"],"446691":["Assassin"],"447100":["Mage"],"447101":["Marksman"],"447102":["Marksman"],"447103":["Fighter"],"447104":["Support"],"447105":["Mage"],"447106":["Marksman"],"447107":["Mage"],"447108":["Mage"],"447109":["Fighter"],"447110":["Fighter"],"447111":["Fighter"],"447112":["Mage"],"447113":["Mage"],"447114":["Marksman"],"447115":["Assassin"],"447116":["Fighter"],"447118":["Mage"],"447119":["Marksman"],"447120":["Marksman"],"447121":["Fighter"],"447122":["Marksman"],"447123":["Support"],"663039":["Marksman"],"663056":["Fighter"],"663058":["Tank"],"663059":["Tank"],"663060":["Mage","Marksman"],"663146":["Mage"],"663172":["Marksman"],"663193":["Tank"],"664011":["Support"],"664403":["Mage","Marksman"],"664644":["Fighter"],"667101":["Assassin"],"667109":["Fighter"],"667112":["Mage"],"667666":["Marksman"],"773001":["Fighter"],"773003":["Mage"],"773004":["Marksman"],"773005":["Marksman"],"773022":["Marksman"],"773023":["Fighter"],"773025":["Fighter"],"773026":["Tank"],"773027":["Fighter"],"773031":["Marksman"],"773035":["Assassin"],"773042":["Marksman"],"773046":["Marksman"],"773050":["Fighter"],"773056":["Fighter"],"773060":["Fighter"],"773063":["Tank"],"773064":["Tank"],"773065":["Tank"],"773068":["Tank"],"773069":["Support"],"773071":["Marksman"],"773072":["Fighter"],"773073":["Tank"],"773074":["Marksman"],"773075":["Tank"],"773077":["Marksman"],"773078":["Mage","Marksman"],"773083":["Tank"],"773084":["Support"],"773085":["Marksman"],"773087":["Marksman"],"773089":["Mage"],"773091":["Marksman"],"773100":["Marksman"],"773102":["Tank"],"773105":["Tank"],"773107":["Tank"],"773109":["Marksman"],"773110":["Tank"],"773114":["Marksman"],"773115":["Marksman"],"773116":["Fighter"],"773123":["Marksman"],"773124":["Marksman"],"773128":["Mage"],"773131":["Marksman"],"773135":["Mage"],"773139":["Fighter"],"773142":["Marksman"],"773143":["Tank"],"773146":["Mage"],"773151":["Mage"],"773152":["Mage"],"773153":["Marksman"],"773154":["Marksman"],"773156":["Fighter"],"773157":["Fighter"],"773160":["Marksman"],"773161":["Fighter"],"773165":["Fighter"],"773172":["Marksman"],"773174":["Fighter"],"773178":["Marksman"],"773190":["Support"],"773206":["Marksman"],"773207":["Marksman"],"773209":["Marksman"],"773222":["Support"],"773504":["Support"],"773512":["Tank"],"773515":["Mage"],"773516":["Mage"],"994403":["Assassin","Fighter","Mage","Marksman","Support","Tank"],"3076":["Tank"],"3097":["Marksman"],"3123":["Assassin","Fighter","Marksman"],"3916":["Mage","Support"]};
@@ -846,6 +860,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // Session-sticky, both axes ('' = off; role = one of ITEM_FILTER_ROLE_ORDER).
     let singleItemRole = '';
     let singleItemScope = '';
+    // @ranking
     const ROLE_BADGE_ICONS = {
         Assassin: `
             <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -879,6 +894,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             </svg>
         `,
     };
+    // @endranking
     // Chain-link glyph for the article copy-link button.
     const LINK_ICON = `
         <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
@@ -901,9 +917,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return major >= 10 && major < 20 ? `${major + 10}${m[2]}` : m[0];
     }
     const TOTAL_GAMES = (__BUILD.totalGames || '');
+    // @ranking
     const LANG_KEY = 'aram-mayhem-site-lang';
     const LANG_BANNER_DISMISSED_KEY = 'aram-mayhem-lang-banner-dismissed';
     const THEME_KEY = 'aram-mayhem-site-theme';
+    // @endranking
     const SEARCH_SCOPE_KEY = 'aram-mayhem-site-search-scope';
     // Home is reached through the brand; Champions owns list/detail navigation.
     const VIEWS = ['destiny', 'wrapped', 'home', 'champions', 'augments', 'draft', 'game', 'changes', 'champ'];
@@ -976,6 +994,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // USAGE_EVENTS also go to the site API's anonymous counter (POST
     // /api/events; server-side allowlist in aram_nn.site.events).  text/plain
     // keeps the beacon a CORS simple request, so there is no preflight.
+    // @ranking
     const USAGE_EVENTS = new Set(['search_scope_open', 'search_scope_change', 'search_use', 'champion_search_select']);
     function trackEvent(name, params = {}) {
         if (typeof gtag === 'function') {
@@ -994,6 +1013,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             navigator.sendBeacon(`${base}/api/events`, new Blob([body], { type: 'text/plain' }));
         } catch {}
     }
+    // @endranking
     const COPY = {
         zh: {
             htmlLang: 'zh-Hant',
@@ -1699,6 +1719,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
     };
     // Prefer URL / stub-stashed locale over the zh SSR default.
+    // @ranking
     const LANG_OPTIONS = [
         { id: 'zh', label: '繁體中文', short: '繁中', htmlLang: 'zh-Hant', prefix: '' },
         { id: 'zh-CN', label: '简体中文', short: '简中', htmlLang: 'zh-Hans', prefix: '/zh-cn' },
@@ -1709,6 +1730,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (lang === 'zh-CN' || lang === 'zh_CN' || lang === 'zh-Hans' || lang === 'cn') return 'zh-CN';
         return 'zh';
     }
+    // @endranking
     let currentLang = normalizeLang(pendingBootLang || 'zh');
     let updatesOpen = false;
     let activeUpdateTab = 'heroes';
@@ -1717,7 +1739,14 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // searches used 'all'; augments and items have their own tabs).  Drop any
     // remembered 'all' so returning visitors aren't stuck in it.
     let filterState = { role: '', q: '', scope: 'champions' };
+    const initialHome = window.__ARAM_HOME__;
+    if (initialHome) {
+        const state = initialHome.takeOver();
+        filterState.role = state.role;
+        filterState.q = state.q;
+    }
     try { localStorage.removeItem(SEARCH_SCOPE_KEY); } catch {}
+    // @ranking
     let _trZhCN = null;
 
     // Product term (aramkit / CN client): 增幅(裝置) → 海克斯.
@@ -1830,6 +1859,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function secondaryRoleBadgeIconHtml(role) {
         return ROLE_BADGE_ICONS[role] || '';
     }
+    // @endranking
 
     // Localized role pills shown next to the champion name in the detail header.
     // info.tags is the fixed site role list (primary first, optional secondary).
@@ -1842,6 +1872,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return `<span class="detail-roles">${inner}</span>`;
     }
 
+    // @ranking
     function refreshSecondaryRoleBadges() {
         const role = filterState.role;
         document.querySelectorAll('.champ').forEach(champ => {
@@ -1901,6 +1932,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             badge.classList.add('tip-below');
         }
     }
+    // @endranking
 
     function positionFitChipTooltip(wrap) {
         if (!wrap) return;
@@ -1918,6 +1950,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
     }
 
+    // @ranking
     const SEARCH_HINT_INTERVAL_MS = 10000;
     let searchHintPool = [];
     let searchHintIdx = -1;
@@ -2106,6 +2139,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
         return info.name_zh || info.name || info.alias || '';
     }
+    // @endranking
 
     function augName(aug, aid) {
         if (!aug) return '';
@@ -2779,6 +2813,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }, 160);
     }
 
+    // @ranking
     function normalizeSearchText(value) {
         let text = String(value || '');
         try { text = text.normalize('NFKC'); } catch {}
@@ -2901,6 +2936,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const queries = searchVariants(String(query || '').trim()).map(compactSearchText).filter(Boolean);
         return searchVariants(haystack).some(text => searchTokens(text).some(token => queries.includes(token)));
     }
+    // @endranking
 
     function entrySearchText(entry) {
         const parts = [
@@ -4982,17 +5018,15 @@ const feedbackFab = document.querySelector('.feedback-fab');
     });
 
     // ----- 增幅榜: click an augment card -> which champions it fits best -----
-    // The payload's champ.top buckets ship the FULL ranked augment list per
-    // champion (build_champ_augment_picks keeps the whole bucket for the
-    // carousel), so inverting them client-side yields every champion×augment
-    // pair above the min-games floor — no extra payload needed.
+    // Keep the same ordering and score for full data and single-augment slices.
     let augChampsId = null;
     let _augChampIdx = null;
-    function augChampIndex() {
-        if (_augChampIdx) return _augChampIdx;
+    const augmentSlices = new Map();
+    function augChampIndex(slice) {
+        if (!slice && _augChampIdx) return _augChampIdx;
         const idx = new Map();
-        for (const cid in DATA.champs) {
-            const buckets = DATA.champs[cid].top || {};
+        for (const cid in slice ? slice.champs : DATA.champs) {
+            const buckets = slice ? slice.champs[cid] : DATA.champs[cid].top || {};
             for (const rar in buckets) {
                 (buckets[rar] || []).forEach(e => {
                     const key = Number(e.id);
@@ -5011,8 +5045,36 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 });
             }
         }
-        _augChampIdx = idx;
+        if (!slice) _augChampIdx = idx;
         return idx;
+    }
+    function rowsForAugment(host, id, retry) {
+        if (fullAugmentStatsReady || !DATA.augmentShardBase || !Array.isArray(DATA.augmentShardIds)) {
+            if (waitForFullAugmentStats(host, renderAugChamps)) return null;
+            return augChampIndex().get(id) || [];
+        }
+        if (!DATA.augmentShardIds.includes(id)) return [];
+        let entry = augmentSlices.get(id);
+        if (!entry || (entry.failed && retry)) {
+            entry = {};
+            augmentSlices.set(id, entry);
+            loadSitePayload(`${DATA.augmentShardBase}/${id}.json`, retry ? { cache: 'reload' } : undefined)
+                .then(slice => {
+                    if (slice?.detailVersion !== DATA.detailVersion || slice?.id !== id || !slice.champs
+                        || !Object.keys(slice.champs).length || Object.entries(slice.champs).some(([cid, buckets]) =>
+                            !Object.hasOwn(DATA.champs, cid) || !buckets || !Object.keys(buckets).length ||
+                            Object.values(buckets).some(rows => !Array.isArray(rows) || !rows.length ||
+                                rows.some(row => row?.id !== id)))) throw new Error('Invalid augment slice');
+                    entry.rows = augChampIndex(slice).get(id);
+                })
+                .catch(() => { entry.failed = true; })
+                .finally(() => {
+                    if (augChampsId != null && Number(augChampsId) === id) renderAugChamps();
+                });
+        }
+        if (entry.rows) return entry.rows;
+        showAugmentStatus(host, entry.failed);
+        return null;
     }
     const AUG_CHAMP_LIST_LIMIT = 8;
     function buildAugChampRow(r, mode) {
@@ -5032,7 +5094,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             </button>
         `;
     }
-    function renderAugChamps() {
+    function renderAugChamps(retry = false) {
         const view = document.getElementById('view-augments');
         if (!view) return;
         let host = document.getElementById('augch-host');
@@ -5047,8 +5109,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
             view.appendChild(host);
         }
         const copy = tr();
-        if (waitForFullAugmentStats(host, renderAugChamps)) return;
-        const rows = augChampIndex().get(Number(augChampsId)) || [];
+        const rows = rowsForAugment(host, Number(augChampsId), retry);
+        if (!rows) return;
         const byLift = rows.slice().sort((a, b) => (b.score - a.score) || (b.g - a.g)).slice(0, AUG_CHAMP_LIST_LIMIT);
         const byPick = rows.slice().sort((a, b) => (b.pick - a.pick) || (b.g - a.g)).slice(0, AUG_CHAMP_LIST_LIMIT);
         const section = (head, subText, list, mode) => `
@@ -5243,7 +5305,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const retry = event.target.closest('[data-augment-stats-retry]');
         if (retry) {
             fullAugmentStatsFailed = false;
-            if (retry.closest('#augch-host')) renderAugChamps();
+            if (retry.closest('#augch-host')) renderAugChamps(true);
             else renderAugDraft();
             return;
         }
@@ -7263,7 +7325,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
     const META_PICK_ROUNDS = 5;
     const META_PICK_MIN_GAMES = 50;
     // Build-time inject; empty string = remote board/submit unavailable.
+    // @ranking
     const META_PICK_API_BASE = "https://api.arammeta.com";
+    // @endranking
     // The player-history UI is deliberately available only on the generated
     // unlisted route.  The route marker and API base live on that shell's
     // <html> element, so the ordinary Home shell carries no endpoint config.
@@ -11042,6 +11106,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // The header is one row on desktop, two on mobile (brand row + tab strip).
     // Sticky search rail + champion detail tabs read --header-h /
     // --search-rail-h, so measure real heights instead of hardcoding.
+    // @ranking
     function syncHeaderHeight() {
         const header = document.querySelector('.site-header');
         if (header) {
@@ -11057,6 +11122,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
         document.documentElement.style.setProperty('--search-rail-h', railH + 'px');
     }
+    // @endranking
     // Path routes (shareable, no hash).  English uses an /en prefix so a
     // shared link opens in English without relying on localStorage:
     //   /                  home (zh)
@@ -11362,6 +11428,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         // delayed the first frame and animated the panel vertically.
         apply();
     }
+    // @ranking
     function syncThemeToggleLabels() {
         const btn = document.getElementById('theme-toggle');
         if (!btn) return;
@@ -11473,6 +11540,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         banner.append(text, actions);
         document.body.appendChild(banner);
     }
+    // @endranking
     function applyLanguage(nextLang, historyMode) {
         // historyMode: 'replace' (default, language toggle) | 'none' (URL already correct)
         if (historyMode == null) historyMode = 'replace';
@@ -11998,6 +12066,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // A unit is only pushed once it is laid out (a display:none <ins> cannot be
     // filled), and the champion-page unit survives same-champion re-renders
     // (secondary data, language) so those never request a second ad.
+    // @ranking
     var AD_INLINE = (__BUILD && __BUILD.adInline) || null;
     var champAdHost = null;
     var destinyAdHost = null;
@@ -12137,6 +12206,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         slot.append(aside);
         pushInlineAd(aside);
     }
+    // @endranking
     function detachChampAd(host) {
         if (champAdHost && host.contains(champAdHost)) champAdHost.remove();
     }
@@ -12964,8 +13034,6 @@ const feedbackFab = document.querySelector('.feedback-fab');
     if (!IS_EMBED && !PLAYER_HISTORY_ROUTE && !navigator.connection?.saveData
             && !/2g/.test(navigator.connection?.effectiveType || '')) {
         const warm = () => loadDestiny().catch(() => {});
-        // Wait until the first interactive paint, not long-running third-party ads.
-        requestAnimationFrame(() => requestAnimationFrame(() => whenIdle(warm)));
         document.getElementById('nav-destiny')?.addEventListener('pointerenter', warm);
     }
 
@@ -13045,6 +13113,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
     });
     // WAI-ARIA tablist keyboard nav: arrows / Home / End move focus + activate.
     // Keep the scroll hint off the first and last reachable labels.
+    const rankingSignal = undefined;  // the small entry point supplies a removable listener group
+    // @ranking
     const prismNav = document.querySelector('.nav-tabs');
     if (prismNav) {
         const updateEdges = () => {
@@ -13052,10 +13122,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
             prismNav.classList.toggle('more-right',
                 prismNav.scrollWidth - prismNav.clientWidth - prismNav.scrollLeft > 1);
         };
-        prismNav.addEventListener('scroll', updateEdges, { passive: true });
+        prismNav.addEventListener('scroll', updateEdges, { passive: true, signal: rankingSignal });
         const observer = new ResizeObserver(updateEdges);
         observer.observe(prismNav);
         prismNav.querySelectorAll('.nav-tab').forEach(tab => observer.observe(tab));
+        rankingSignal?.addEventListener('abort', () => observer.disconnect(), { once: true });
     }
     document.querySelector('.nav-tabs')?.addEventListener('keydown', (ev) => {
         const tabs = [...document.querySelectorAll('.nav-tab[data-nav-tab]')];
@@ -13070,7 +13141,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
         ev.preventDefault();
         next.focus();
         setActiveView(next.getAttribute('data-nav-tab'), false, 'push');
-    });
+    }, { signal: rankingSignal });
+    // @endranking
     // Scroll-aware header: lift it once content scrolls underneath.
     const siteHeaderEl = document.querySelector('.site-header');
     if (siteHeaderEl) {
@@ -13092,12 +13164,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
 
     /* -----  Filter / search  --------------------------------------- */
 
-    function applyFilters() {
+    // @ranking
+    function filterRanking(relatedMatches, hasRelatedIndex) {
         const role = filterState.role;
         const q = filterState.q.trim();
         const allSearch = filterState.scope === 'all';
-        const relatedMatches = allSearch && q ? relatedSearchMatches(q) : null;
-        const hasRelatedIndex = Boolean(activeRelatedSearchIndex());
         // Prefer an exact nickname over partial/fuzzy hits: 刀妹 is Irelia,
         // while 剪刀妹 is Gwen. Fall back when no complete name/alias matches.
         const exactHeroes = new Set();
@@ -13142,6 +13213,13 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (shownN) shownN.textContent = shown;
         const empty = document.getElementById('empty-state');
         if (empty) empty.classList.toggle('visible', shown === 0);
+    }
+    // @endranking
+    function applyFilters() {
+        const q = filterState.q.trim();
+        const allSearch = filterState.scope === 'all';
+        filterRanking(allSearch && q ? relatedSearchMatches(q) : null,
+            allSearch && Boolean(activeRelatedSearchIndex()));
         if (homeDetailCard?.classList.contains('hidden')) closeHomeDetail();
         else positionHomeDetail();
         renderChampionTable();
@@ -13153,11 +13231,13 @@ const feedbackFab = document.querySelector('.feedback-fab');
         applySearchHighlights();
     }
 
+    // @ranking
     function setActiveChip(role) {
         document.querySelectorAll('.chip:not(#view-destiny .chip)').forEach(chip => {
             chip.classList.toggle('active', chip.getAttribute('data-role') === role);
         });
     }
+    // @endranking
 
     // Role chip clicks (event delegation).  "All" chip (data-role="") already
     // unsets role filter — no dedicated reset button needed.
@@ -13184,6 +13264,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         trackEvent('role_filter_click', { role: filterState.role || 'all' });
     });
 
+    // @ranking
     const headerSearch = document.getElementById('header-search');
     // Start each opening with the full roster. Keep name and role filters local.
     let headerRoleGridRole = '';
@@ -13224,7 +13305,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
             a.title = `${name} · ${card.getAttribute('data-tier') || ''} · ${card.getAttribute('data-wr') || ''}`;
             a.setAttribute('aria-label', name);
             const img = document.createElement('img');
-            img.src = card.querySelector('.champ-portrait img')?.getAttribute('src') || '';
+            const portrait = card.querySelector('.champ-portrait img');
+            img.src = portrait?.getAttribute('src') || portrait?.dataset.src || '';
             img.alt = '';
             img.loading = 'lazy';
             a.appendChild(img);
@@ -13246,7 +13328,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             headerInput.value = '';
             renderHeaderRoleGrid('');
             if (matchMedia('(pointer: fine)').matches) headerInput.focus({ preventScroll: true });
-        });
+        }, { signal: rankingSignal });
         document.addEventListener('click', (ev) => {
             const seg = ev.target.closest('[data-role-seg]');
             if (seg) {
@@ -13268,10 +13350,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 return;
             }
             if (headerSearch.open && !headerSearch.contains(ev.target)) headerSearch.open = false;
-        });
+        }, { signal: rankingSignal });
         headerInput?.addEventListener('input', () => {
             renderHeaderRoleGrid(headerRoleGridRole);
-        });
+        }, { signal: rankingSignal });
         headerSearch.addEventListener('keydown', (ev) => {
             if (ev.key === 'Escape') {
                 headerSearch.open = false;
@@ -13286,7 +13368,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     openChampByCid(hdrCid);
                 }
             }
-        });
+        }, { signal: rankingSignal });
     }
     // applyLanguage runs for /en and /zh-CN before this block executes; the
     // hoisted declaration is callable then but headerSearch is still in its TDZ.
@@ -13318,6 +13400,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
     headerSearchReady = true;
     syncHeaderSearchLabels();
+    // @endranking
 
     // Keyboard activation for cards.  Enter / Space on a `.champ` or `.aug`
     // triggers the same path a click would (they're role="button" /
@@ -13506,11 +13589,13 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // running it on each keystroke made typing the INP-heaviest text interaction.
     // A ~120 ms trailing debounce coalesces a burst of keystrokes into one filter
     // pass while still feeling live.  Escape stays immediate (below).
+    // @ranking
     const searchEl = document.getElementById('champ-search');
     if (searchEl) {
         let searchDebounceT = null;
         // One search_use per search session (until the box is cleared), with
         // the scope in effect: the denominator for search_scope_change.
+        rankingSignal?.addEventListener('abort', () => clearTimeout(searchDebounceT), { once: true });
         let searchUseSent = false;
         searchEl.addEventListener('input', () => {
             filterState.q = searchEl.value || '';
@@ -13522,7 +13607,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             }
             clearTimeout(searchDebounceT);
             searchDebounceT = setTimeout(() => { searchDebounceT = null; applyFilters(); }, 120);
-        });
+        }, { signal: rankingSignal });
         searchEl.enterKeyHint = 'search';
         const accept = document.createElement('button');
         accept.type = 'button';
@@ -13551,7 +13636,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         accept.addEventListener('click', () => {
             searchEl.focus({ preventScroll: true });
             submitSearch();
-        });
+        }, { signal: rankingSignal });
         // Esc inside the search clears the filter and unfocuses, so the
         // typical "open, search, escape back to grid" flow works.  Immediate:
         // cancel any pending debounced pass and apply the cleared state now.
@@ -13570,14 +13655,18 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 applyFilters();
                 searchEl.blur();
             }
-        });
+        }, { signal: rankingSignal });
         startSearchHintRotation();
     }
+    // @endranking
 
     // Ctrl+F / Cmd+F is left to the browser's native find on every view.
 
 
+    // @ranking
     function initPortraitLighting(home) {
+        if (home?.dataset.lighting) return;
+        if (home) home.dataset.lighting = '1';
         if (!home) return;
         const reduce = matchMedia('(prefers-reduced-motion: reduce)');
         let active = null;
@@ -13607,9 +13696,18 @@ const feedbackFab = document.querySelector('.feedback-fab');
         window.addEventListener('blur', reset);
         document.addEventListener('scroll', reset, true);
     }
+    // @endranking
     initPortraitLighting(document.getElementById('view-home'));
+    if (initialHome) {
+        if (filterState.q || filterState.role) {
+            setActiveChip(filterState.role);
+            applyFilters();
+        }
+        initialHome.ready(openChampByCid);
+    }
 })().catch(err => {
     console.error(err);
+    if (window.__ARAM_HOME__) return window.__ARAM_HOME__.failed();
     document.documentElement.classList.remove('champ-loading');
     document.body.insertAdjacentHTML('afterbegin', `<div style="margin:16px;padding:12px 14px;border:1px solid #7f1d1d;background:#2a1216;color:#ffd7dc;border-radius:8px">資料載入失敗，請稍後再試。</div>`);
 });
