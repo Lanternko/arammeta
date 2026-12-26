@@ -60,8 +60,16 @@ Crawler 通知（Task Scheduler）
 先分辨程式碼、資料與正在服務的程序。曾發生 runtime 的舊 snapshot 造成 patch mismatch，也曾有殘留子程序佔用連接埠，使新 launcher 反覆出現 10048。
 
 1. 在主機核對本機 `data/site/run_meta_pick_api.py` 與執行環境的 `ARAM_SITE_SOURCE_ROOT`。此機曾釘在獨立 api-runtime worktree，查該目錄的 HEAD、實際程序來源與監聽 PID。不要從 main 的版本推定已載入。
-2. launcher 另以 DEFAULT_ROOT 下的 `docs/api/tier-list.json` 設定 `ARAM_META_PICK_SNAPSHOT`。比較實際快照版本、前端提交版本與公開 payload。publisher 從隔離 worktree 發布，主 checkout 可能落後。
+2. 正式 launcher 將 `ARAM_META_PICK_SNAPSHOT` 指向主機的 `data/site/meta_pick_snapshot.json` 並設 `ARAM_META_PICK_SYNC=1`。初次部署先由 `aram_nn.site.meta_pick_snapshot.SnapshotMirror.refresh` 取正式站資料，之後每 60 秒重新驗證。失敗保留前一版，超過 3 分鐘未驗證則暫停送分並標記舊榜。禁止指向 Git 追蹤檔。
+   核對 `GET /api/meta-pick/ready` 的 `ok` 和 `sync`，並核對 `score_version`、`detail_version` 與正式站 `api/tier-list.json`。前端送出兩個版本欄位且已完成資料發布驗證後，才在 launcher 設定 `ARAM_META_PICK_REQUIRE_VERSION=1`。異版回 409，不寫入。變更 launcher 時一併重啟 parent，不能只重啟子程序。
 3. 查 `meta_pick_api.err.log` 與 parent／child 關係。缺本機 launcher 或 log 就記為待驗。年度回顧另有 wrapped-runtime，勿混用。靜態頁發布不授權重啟服務，診斷時不要終止程序。
+4. Wrapped runtime 更新後先跑 `python scripts/build_tier_list.py --prepare-web` 備齊私有模板，再切換服務。以 `/api/wrapped/health` 檢查程序存活，`/api/wrapped/ready` 檢查資料庫、索引與工作程序，禁止用玩家查詢當探針。索引故障回 503 並附 `Retry-After`，不快取成查無玩家。
+
+### 網站資料備份與回復
+
+原有 `ARAMMeta Backup` 每天 03:15 呼叫 `aram_nn.site.backup.backup_site`。在 `data/site/backups/backup-status.json` 檢查日期及三個資料庫結果。計分沿用每日檔名，回饋及事件各輪替 14 份。每份使用 SQLite 線上備份，檢查必要資料表與 `quick_check` 通過後才替換目標。備份含私人資料，留在本機。
+
+回復前先將所選備份還原到暫存資料庫核對完整性與資料日期。暫停對應 API 及可重啟它的 watchdog，保留原 DB 與 WAL／SHM，再用 SQLite backup API 回寫，驗證後恢復服務並核對探針。這個程序不涉及爬蟲或 `games.db`。批次匯入端點要求設定 `ARAM_SITE_ADMIN_TOKEN`，缺少憑證時停用。
 
 ## 3. 狀態與 log
 

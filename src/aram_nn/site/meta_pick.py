@@ -210,12 +210,12 @@ def _snapshot_file_identity(snap_path: Path) -> tuple[str, int, int]:
     return (str(resolved), int(st.st_mtime_ns), int(st.st_size))
 
 
-def _parse_snapshot_file(snap_path: Path) -> dict[str, Any]:
+def parse_snapshot(raw: bytes) -> dict[str, Any]:
     try:
-        data = json.loads(snap_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise SnapshotUnavailable(f"snapshot unreadable: {snap_path}") from exc
-    if not isinstance(data, dict) or not isinstance(data.get("champs"), dict):
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, ValueError, RecursionError) as exc:
+        raise SnapshotUnavailable("snapshot unreadable") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("champs"), dict) or not data["champs"]:
         raise SnapshotUnavailable("snapshot missing champs")
     patch = data.get("patch_prefix") or data.get("patch") or ""
     if not str(patch).strip():
@@ -226,7 +226,7 @@ def _parse_snapshot_file(snap_path: Path) -> dict[str, Any]:
     return out
 
 
-def load_snapshot(path: Path | None = None) -> dict[str, Any]:
+def load_snapshot(path: Path | None = None, *, allow_stale: bool = True) -> dict[str, Any]:
     """Load tier-list JSON snapshot with a small process-local cache.
 
     Cache key is resolved path + (mtime_ns, size). Returns the cached dict on
@@ -234,36 +234,25 @@ def load_snapshot(path: Path | None = None) -> dict[str, Any]:
     """
     global _snapshot_cache_identity, _snapshot_cache_data
     snap_path = path or default_snapshot_path()
-    if not snap_path.is_file():
-        raise SnapshotUnavailable(f"snapshot not found: {snap_path}")
-    try:
-        identity = _snapshot_file_identity(snap_path)
-    except OSError as exc:
-        raise SnapshotUnavailable(f"snapshot unreadable: {snap_path}") from exc
-
     with _snapshot_cache_lock:
-        if (
-            _snapshot_cache_identity == identity
-            and _snapshot_cache_data is not None
-        ):
-            return _snapshot_cache_data
-
-    # Parse outside the lock so concurrent first-loads can both parse; the
-    # loser of the write race just leaves an equivalent cache entry.
-    data = _parse_snapshot_file(snap_path)
-
-    with _snapshot_cache_lock:
-        # Re-check identity in case the file changed while we parsed.
         try:
-            current = _snapshot_file_identity(snap_path)
-        except OSError:
-            current = identity
-        if current == identity:
-            _snapshot_cache_identity = identity
-            _snapshot_cache_data = data
-            return _snapshot_cache_data
-        # File moved under us; return this parse without caching stale identity.
-        return data
+            # A rename between stat and read must never label old bytes as new.
+            for _ in range(2):
+                identity = _snapshot_file_identity(snap_path)
+                if _snapshot_cache_identity == identity and _snapshot_cache_data is not None:
+                    return _snapshot_cache_data
+                data = parse_snapshot(snap_path.read_bytes())
+                if _snapshot_file_identity(snap_path) == identity:
+                    _snapshot_cache_identity = identity
+                    _snapshot_cache_data = data
+                    return data
+            raise SnapshotUnavailable()
+        except (OSError, SnapshotUnavailable) as exc:
+            if (allow_stale and _snapshot_cache_data is not None
+                    and _snapshot_cache_identity is not None
+                    and _snapshot_cache_identity[0] == str(snap_path.resolve())):
+                return _snapshot_cache_data
+            raise SnapshotUnavailable() from exc
 
 
 def snapshot_patch(snapshot: dict[str, Any]) -> str:
@@ -703,6 +692,12 @@ def validate_submit_payload(
     snap_patch = snapshot_patch(snapshot)
     if patch != snap_patch:
         raise PatchMismatch(patch, snap_patch)
+    for field, expected in (
+        ("score_version", snapshot_score_version(snapshot)),
+        ("detail_version", snapshot.get("detailVersion", "")),
+    ):
+        if field in payload and payload[field] != expected:
+            raise MetaPickError("snapshot version mismatch", status_code=409)
     rounds = payload.get("rounds")
     if not isinstance(rounds, list) or len(rounds) != 5:
         raise MetaPickError("rounds must be a list of exactly 5 items")
@@ -1075,7 +1070,7 @@ def list_leaderboard(
     limit: int = 50,
     snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    if snapshot is not None:
+    if snapshot is not None and patch == snapshot_patch(snapshot):
         rescore_stale_runs(db_path, snapshot, patch=patch)
     limit = max(1, min(100, int(limit)))
     con = connect(db_path)
@@ -1114,6 +1109,8 @@ def submit_run(db_path: Path, payload: dict[str, Any], snapshot: dict[str, Any])
         "entry": result.entry,
         "retained": result.retained,
         "patch": run["patch"],
+        "score_version": run["score_version"],
+        "detail_version": snapshot.get("detailVersion", ""),
     }
 
 

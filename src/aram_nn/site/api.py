@@ -3,7 +3,9 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from contextlib import asynccontextmanager
+import secrets
+import sqlite3
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +28,6 @@ from .feedback import (
 from .meta_pick import (
     InProcessRateLimiter,
     MetaPickError,
-    PatchMismatch,
     SnapshotUnavailable,
     client_key_from_request,
     default_snapshot_path,
@@ -34,8 +35,10 @@ from .meta_pick import (
     load_snapshot,
     rate_limit_per_hour,
     snapshot_patch,
+    snapshot_score_version,
     submit_run,
 )
+from .meta_pick_snapshot import SnapshotMirror
 from .payload import build_tier_list_payload, champion_augments
 
 
@@ -54,10 +57,25 @@ except Exception as exc:  # pragma: no cover - import-time guidance for optional
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    mirror = None
+    refresh = None
+    if os.environ.get("ARAM_META_PICK_SYNC") == "1":
+        path = _snapshot_path().resolve()
+        if (not os.environ.get("ARAM_META_PICK_SNAPSHOT", "").strip()
+                or path.suffix.lower() != ".json" or path.name.lower() == "tier-list.json"
+                or "docs" in {p.lower() for p in path.parts}):
+            raise RuntimeError("snapshot sync requires a dedicated JSON file outside the public site")
+        mirror = SnapshotMirror(path)
+        refresh = asyncio.create_task(mirror.run())
+    app.state.snapshot_mirror = mirror
     worker = start_discord_worker(_feedback_db())
     try:
         yield
     finally:
+        if refresh:
+            refresh.cancel()
+            with suppress(asyncio.CancelledError):
+                await refresh
         if worker:
             stop, thread = worker
             stop.set()
@@ -87,9 +105,9 @@ _events_limiter = InProcessRateLimiter(events_rate_limit_per_hour())
 
 def _require_admin_token(authorization: str | None) -> None:
     if not ADMIN_TOKEN:
-        return
+        raise HTTPException(status_code=503, detail="bulk import disabled")
     expected = f"Bearer {ADMIN_TOKEN}"
-    if authorization != expected:
+    if not secrets.compare_digest((authorization or "").encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="invalid admin token")
 
 
@@ -110,14 +128,26 @@ def _snapshot_path() -> Path:
 
 
 def _http_meta_pick_error(exc: MetaPickError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.detail)
+    headers = {"Cache-Control": "no-store"}
+    if isinstance(exc, SnapshotUnavailable):
+        headers["Retry-After"] = "30"
+    return HTTPException(status_code=exc.status_code, detail=exc.detail, headers=headers)
+
+
+@app.exception_handler(sqlite3.OperationalError)
+async def database_unavailable(_request: Request, _exc: sqlite3.OperationalError) -> Response:
+    return Response(
+        content='{"detail":"database temporarily unavailable"}',
+        status_code=503, media_type="application/json",
+        headers={"Retry-After": "5", "Cache-Control": "no-store"},
+    )
 
 
 @app.get("/health")
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     db = _site_db()
-    return {"ok": True, "db": str(db), "games": count_games(db)}
+    return {"ok": True, "games": count_games(db)}
 
 
 @app.post("/games/bulk")
@@ -187,22 +217,48 @@ def get_champion_augments(
     return result
 
 
+@app.get("/api/meta-pick/ready")
+def meta_pick_ready(response: Response) -> dict[str, Any]:
+    """Report the scoring identity without disclosing paths or player data."""
+    response.headers["Cache-Control"] = "no-store"
+    mirror = getattr(app.state, "snapshot_mirror", None)
+    try:
+        snapshot = load_snapshot(_snapshot_path(), allow_stale=False)
+    except SnapshotUnavailable as exc:
+        raise _http_meta_pick_error(exc) from exc
+    ok = mirror is None or mirror.ready
+    if not ok:
+        response.status_code = 503
+        response.headers["Retry-After"] = "30"
+    return {
+        "ok": ok, "patch": snapshot_patch(snapshot),
+        "sync": mirror is not None,
+        "require_version": os.environ.get("ARAM_META_PICK_REQUIRE_VERSION") == "1",
+        "score_version": snapshot_score_version(snapshot),
+        "detail_version": snapshot.get("detailVersion", ""),
+    }
+
+
 @app.post("/meta-pick/runs")
 @app.post("/api/meta-pick/runs")
-def post_meta_pick_run(payload: dict[str, Any], request: Request) -> dict[str, Any]:
+def post_meta_pick_run(payload: dict[str, Any], request: Request, response: Response) -> dict[str, Any]:
     """Accept a 5-round Meta Pick run; recompute ranks server-side; upsert best."""
+    response.headers["Cache-Control"] = "no-store"
     key = client_key_from_request(request)
     if not _submit_limiter.allow(key):
         raise HTTPException(status_code=429, detail="rate limit exceeded")
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="JSON body required")
     try:
-        snapshot = load_snapshot(_snapshot_path())
+        if os.environ.get("ARAM_META_PICK_REQUIRE_VERSION") == "1" and not (
+            payload.get("score_version") and payload.get("detail_version")
+        ):
+            raise MetaPickError("snapshot version mismatch", status_code=409)
+        mirror = getattr(app.state, "snapshot_mirror", None)
+        if mirror is not None and not mirror.ready:
+            raise SnapshotUnavailable()
+        snapshot = load_snapshot(_snapshot_path(), allow_stale=mirror is None)
         return submit_run(_site_db(), payload, snapshot)
-    except SnapshotUnavailable as exc:
-        raise _http_meta_pick_error(exc) from exc
-    except PatchMismatch as exc:
-        raise _http_meta_pick_error(exc) from exc
     except MetaPickError as exc:
         raise _http_meta_pick_error(exc) from exc
 
@@ -257,19 +313,31 @@ async def post_event(request: Request) -> Response:
 @app.get("/meta-pick/leaderboard")
 @app.get("/api/meta-pick/leaderboard")
 def get_meta_pick_leaderboard(
+    response: Response,
     patch: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=100),
 ) -> dict[str, Any]:
     """Global Meta Pick leaderboard for a patch (default = snapshot patch)."""
+    response.headers["Cache-Control"] = "no-store"
+    use_patch = (patch or "").strip()
     try:
-        snapshot = load_snapshot(_snapshot_path())
+        snapshot = load_snapshot(_snapshot_path(), allow_stale=False)
     except SnapshotUnavailable as exc:
-        raise _http_meta_pick_error(exc) from exc
-    snap_patch = snapshot_patch(snapshot)
-    use_patch = (patch or "").strip() or snap_patch
-    return list_leaderboard(
-        _site_db(),
-        patch=use_patch,
-        limit=limit,
-        snapshot=snapshot,
-    )
+        if not use_patch:
+            try:
+                use_patch = snapshot_patch(load_snapshot(_snapshot_path()))
+            except SnapshotUnavailable:
+                raise _http_meta_pick_error(exc) from exc
+        snapshot = None
+    if snapshot is not None:
+        use_patch = use_patch or snapshot_patch(snapshot)
+        if use_patch != snapshot_patch(snapshot):
+            snapshot = None
+    mirror = getattr(app.state, "snapshot_mirror", None)
+    if mirror is not None and not mirror.ready:
+        snapshot = None
+    board = list_leaderboard(_site_db(), patch=use_patch, limit=limit, snapshot=snapshot)
+    board["stale"] = snapshot is None
+    board["score_version"] = snapshot_score_version(snapshot) if snapshot else None
+    board["detail_version"] = snapshot.get("detailVersion", "") if snapshot else None
+    return board
