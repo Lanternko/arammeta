@@ -823,7 +823,6 @@
     var champAdHost = null;
     var destinyAdHost = null;
     var champAdCid = '';
-    var adScriptCheck = null;
     function buildInlineAd(extraClass, slotId) {
         const aside = document.createElement('aside');
         aside.className = `site-ad-slot ${extraClass == null ? 'site-ad-slot--inline' : extraClass}`.trim();
@@ -851,17 +850,38 @@
     // 'blocked' needs Google to be reachable apart from its ad host, so readers
     // on a failing network are not told to turn off a blocker they do not have.
     function adScriptState() {
-        adScriptCheck = adScriptCheck || (async () => {
-            if (document.readyState !== 'complete') {
+        const tag = document.querySelector('script[src*="adsbygoogle.js"]');
+        if (!tag || window.adsbygoogle?.loaded) return 'ok';
+        // home.js and the full app share this element, including during handoff.
+        if (tag.aramScriptCheck) return tag.aramScriptCheck;
+        tag.aramScriptCheck = (async () => {
+            // Older cached HTML has no early failure listener.
+            const failure = window.__ARAM_AD_FAILURE__;
+            if (!failure && document.readyState !== 'complete') {
                 await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
             }
-            const tag = document.querySelector('script[src*="adsbygoogle.js"]');
-            if (!tag || (window.adsbygoogle && window.adsbygoogle.loaded)) return 'ok';
-            const reachable = url => fetch(url, { mode: 'no-cors' }).then(() => true, () => false);
-            if (await reachable(tag.src)) return 'ok';
-            return await reachable('https://www.gstatic.com/generate_204') ? 'blocked' : 'unreachable';
+            const failedAfter = await failure;
+            // null means the loader finished without an error. Only a legacy
+            // page with no listener yields undefined and needs the old probe.
+            if (window.adsbygoogle?.loaded || failedAfter === null) return 'ok';
+            // Never time out the real script. Only bound diagnostic requests
+            // after a failure, and skip them entirely for a slow connection.
+            const budget = 2000;
+            if (failedAfter >= budget || navigator.onLine === false || !window.AbortController) return 'unreachable';
+            const controller = new AbortController();
+            const { signal } = controller;
+            const timer = setTimeout(() => controller.abort(), budget);
+            const reachable = url => fetch(url, { mode: 'no-cors', signal }).then(() => true, () => false);
+            try {
+                // A successful probe does not execute the failed script.
+                if (await reachable(tag.src)) return failedAfter === undefined ? 'ok' : 'unreachable';
+                if (signal.aborted) return 'unreachable';
+                return await reachable('https://www.gstatic.com/generate_204') ? 'blocked' : 'unreachable';
+            } finally {
+                clearTimeout(timer);
+            }
         })();
-        return adScriptCheck;
+        return tag.aramScriptCheck;
     }
     // Without the script the frame would stay empty: drop it, and for a blocker
     // leave one line in the page's main slot. AdSense forbids "support us" wording
@@ -871,10 +891,17 @@
         if (state === 'ok') {
             // Some blockers stub the script and hide the unit a moment later.
             await new Promise(resolve => setTimeout(resolve, 1500));
-            const ins = aside.querySelector('ins');
-            if (ins.dataset.adStatus || getComputedStyle(ins).display !== 'none') return;
         }
-        if (state === 'unreachable' || aside.closest('[data-ad-host^="tier-"], [data-ad-host="destiny"]')) { aside.remove(); return; }
+        const ins = aside.querySelector('ins');
+        if (ins?.dataset.adStatus) return;
+        if (state === 'ok' && (!ins || getComputedStyle(ins).display !== 'none')) return;
+        if (state !== 'ok' && window.adsbygoogle?.loaded) return;
+        if (state === 'unreachable' || aside.closest('[data-ad-host^="tier-"], [data-ad-host="destiny"]')) {
+            const home = aside.closest('[data-ad-host="home"]');
+            if (home) home.dataset.adUnavailable = '1';
+            aside.remove();
+            return;
+        }
         const note = document.createElement('p');
         note.className = 'support-note';
         note.setAttribute('data-nosnippet', '');
@@ -953,7 +980,7 @@
             slot.setAttribute('data-nosnippet', '');
             third.before(slot);
         }
-        if (!slot || slot.firstChild || !slot.offsetWidth) return;
+        if (!slot || slot.firstChild || !slot.offsetWidth || (slot.dataset.adUnavailable && !window.adsbygoogle?.loaded)) return;
         const aside = buildInlineAd();
         slot.append(aside);
         pushInlineAd(aside);
