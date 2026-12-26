@@ -31,6 +31,7 @@ class ShellPayloadPreservationTests(unittest.TestCase):
         self.assertEqual(json.dumps(payload), before)
 
     @patch("aram_nn.site.static_og.apply_static_og_cards", new=lambda *a, **kw: [])
+    @patch("aram_nn.site.home_shell.build_portraits", new=lambda *a, **kw: {})
     def test_shell_build_does_not_read_model_or_rewrite_payload(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
@@ -69,9 +70,9 @@ class ShellPayloadPreservationTests(unittest.TestCase):
             self.assertIn('"buildDate":"2026-09-12"', index_html)
             site_js = (out / "assets/site.js").read_text(encoding="utf-8")
             payload_ref = f"api/tier-list.json?v={snapshot['detailVersion']}"
-            # The preload and the app's fetch must name the same URL, and the
-            # build-varying URL lives in the shell, not the shared script.
-            self.assertIn(f"<link rel='preload' href='{payload_ref}'", index_html)
+            # Ranking pages render from HTML. Their versioned payload is used
+            # on interaction, and the shared script remains build-independent.
+            self.assertNotIn(f"<link rel='preload' href='{payload_ref}'", index_html)
             self.assertIn(f'"payload":"{payload_ref}"', index_html)
             self.assertNotIn(snapshot["detailVersion"], site_js)
             self.assertNotIn("2026-09-12", site_js)

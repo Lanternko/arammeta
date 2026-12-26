@@ -1,0 +1,867 @@
+{
+  "1": {
+    "alias": "Annie",
+    "version": "16.24.1",
+    "hash": "d3a5905dc5eb"
+  },
+  "10": {
+    "alias": "Kayle",
+    "version": "16.24.1",
+    "hash": "84e39109b19f"
+  },
+  "101": {
+    "alias": "Xerath",
+    "version": "16.24.1",
+    "hash": "ec09db8c8cef"
+  },
+  "102": {
+    "alias": "Shyvana",
+    "version": "16.24.1",
+    "hash": "c87be49f2e48"
+  },
+  "103": {
+    "alias": "Ahri",
+    "version": "16.24.1",
+    "hash": "1fd0a70b9474"
+  },
+  "104": {
+    "alias": "Graves",
+    "version": "16.24.1",
+    "hash": "442b24f7298f"
+  },
+  "105": {
+    "alias": "Fizz",
+    "version": "16.24.1",
+    "hash": "72b1cc49a8c1"
+  },
+  "106": {
+    "alias": "Volibear",
+    "version": "16.24.1",
+    "hash": "ba648af1ecae"
+  },
+  "107": {
+    "alias": "Rengar",
+    "version": "16.24.1",
+    "hash": "92a815cd62fc"
+  },
+  "11": {
+    "alias": "MasterYi",
+    "version": "16.24.1",
+    "hash": "a91436c73dd2"
+  },
+  "110": {
+    "alias": "Varus",
+    "version": "16.24.1",
+    "hash": "cf60fe9e8ae5"
+  },
+  "111": {
+    "alias": "Nautilus",
+    "version": "16.24.1",
+    "hash": "6bdd6007337a"
+  },
+  "112": {
+    "alias": "Viktor",
+    "version": "16.24.1",
+    "hash": "70e47fb85316"
+  },
+  "113": {
+    "alias": "Sejuani",
+    "version": "16.24.1",
+    "hash": "26fdabbbb136"
+  },
+  "114": {
+    "alias": "Fiora",
+    "version": "16.24.1",
+    "hash": "bc0c3ef6b87b"
+  },
+  "115": {
+    "alias": "Ziggs",
+    "version": "16.24.1",
+    "hash": "4d66a47353af"
+  },
+  "117": {
+    "alias": "Lulu",
+    "version": "16.24.1",
+    "hash": "e336ad889b0e"
+  },
+  "119": {
+    "alias": "Draven",
+    "version": "16.24.1",
+    "hash": "351fdb225d36"
+  },
+  "12": {
+    "alias": "Alistar",
+    "version": "16.24.1",
+    "hash": "8889dc05b168"
+  },
+  "120": {
+    "alias": "Hecarim",
+    "version": "16.24.1",
+    "hash": "6c50e2344f75"
+  },
+  "121": {
+    "alias": "Khazix",
+    "version": "16.24.1",
+    "hash": "209b1940f940"
+  },
+  "122": {
+    "alias": "Darius",
+    "version": "16.24.1",
+    "hash": "8d2e398a9f40"
+  },
+  "126": {
+    "alias": "Jayce",
+    "version": "16.24.1",
+    "hash": "c5871900ad10"
+  },
+  "127": {
+    "alias": "Lissandra",
+    "version": "16.24.1",
+    "hash": "32fee08424be"
+  },
+  "13": {
+    "alias": "Ryze",
+    "version": "16.24.1",
+    "hash": "e1e6abc2d059"
+  },
+  "131": {
+    "alias": "Diana",
+    "version": "16.24.1",
+    "hash": "1b21fc0885b1"
+  },
+  "133": {
+    "alias": "Quinn",
+    "version": "16.24.1",
+    "hash": "ea7f06036374"
+  },
+  "134": {
+    "alias": "Syndra",
+    "version": "16.24.1",
+    "hash": "6568845c6de0"
+  },
+  "136": {
+    "alias": "AurelionSol",
+    "version": "16.24.1",
+    "hash": "d209017317e7"
+  },
+  "14": {
+    "alias": "Sion",
+    "version": "16.24.1",
+    "hash": "3ddc0ff7aee1"
+  },
+  "141": {
+    "alias": "Kayn",
+    "version": "16.24.1",
+    "hash": "07de7b21f41b"
+  },
+  "142": {
+    "alias": "Zoe",
+    "version": "16.24.1",
+    "hash": "4e476c60c17b"
+  },
+  "143": {
+    "alias": "Zyra",
+    "version": "16.24.1",
+    "hash": "1b6915a91f18"
+  },
+  "145": {
+    "alias": "Kaisa",
+    "version": "16.24.1",
+    "hash": "ec7a3592cb26"
+  },
+  "147": {
+    "alias": "Seraphine",
+    "version": "16.24.1",
+    "hash": "271c02559b4d"
+  },
+  "15": {
+    "alias": "Sivir",
+    "version": "16.24.1",
+    "hash": "9116d460152c"
+  },
+  "150": {
+    "alias": "Gnar",
+    "version": "16.24.1",
+    "hash": "019070b2a2df"
+  },
+  "154": {
+    "alias": "Zac",
+    "version": "16.24.1",
+    "hash": "c195163ec452"
+  },
+  "157": {
+    "alias": "Yasuo",
+    "version": "16.24.1",
+    "hash": "4d52e63dd03c"
+  },
+  "16": {
+    "alias": "Soraka",
+    "version": "16.24.1",
+    "hash": "bddc1cd7da5f"
+  },
+  "161": {
+    "alias": "Velkoz",
+    "version": "16.24.1",
+    "hash": "4bbdfb28e2d0"
+  },
+  "163": {
+    "alias": "Taliyah",
+    "version": "16.24.1",
+    "hash": "65f7a80ea55d"
+  },
+  "164": {
+    "alias": "Camille",
+    "version": "16.24.1",
+    "hash": "dc09dd30c79d"
+  },
+  "166": {
+    "alias": "Akshan",
+    "version": "16.24.1",
+    "hash": "170c56402656"
+  },
+  "17": {
+    "alias": "Teemo",
+    "version": "16.24.1",
+    "hash": "2ce9fda01247"
+  },
+  "18": {
+    "alias": "Tristana",
+    "version": "16.24.1",
+    "hash": "6df3cb8b4ea0"
+  },
+  "19": {
+    "alias": "Warwick",
+    "version": "16.24.1",
+    "hash": "7d862e470e81"
+  },
+  "2": {
+    "alias": "Olaf",
+    "version": "16.24.1",
+    "hash": "b2561d8d34bc"
+  },
+  "20": {
+    "alias": "Nunu",
+    "version": "16.24.1",
+    "hash": "eb464e0ca7c6"
+  },
+  "200": {
+    "alias": "Belveth",
+    "version": "16.24.1",
+    "hash": "4b8d8e402cf6"
+  },
+  "201": {
+    "alias": "Braum",
+    "version": "16.24.1",
+    "hash": "95f492414617"
+  },
+  "202": {
+    "alias": "Jhin",
+    "version": "16.24.1",
+    "hash": "cc7e6bc5f208"
+  },
+  "203": {
+    "alias": "Kindred",
+    "version": "16.24.1",
+    "hash": "b0b6021a6ce8"
+  },
+  "21": {
+    "alias": "MissFortune",
+    "version": "16.24.1",
+    "hash": "70449d08e78b"
+  },
+  "22": {
+    "alias": "Ashe",
+    "version": "16.24.1",
+    "hash": "3215064ec275"
+  },
+  "221": {
+    "alias": "Zeri",
+    "version": "16.24.1",
+    "hash": "71a7ff086a15"
+  },
+  "222": {
+    "alias": "Jinx",
+    "version": "16.24.1",
+    "hash": "371dd2a0cea3"
+  },
+  "223": {
+    "alias": "TahmKench",
+    "version": "16.24.1",
+    "hash": "271af2d99437"
+  },
+  "23": {
+    "alias": "Tryndamere",
+    "version": "16.24.1",
+    "hash": "0b633466d867"
+  },
+  "233": {
+    "alias": "Briar",
+    "version": "16.24.1",
+    "hash": "1824d267e468"
+  },
+  "234": {
+    "alias": "Viego",
+    "version": "16.24.1",
+    "hash": "befc1e6c9678"
+  },
+  "235": {
+    "alias": "Senna",
+    "version": "16.24.1",
+    "hash": "a32d2afe5711"
+  },
+  "236": {
+    "alias": "Lucian",
+    "version": "16.24.1",
+    "hash": "f39cc7ef3623"
+  },
+  "238": {
+    "alias": "Zed",
+    "version": "16.24.1",
+    "hash": "c276cdef792f"
+  },
+  "24": {
+    "alias": "Jax",
+    "version": "16.24.1",
+    "hash": "44174cd62fa5"
+  },
+  "240": {
+    "alias": "Kled",
+    "version": "16.24.1",
+    "hash": "60e024491fe7"
+  },
+  "245": {
+    "alias": "Ekko",
+    "version": "16.24.1",
+    "hash": "1ef8ee644d34"
+  },
+  "246": {
+    "alias": "Qiyana",
+    "version": "16.24.1",
+    "hash": "7c101741a926"
+  },
+  "25": {
+    "alias": "Morgana",
+    "version": "16.24.1",
+    "hash": "6dfe4ddb1beb"
+  },
+  "254": {
+    "alias": "Vi",
+    "version": "16.24.1",
+    "hash": "4bd443c2111f"
+  },
+  "26": {
+    "alias": "Zilean",
+    "version": "16.24.1",
+    "hash": "2c5c65190e04"
+  },
+  "266": {
+    "alias": "Aatrox",
+    "version": "16.24.1",
+    "hash": "7b225c24190a"
+  },
+  "267": {
+    "alias": "Nami",
+    "version": "16.24.1",
+    "hash": "0cf6e4cd23c1"
+  },
+  "268": {
+    "alias": "Azir",
+    "version": "16.24.1",
+    "hash": "8c2ca9c984aa"
+  },
+  "27": {
+    "alias": "Singed",
+    "version": "16.24.1",
+    "hash": "ff7ccbe79376"
+  },
+  "28": {
+    "alias": "Evelynn",
+    "version": "16.24.1",
+    "hash": "b24064f2acef"
+  },
+  "29": {
+    "alias": "Twitch",
+    "version": "16.24.1",
+    "hash": "b1280386461f"
+  },
+  "3": {
+    "alias": "Galio",
+    "version": "16.24.1",
+    "hash": "a056fc858d6a"
+  },
+  "30": {
+    "alias": "Karthus",
+    "version": "16.24.1",
+    "hash": "4c5ccc129f29"
+  },
+  "31": {
+    "alias": "Chogath",
+    "version": "16.24.1",
+    "hash": "256676b02219"
+  },
+  "32": {
+    "alias": "Amumu",
+    "version": "16.24.1",
+    "hash": "672d0caabb03"
+  },
+  "33": {
+    "alias": "Rammus",
+    "version": "16.24.1",
+    "hash": "86eab2e1eee4"
+  },
+  "34": {
+    "alias": "Anivia",
+    "version": "16.24.1",
+    "hash": "7a0cc0e70dda"
+  },
+  "35": {
+    "alias": "Shaco",
+    "version": "16.24.1",
+    "hash": "606d647eddf8"
+  },
+  "350": {
+    "alias": "Yuumi",
+    "version": "16.24.1",
+    "hash": "0405e18ecba5"
+  },
+  "36": {
+    "alias": "DrMundo",
+    "version": "16.24.1",
+    "hash": "f96a36f4f0eb"
+  },
+  "360": {
+    "alias": "Samira",
+    "version": "16.24.1",
+    "hash": "226d7ae44619"
+  },
+  "37": {
+    "alias": "Sona",
+    "version": "16.24.1",
+    "hash": "c9bf4342fb3e"
+  },
+  "38": {
+    "alias": "Kassadin",
+    "version": "16.24.1",
+    "hash": "b2d1b6688cad"
+  },
+  "39": {
+    "alias": "Irelia",
+    "version": "16.24.1",
+    "hash": "f8f7762d02ac"
+  },
+  "4": {
+    "alias": "TwistedFate",
+    "version": "16.24.1",
+    "hash": "d494fd5ad789"
+  },
+  "40": {
+    "alias": "Janna",
+    "version": "16.24.1",
+    "hash": "d8b22e95e752"
+  },
+  "41": {
+    "alias": "Gangplank",
+    "version": "16.24.1",
+    "hash": "d989db9eb9d5"
+  },
+  "412": {
+    "alias": "Thresh",
+    "version": "16.24.1",
+    "hash": "3366266e2792"
+  },
+  "42": {
+    "alias": "Corki",
+    "version": "16.24.1",
+    "hash": "c99269219c85"
+  },
+  "420": {
+    "alias": "Illaoi",
+    "version": "16.24.1",
+    "hash": "56d7c28b1864"
+  },
+  "421": {
+    "alias": "RekSai",
+    "version": "16.24.1",
+    "hash": "9858aca414e1"
+  },
+  "427": {
+    "alias": "Ivern",
+    "version": "16.24.1",
+    "hash": "31e4bd349938"
+  },
+  "429": {
+    "alias": "Kalista",
+    "version": "16.24.1",
+    "hash": "a120cc993a48"
+  },
+  "43": {
+    "alias": "Karma",
+    "version": "16.24.1",
+    "hash": "624c454514b1"
+  },
+  "432": {
+    "alias": "Bard",
+    "version": "16.24.1",
+    "hash": "ec8d4152cff1"
+  },
+  "44": {
+    "alias": "Taric",
+    "version": "16.24.1",
+    "hash": "80b596325441"
+  },
+  "45": {
+    "alias": "Veigar",
+    "version": "16.24.1",
+    "hash": "bac8c88374ad"
+  },
+  "48": {
+    "alias": "Trundle",
+    "version": "16.24.1",
+    "hash": "1d9f1c4203f7"
+  },
+  "497": {
+    "alias": "Rakan",
+    "version": "16.24.1",
+    "hash": "1af2b0b935e8"
+  },
+  "498": {
+    "alias": "Xayah",
+    "version": "16.24.1",
+    "hash": "a8834024342d"
+  },
+  "5": {
+    "alias": "XinZhao",
+    "version": "16.24.1",
+    "hash": "4454bbc30999"
+  },
+  "50": {
+    "alias": "Swain",
+    "version": "16.24.1",
+    "hash": "b46fe0aa422a"
+  },
+  "51": {
+    "alias": "Caitlyn",
+    "version": "16.24.1",
+    "hash": "6a16f5f7d024"
+  },
+  "516": {
+    "alias": "Ornn",
+    "version": "16.24.1",
+    "hash": "fbd1f68b2197"
+  },
+  "517": {
+    "alias": "Sylas",
+    "version": "16.24.1",
+    "hash": "54d988d79990"
+  },
+  "518": {
+    "alias": "Neeko",
+    "version": "16.24.1",
+    "hash": "4310d5cb3a8f"
+  },
+  "523": {
+    "alias": "Aphelios",
+    "version": "16.24.1",
+    "hash": "ce37068f3d0f"
+  },
+  "526": {
+    "alias": "Rell",
+    "version": "16.24.1",
+    "hash": "30d874e7b9c2"
+  },
+  "53": {
+    "alias": "Blitzcrank",
+    "version": "16.24.1",
+    "hash": "cf6f387ca5ad"
+  },
+  "54": {
+    "alias": "Malphite",
+    "version": "16.24.1",
+    "hash": "96c6ab735a6e"
+  },
+  "55": {
+    "alias": "Katarina",
+    "version": "16.24.1",
+    "hash": "92359a664023"
+  },
+  "555": {
+    "alias": "Pyke",
+    "version": "16.24.1",
+    "hash": "8b8ed6d9bffe"
+  },
+  "56": {
+    "alias": "Nocturne",
+    "version": "16.24.1",
+    "hash": "8806f7db7393"
+  },
+  "57": {
+    "alias": "Maokai",
+    "version": "16.24.1",
+    "hash": "1c78417b31a5"
+  },
+  "58": {
+    "alias": "Renekton",
+    "version": "16.24.1",
+    "hash": "6d5eac4d1610"
+  },
+  "59": {
+    "alias": "JarvanIV",
+    "version": "16.24.1",
+    "hash": "6da4e0a42997"
+  },
+  "6": {
+    "alias": "Urgot",
+    "version": "16.24.1",
+    "hash": "71a8f08635e0"
+  },
+  "60": {
+    "alias": "Elise",
+    "version": "16.24.1",
+    "hash": "9a783d1061b7"
+  },
+  "61": {
+    "alias": "Orianna",
+    "version": "16.24.1",
+    "hash": "54230e6aba3b"
+  },
+  "62": {
+    "alias": "MonkeyKing",
+    "version": "16.24.1",
+    "hash": "30fcbacfe23f"
+  },
+  "63": {
+    "alias": "Brand",
+    "version": "16.24.1",
+    "hash": "edbd1b1fa9fe"
+  },
+  "64": {
+    "alias": "LeeSin",
+    "version": "16.24.1",
+    "hash": "5324e6dcc277"
+  },
+  "67": {
+    "alias": "Vayne",
+    "version": "16.24.1",
+    "hash": "20da6701aed6"
+  },
+  "68": {
+    "alias": "Rumble",
+    "version": "16.24.1",
+    "hash": "f3b823507a50"
+  },
+  "69": {
+    "alias": "Cassiopeia",
+    "version": "16.24.1",
+    "hash": "c6334c06a58f"
+  },
+  "7": {
+    "alias": "Leblanc",
+    "version": "16.24.1",
+    "hash": "efc9d57bcc49"
+  },
+  "711": {
+    "alias": "Vex",
+    "version": "16.24.1",
+    "hash": "a7ebf0cf6568"
+  },
+  "72": {
+    "alias": "Skarner",
+    "version": "16.24.1",
+    "hash": "933c6022c35e"
+  },
+  "74": {
+    "alias": "Heimerdinger",
+    "version": "16.24.1",
+    "hash": "6d912e5d2a26"
+  },
+  "75": {
+    "alias": "Nasus",
+    "version": "16.24.1",
+    "hash": "ba0b1e8f24bb"
+  },
+  "76": {
+    "alias": "Nidalee",
+    "version": "16.24.1",
+    "hash": "9cfbd89752e5"
+  },
+  "77": {
+    "alias": "Udyr",
+    "version": "16.24.1",
+    "hash": "2acf0cb0c0d5"
+  },
+  "777": {
+    "alias": "Yone",
+    "version": "16.24.1",
+    "hash": "306fa82e07cb"
+  },
+  "78": {
+    "alias": "Poppy",
+    "version": "16.24.1",
+    "hash": "17d968c1945f"
+  },
+  "79": {
+    "alias": "Gragas",
+    "version": "16.24.1",
+    "hash": "81309e3591c3"
+  },
+  "799": {
+    "alias": "Ambessa",
+    "version": "16.24.1",
+    "hash": "2b724056d18d"
+  },
+  "8": {
+    "alias": "Vladimir",
+    "version": "16.24.1",
+    "hash": "88e1b7c3fd0e"
+  },
+  "80": {
+    "alias": "Pantheon",
+    "version": "16.24.1",
+    "hash": "a6cb47b1055d"
+  },
+  "800": {
+    "alias": "Mel",
+    "version": "16.24.1",
+    "hash": "b141de597b57"
+  },
+  "804": {
+    "alias": "Yunara",
+    "version": "16.24.1",
+    "hash": "2c8e0b1691b5"
+  },
+  "805": {
+    "alias": "Locke",
+    "version": "16.24.1",
+    "hash": "fb42fa6c0b9b"
+  },
+  "81": {
+    "alias": "Ezreal",
+    "version": "16.24.1",
+    "hash": "3888bebbb91f"
+  },
+  "82": {
+    "alias": "Mordekaiser",
+    "version": "16.24.1",
+    "hash": "294dd7a1418d"
+  },
+  "83": {
+    "alias": "Yorick",
+    "version": "16.24.1",
+    "hash": "fb1fe057949d"
+  },
+  "84": {
+    "alias": "Akali",
+    "version": "16.24.1",
+    "hash": "783d898941ce"
+  },
+  "85": {
+    "alias": "Kennen",
+    "version": "16.24.1",
+    "hash": "9a4eb79f4d64"
+  },
+  "86": {
+    "alias": "Garen",
+    "version": "16.24.1",
+    "hash": "db5b0f694b62"
+  },
+  "875": {
+    "alias": "Sett",
+    "version": "16.24.1",
+    "hash": "2dab6fc275ef"
+  },
+  "876": {
+    "alias": "Lillia",
+    "version": "16.24.1",
+    "hash": "f96d926c0a74"
+  },
+  "887": {
+    "alias": "Gwen",
+    "version": "16.24.1",
+    "hash": "954b93f111a9"
+  },
+  "888": {
+    "alias": "Renata",
+    "version": "16.24.1",
+    "hash": "e5bd219b9be0"
+  },
+  "89": {
+    "alias": "Leona",
+    "version": "16.24.1",
+    "hash": "b6c11483e1e5"
+  },
+  "893": {
+    "alias": "Aurora",
+    "version": "16.24.1",
+    "hash": "dabaec3011a4"
+  },
+  "895": {
+    "alias": "Nilah",
+    "version": "16.24.1",
+    "hash": "ce10768cc262"
+  },
+  "897": {
+    "alias": "KSante",
+    "version": "16.24.1",
+    "hash": "a9444844fb5f"
+  },
+  "9": {
+    "alias": "Fiddlesticks",
+    "version": "16.24.1",
+    "hash": "d0dad941e695"
+  },
+  "90": {
+    "alias": "Malzahar",
+    "version": "16.24.1",
+    "hash": "b9aa480f87a6"
+  },
+  "901": {
+    "alias": "Smolder",
+    "version": "16.24.1",
+    "hash": "1663c60a474a"
+  },
+  "902": {
+    "alias": "Milio",
+    "version": "16.24.1",
+    "hash": "f2c5ed9aa456"
+  },
+  "904": {
+    "alias": "Zaahen",
+    "version": "16.24.1",
+    "hash": "064a13fc1a81"
+  },
+  "91": {
+    "alias": "Talon",
+    "version": "16.24.1",
+    "hash": "a7cac9a95f87"
+  },
+  "910": {
+    "alias": "Hwei",
+    "version": "16.24.1",
+    "hash": "e304b1a37ff6"
+  },
+  "92": {
+    "alias": "Riven",
+    "version": "16.24.1",
+    "hash": "2ba76c4ed5ef"
+  },
+  "950": {
+    "alias": "Naafiri",
+    "version": "16.24.1",
+    "hash": "ec619eeb1036"
+  },
+  "96": {
+    "alias": "KogMaw",
+    "version": "16.24.1",
+    "hash": "baa24c334ef5"
+  },
+  "98": {
+    "alias": "Shen",
+    "version": "16.24.1",
+    "hash": "72d648791acf"
+  },
+  "99": {
+    "alias": "Lux",
+    "version": "16.24.1",
+    "hash": "30136bd30e45"
+  }
+}

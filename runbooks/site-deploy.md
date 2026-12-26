@@ -114,6 +114,8 @@ Routine data：確認 live payload patch／timestamp／row count、主要 JSON 2
 
 Frontend shell：確認 live CSS／JS／HTML change、canonical／OG／analytics metadata、desktop/mobile 與 console；確認公開 payload version 與 data timestamp 沒有因 UI ship 改變。
 
+三語首頁直接輸出英雄排行，與 `docs/assets/home/`、`docs/assets/icons/champions/`、共用 SPA 及其餘 HTML 一起發布。冷開首頁應可閱讀，無需下載 tier-list 或等待外部英雄頭像。驗證搜尋、角色篩選、主題切換、開英雄詳情再返回，檢查瀏覽器的實際請求。完整資料發布另核對所有 HTML 的 tier-list 版本、`/api/meta-pick/ready` 兩個版本及 `docs/api/champions/by-augment/` 分片與主檔一致。只有主檔宣告支援分片後才從單片讀取增幅排行。
+
 功能回饋頁屬於 frontend shell 的 static artifact，`docs/feedback`、`docs/en/feedback` 與 `docs/zh-cn/feedback` 必須和 footer link 一起 atomic publish。表單送出依賴 API 的 `POST /api/feedback`；若只發布 Pages 而 API task 尚未更新，頁面會保留 GitHub Issue fallback，不得宣稱私有回饋已成功收件。
 
 Pages／CDN 可能短暫延遲，但這是 artifact propagation，不是 website restart。回報時列出公開 commit 與實際使用的私有 SHA，並明示本輪是「data publish」或「frontend shell publish」，並說明哪些資料有／沒有重算。
