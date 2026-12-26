@@ -25,6 +25,8 @@ from collections.abc import Callable
 from io import BytesIO
 from pathlib import Path
 
+from aram_nn.site.champion_rates import browser_percent
+
 log = logging.getLogger(__name__)
 
 WIDTH, HEIGHT = 1200, 630
@@ -208,9 +210,9 @@ def card_data(
         "name": name,
         "icon": icon_url,
         "splash": f"https://ddragon.leagueoflegends.com/cdn/img/champion/centered/{splash_alias}_0.jpg",
-        "wr": f"{wr * 100:.1f}%",
+        "wr": browser_percent(wr),
         "wr_tone": "hi" if wr >= 0.52 else "lo" if wr < 0.48 else "mid",
-        "pick": f"{games / total_games * 100:.1f}%" if has_pick else "",
+        "pick": browser_percent(games / total_games) if has_pick else "",
         "wr_rank": f"#{rank['wr_rank']} / {rank['total']}" if rank else "",
         "pick_rank": f"#{rank['pick_rank']} / {rank['total']}" if rank and has_pick else "",
         "items": [f"https://ddragon.leagueoflegends.com/cdn/{ddv}/img/item/{i}.png" for i in items] if ddv else [],
