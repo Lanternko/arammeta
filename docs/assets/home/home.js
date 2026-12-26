@@ -762,6 +762,63 @@
         document.body.appendChild(banner);
     }
 
+    // Both entry points paint the same row on the click, before any network
+    // round trip. Use the visible card's values until the snapshot is ready.
+    function inlineFocusTarget(host) {
+        const active = document.activeElement;
+        if (!host.contains(active)) return null;
+        if (active.matches('.inline-champ-link')) return '.inline-champ-link';
+        if (active.matches('[data-home-detail-close]')) return '[data-home-detail-close]';
+        return null;
+    }
+    function placeInlineDetail(card, host) {
+        const focus = inlineFocusTarget(host);
+        host.style.display = 'none';
+        const top = card.offsetTop;
+        let anchor = card;
+        card.parentElement.querySelectorAll(':scope > .champ:not(.hidden)').forEach(peer => {
+            if (Math.abs(peer.offsetTop - top) < 2) anchor = peer;
+        });
+        if (anchor.nextElementSibling !== host) anchor.after(host);
+        host.style.removeProperty('display');
+        if (focus) host.querySelector(focus)?.focus({ preventScroll: true });
+    }
+    function mountInlineDetail(card) {
+        const cid = card.dataset.cid;
+        const name = card.querySelector('.name')?.textContent || card.dataset.nameEn;
+        const portrait = card.querySelector('.champ-portrait img');
+        const src = portrait?.getAttribute('src') || portrait?.dataset.src;
+        const host = document.createElement('div');
+        host.className = 'detail-host';
+        host.id = `home-detail-${cid}`;
+        host.setAttribute('role', 'region');
+        host.setAttribute('aria-label', name);
+        host.setAttribute('aria-busy', 'true');
+        card.classList.add('detail-selected');
+        card.setAttribute('aria-expanded', 'true');
+        card.setAttribute('aria-controls', host.id);
+        const actions = `<div class="inline-detail-actions"><button class="inline-detail-close" type="button" data-home-detail-close aria-label="${escHtml(pickLang('收合', 'Collapse'))}" title="${escHtml(pickLang('收合', 'Collapse'))}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`;
+        host.innerHTML = `<div class="detail detail-inline">
+            <div class="detail-head">
+                <a class="inline-champ-link" href="${escHtml(card.href)}" target="_blank" rel="noopener">
+                    ${src ? `<span class="detail-avatar"><img src="${escHtml(src)}" alt=""></span>` : ''}
+                    <div class="inline-champ-id"><h2 class="cname">${escHtml(name)}</h2>
+                        <span class="inline-champ-stats"><b>${escHtml(card.dataset.wr)}</b>
+                        <span role="status">${escHtml(pickLang('載入中…', 'Loading…'))}</span></span></div>
+                </a>${actions}
+            </div>
+            <div class="inline-placeholder" aria-hidden="true"><div class="detail-skeleton"></div><div class="detail-skeleton"></div><div class="detail-skeleton"></div></div>
+        </div>`;
+        placeInlineDetail(card, host);
+        return { host, actions };
+    }
+    function unmountInlineDetail(card, host) {
+        host.remove();
+        card.classList.remove('detail-selected');
+        card.setAttribute('aria-expanded', 'false');
+        card.removeAttribute('aria-controls');
+    }
+
     var AD_INLINE = (__BUILD && __BUILD.adInline) || null;
     var champAdHost = null;
     var destinyAdHost = null;
@@ -1255,6 +1312,7 @@
     home.querySelectorAll('.champ img[data-src]').forEach(img => observer ? observer.observe(img) : reveal(img));
 
     let pending = null;
+    let preview = null;
     let started = false;
     let busyTarget = null;
     let takeover = false;
@@ -1280,8 +1338,21 @@
         busyTarget?.setAttribute('aria-busy', 'true');
         root.classList.toggle('loading-app', !!node);
     }
+    function clearPreview(restoreFocus = false) {
+        if (!preview) return;
+        const { card, host } = preview;
+        preview = null;
+        unmountInlineDetail(card, host);
+        if (restoreFocus) card.focus({ preventScroll: true });
+    }
+    function cancelPending(restoreFocus = false) {
+        pending = null;
+        clearPreview(restoreFocus);
+        busy(null);
+    }
     function takeOver() {
         previousScroll = scrollY;
+        if (preview) preview.top = preview.card.getBoundingClientRect().top;
         takeover = true;
         events.abort();
         clearInterval(searchHintTimer);
@@ -1290,28 +1361,46 @@
         return filterState;
     }
     function ready(openChampion) {
+        const anchor = preview;
+        const focus = preview && inlineFocusTarget(preview.host);
+        clearPreview();
         busy(null);
         // Keep the speculative detail request until the selected view consumes it.
         setTimeout(() => requests.clear(), 30000);
         delete window.__ARAM_HOME__;
         delete window.__ARAM_RANKING__;
-        if (previousScroll && !pendingRoute) scrollTo(0, previousScroll);
+        if (!anchor && previousScroll && !pendingRoute) scrollTo(0, previousScroll);
         pending?.activate(openChampion);
+        if (anchor && home.querySelector('.detail-host')) {
+            // Reapply the card's viewport position after the grid and its ads
+            // are mounted. Absolute scroll offsets can be clamped at the footer.
+            if (previousScroll && anchor.card.isConnected) {
+                const delta = anchor.card.getBoundingClientRect().top - anchor.top;
+                if (Math.abs(delta) >= 1) scrollBy(0, delta);
+            }
+            if (focus) home.querySelector(focus)?.focus({ preventScroll: true });
+        }
         pending = null;
     }
     function failed() {
+        clearPreview();
         busy(null);
-        if (pending?.url) return location.assign(pending.url);
         if (!takeover) {
             started = false;
             delete window.__ARAM_HOME__;
         }
+        if (pending?.url) return location.assign(pending.url);
         const note = document.createElement('div');
         note.setAttribute('role', 'alert');
         note.textContent = pickLang('載入失敗，請重新整理後再試。', 'Could not load this view. Reload and try again.');
         home.prepend(note);
     }
-    function startApp(node, activate, url, cid) {
+    function startApp(node, activate, url, cid, inline = false) {
+        if (inline && preview?.card === node) return cancelPending(true);
+        clearPreview();
+        if (inline) {
+            preview = { card: node, host: mountInlineDetail(node).host, width: node.parentElement.clientWidth };
+        }
         pending = { activate, url };
         busy(node);
         if (cid && config.detailBase && version) {
@@ -1360,10 +1449,13 @@
     }
     function applyFilters() {
         filterRanking(null, false);
+        if (preview?.card.classList.contains('hidden')) cancelPending();
+        else if (preview) placeInlineDetail(preview.card, preview.host);
         syncTierAds();
     }
     function clicked(event) {
         const target = event.target;
+        if (target.closest('[data-home-detail-close]')) return cancelPending(true);
         if (!langMenu.contains(target)) langMenu.open = false;
         const language = target.closest('.lang-menu-list [data-lang]');
         if (language) return applyLanguage(language.dataset.lang);
@@ -1380,8 +1472,7 @@
         }
         const tab = target.closest('[data-nav-tab]');
         if (tab?.dataset.navTab === initialView) {
-            pending = null;
-            busy(null);
+            cancelPending();
             scrollTo(0, 0);
             return;
         }
@@ -1390,7 +1481,8 @@
         const link = target.closest('a.champ[data-cid], #nav-destiny, #nav-wrapped, a[data-href-zh="/draft/"]');
         if (!link) return;
         event.preventDefault();
-        startApp(link, () => link.click(), link.href, link.dataset.cid);
+        startApp(link, () => link.click(), link.href, link.dataset.cid,
+            initialView === 'home' && link.matches('a.champ'));
     }
     const on = (el, type, listener) => el.addEventListener(type, listener, { signal: rankingSignal });
     on(document, 'click', clicked);
@@ -1398,6 +1490,7 @@
         ev.target.closest('.champ.secondary-role-match')?.querySelector('.alt-role-badge')));
     on(document, 'keydown', ev => {
         if (ev.key === 'Escape') {
+            if (preview && !langMenu.open) return cancelPending(true);
             if (langMenu.open) { langMenu.open = false; langMenu.querySelector('summary').focus(); }
             document.querySelector('.feedback-fab')?.classList.add('tip-dismissed');
         }
@@ -1408,7 +1501,13 @@
     });
     const header = document.querySelector('.site-header');
     on(window, 'scroll', () => header.classList.toggle('scrolled', scrollY > 4));
-    on(window, 'resize', syncHeaderHeight);
+    on(window, 'resize', () => {
+        syncHeaderHeight();
+        if (preview && preview.width !== preview.card.parentElement.clientWidth) {
+            preview.width = preview.card.parentElement.clientWidth;
+            placeInlineDetail(preview.card, preview.host);
+        }
+    });
     const route = () => startApp(home, () => {}, null);
     on(window, 'hashchange', route);
     on(window, 'popstate', route);
