@@ -1,14 +1,14 @@
-"""Riot ID -> puuid index over every game in games.db, kept in a local SQLite file.
+"""Riot ID -> puuid index for Wrapped, kept in a local SQLite file.
 
 The Wrapped lookup used to resolve names from a stale players parquet plus a
 scan of the newest 300k games, so anyone who only appears in neither could not
 be found.  This index walks all of ``games.participants_private_json`` once
 (backward, in small throttled chunks) and then follows new rows forward.
 
-Every name a puuid has used is kept, so a player who renamed is found under
-both the old and the new Riot ID.  The returned display name is the newest one
-seen for that puuid.  The index file holds private Riot IDs: it lives beside
-games.db (gitignored data dir) and must never be published.
+Mayhem games supply the primary lookup and display name. Other queues can
+supply an unambiguous alias for a PUUID already in the Mayhem index. This
+covers players who use a renamed ID in another mode before their next
+captured Mayhem game. The index contains private Riot IDs and stays local.
 """
 from __future__ import annotations
 
@@ -21,6 +21,11 @@ from pathlib import Path
 from aram_nn.lcu import player_wrapped as pw
 
 CHUNK_ROWS = 5_000
+ALIAS_BOOTSTRAP_ROWS = 20_000
+
+
+class RiotIdIndexUnavailable(RuntimeError):
+    """Raised when the Riot ID index SQLite file is temporarily unavailable."""
 
 
 class RiotIdIndex:
@@ -44,6 +49,10 @@ class RiotIdIndex:
                     puuid TEXT PRIMARY KEY,
                     riot_id TEXT NOT NULL
                 ) WITHOUT ROWID;
+                CREATE TABLE IF NOT EXISTS other_queue_aliases (
+                    norm TEXT PRIMARY KEY,
+                    puuid TEXT
+                ) WITHOUT ROWID;
                 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL) WITHOUT ROWID;
                 """
             )
@@ -65,9 +74,8 @@ class RiotIdIndex:
 
     @staticmethod
     def _set_meta(con: sqlite3.Connection, key: str, value: int) -> None:
-        # Progress only moves one way (hi up, lo down), so a separate backfill
-        # process (scripts/backfill_riot_id_index.py) that finished first is never undone.
-        keep = "max" if key == "hi" else "min"
+        # Cursors are monotonic even if an offline backfill updates the index.
+        keep = "min" if key == "lo" else "max"
         con.execute(
             f"INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = {keep}(v, excluded.v)",
             (key, value),
@@ -128,24 +136,61 @@ class RiotIdIndex:
             con.close()
 
     # ---- lookup ------------------------------------------------------------
-    def lookup(self, riot_id: str) -> pw.Resolved | None:
+    def lookup(self, riot_id: str, *, raise_on_error: bool = False) -> pw.Resolved | None:
         norm = pw._norm_riot_id(riot_id)
+        con: sqlite3.Connection | None = None
         try:
             uri = self.index_path.resolve().as_uri() + "?mode=ro"
             con = sqlite3.connect(uri, uri=True, timeout=5)
-        except sqlite3.OperationalError:
-            return None
-        try:
             con.execute("PRAGMA query_only = ON")
             row = con.execute(
                 "SELECT i.puuid, l.riot_id FROM ids i JOIN latest l ON l.puuid = i.puuid WHERE i.norm = ?",
                 (norm,),
             ).fetchone()
-        except sqlite3.OperationalError:
+            if row is not None:
+                return pw.Resolved(row[0], row[1], "riot-id-index")
+
+            row = con.execute(
+                "SELECT a.puuid, l.riot_id FROM other_queue_aliases a "
+                "JOIN latest l ON l.puuid = a.puuid WHERE a.norm = ?",
+                (norm,),
+            ).fetchone()
+            if not row and raise_on_error and self._meta(con, "hi") is None:
+                raise RiotIdIndexUnavailable("riot-id-index warming up")
+            return pw.Resolved(row[0], row[1], "riot-id-alias") if row else None
+        except (sqlite3.Error, OSError) as exc:
+            if raise_on_error:
+                raise RiotIdIndexUnavailable("riot-id-index unavailable") from exc
             return None
         finally:
-            con.close()
-        return pw.Resolved(row[0], row[1], "riot-id-index") if row else None
+            if con is not None:
+                con.close()
+
+    def check_ready(self, *, timeout_sec: float = 1.0) -> dict[str, object]:
+        """Bounded, PII-free, read-only readiness check for the index SQLite file."""
+        if not self.index_path.is_file():
+            return {"ok": False, "mode": "riot-id-index", "reason": "missing"}
+        con: sqlite3.Connection | None = None
+        try:
+            timeout = max(0.1, float(timeout_sec))
+            uri = self.index_path.resolve().as_uri() + "?mode=ro"
+            con = sqlite3.connect(uri, uri=True, timeout=timeout)
+            con.execute("PRAGMA query_only = ON")
+            con.execute(f"PRAGMA busy_timeout = {max(1, int(timeout * 1000))}")
+            rows = con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('ids', 'latest', 'meta', 'other_queue_aliases')"
+            ).fetchall()
+            tables = {r[0] for r in rows}
+            if not {"ids", "latest", "meta", "other_queue_aliases"}.issubset(tables):
+                return {"ok": False, "mode": "riot-id-index", "reason": "schema_missing"}
+            if self._meta(con, "hi") is None:
+                return {"ok": False, "mode": "riot-id-index", "reason": "warming_up"}
+            return {"ok": True, "mode": "riot-id-index"}
+        except (sqlite3.Error, OSError):
+            return {"ok": False, "mode": "riot-id-index", "reason": "unavailable"}
+        finally:
+            if con is not None:
+                con.close()
 
     # ---- indexing ----------------------------------------------------------
     @staticmethod
@@ -171,12 +216,39 @@ class RiotIdIndex:
         con.executemany(f"{verb} INTO ids(norm, puuid) VALUES(?, ?)", [(n, pu) for n, pu, _ in pairs])
         con.executemany(f"{verb} INTO latest(puuid, riot_id) VALUES(?, ?)", [(pu, rid) for _, pu, rid in pairs])
 
+    def _step_other_queue_aliases(self, con: sqlite3.Connection, games: sqlite3.Connection, top: int) -> bool:
+        cursor = self._meta(con, "alias_hi")
+        if cursor is None:
+            # Migrate recent aliases in small chunks while the primary index
+            # remains available. A live upgrade does not rescan all history.
+            cursor = max(0, top - ALIAS_BOOTSTRAP_ROWS)
+        if cursor >= top:
+            return False
+
+        end = min(top, cursor + self.chunk_rows)
+        rows = games.execute(
+            "SELECT participants_private_json FROM games WHERE rowid > ? AND rowid <= ? "
+            "AND queue_id <> ? AND participants_private_json IS NOT NULL",
+            (cursor, end, pw.QUEUE_MAYHEM),
+        ).fetchall()
+        aliases = ((norm, puuid) for (raw,) in rows for norm, puuid, _ in self._extract(raw))
+        # A name encountered under two PUUIDs cannot serve as a supplemental
+        # alias. NULL permanently records that ambiguity in this index.
+        con.executemany(
+            "INSERT INTO other_queue_aliases(norm, puuid) VALUES (?, ?) ON CONFLICT(norm) "
+            "DO UPDATE SET puuid = NULL WHERE other_queue_aliases.puuid <> excluded.puuid",
+            aliases,
+        )
+        self._set_meta(con, "alias_hi", end)
+        return end < top
+
     def step(self, games: sqlite3.Connection) -> bool:
         """Index new games (one chunk at most), then one backfill chunk of older games.
 
         Both happen every step: the crawler adds rows every second, so doing the
-        forward pass first-and-only would starve the backfill.  Returns True while
-        there is more to do right away (backfill unfinished, or forward chunk full).
+        forward pass first-and-only would starve the backfill. A separate
+        bounded pass follows supplemental aliases. Returns True while any
+        cursor still has work available.
         """
         con = self._connect()
         try:
@@ -206,10 +278,11 @@ class RiotIdIndex:
                 self._apply(con, rows, newer=False)
                 lo = bottom
                 more = more or lo > 0
+            aliases_pending = self._step_other_queue_aliases(con, games, max_rowid)
             self._set_meta(con, "hi", hi)
             self._set_meta(con, "lo", lo)
             con.commit()
-            return more
+            return more or aliases_pending
         finally:
             con.close()
 

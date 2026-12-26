@@ -6,17 +6,20 @@ import asyncio
 import glob
 import io
 import json
+import logging
 import math
+import multiprocessing
 import os
 import re
+import sqlite3
 import subprocess
 import threading
 import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ProcessPoolExecutor
-from concurrent.futures.process import BrokenProcessPool
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from multiprocessing.connection import Connection, wait
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +28,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from aram_nn.lcu import player_wrapped as pw
-from aram_nn.lcu.riot_id_index import RiotIdIndex
+from aram_nn.lcu.riot_id_index import RiotIdIndex, RiotIdIndexUnavailable
 
 from .meta_pick import InProcessRateLimiter, client_key_from_request
 from .wrapped_cards import (
@@ -42,7 +45,11 @@ DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR = 60
 DEFAULT_MAX_CONCURRENT_COMPUTES = 10
 DEFAULT_MAX_QUEUE_SIZE = 30
 DEFAULT_QUEUE_TIMEOUT_SEC = 45.0
+DEFAULT_COMPUTE_TIMEOUT_SEC = 45.0
 DEFAULT_BUSY_COOLDOWN_SEC = 30.0
+DEFAULT_UNAVAILABLE_RETRY_AFTER_SEC = 5
+DEFAULT_READY_DB_TIMEOUT_SEC = 1.0
+DEFAULT_READY_TIMEOUT_SEC = 2.0
 RESULT_CACHE_TTL_SEC = 24 * 3600
 # Bump when payload semantics change so cached cards are not served stale.
 # v2: profile badge follows the classes-card verdict (pick_role_verdict).
@@ -112,17 +119,47 @@ def _env_float(name: str, default: float, *, minimum: float = 0.1) -> float:
     if not raw:
         return default
     try:
-        return max(minimum, float(raw))
+        value = float(raw)
     except ValueError:
         return default
+    return max(minimum, value) if math.isfinite(value) else default
 
 
 def wrapped_rate_limit_per_hour() -> int:
     return _env_int("ARAM_WRAPPED_RATE_LIMIT_PER_HOUR", DEFAULT_WRAPPED_RATE_LIMIT_PER_HOUR, minimum=0)
 
 
+_LOG = logging.getLogger("uvicorn.error")
+
+
 class WrappedBusyError(RuntimeError):
-    """Raised when the compute queue is full or waiting times out."""
+    """Raised when queueing or generation exceeds the service's limits."""
+
+
+class WrappedUnavailableError(RuntimeError):
+    """Raised when SQLite storage, index, or the worker pool is temporarily unavailable."""
+
+    def __init__(
+        self,
+        message: str = "目前查詢服務暫時無法使用，請稍後再試",
+        *,
+        retry_after: int = DEFAULT_UNAVAILABLE_RETRY_AFTER_SEC,
+    ) -> None:
+        super().__init__(message)
+        self.retry_after = max(1, int(retry_after))
+
+
+def _connect_readonly_bounded(db_path: Path, timeout_sec: float) -> sqlite3.Connection:
+    timeout = max(0.1, float(timeout_sec))
+    uri = Path(db_path).resolve().as_uri() + "?mode=ro"
+    con = sqlite3.connect(uri, uri=True, timeout=timeout)
+    try:
+        con.execute("PRAGMA query_only = ON")
+        con.execute(f"PRAGMA busy_timeout = {max(1, int(timeout * 1000))}")
+    except Exception:
+        con.close()
+        raise
+    return con
 
 
 def _normalize_query(raw: str) -> str:
@@ -163,6 +200,7 @@ class WrappedService:
         max_concurrent_computes: int | None = None,
         max_queue_size: int | None = None,
         queue_timeout_sec: float | None = None,
+        compute_timeout_sec: float | None = None,
         processes: int | None = None,
         busy_cooldown_sec: float | None = None,
     ) -> None:
@@ -190,6 +228,11 @@ class WrappedService:
             if queue_timeout_sec is not None
             else _env_float("ARAM_WRAPPED_QUEUE_TIMEOUT_SEC", DEFAULT_QUEUE_TIMEOUT_SEC, minimum=0.1)
         )
+        self.compute_timeout_sec = (
+            max(0.05, float(compute_timeout_sec))
+            if compute_timeout_sec is not None
+            else _env_float("ARAM_WRAPPED_COMPUTE_TIMEOUT_SEC", DEFAULT_COMPUTE_TIMEOUT_SEC, minimum=0.1)
+        )
         self.busy_cooldown_sec = (
             max(0.0, float(busy_cooldown_sec))
             if busy_cooldown_sec is not None
@@ -202,8 +245,14 @@ class WrappedService:
         self.processes = (
             max(0, processes) if processes is not None else _env_int("ARAM_WRAPPED_PROCESSES", 0, minimum=0)
         )
-        self._pool: ProcessPoolExecutor | None = None
-        self._pool_lock = threading.Lock()
+        if self.processes:
+            self.max_concurrent_computes = min(self.max_concurrent_computes, self.processes)
+        self._idle_workers: list[_ComputeWorker] = []
+        self._closed = False
+        self._worker_io = (
+            ThreadPoolExecutor(self.max_concurrent_computes, thread_name_prefix="wrapped-worker-io")
+            if self.processes else None
+        )
 
         self._lock = threading.Lock()
         self._id_index: dict[str, tuple[str, str]] = {}
@@ -338,19 +387,24 @@ class WrappedService:
         normalized_query = _normalize_query(query)
         norm_key = pw._norm_riot_id(normalized_query)
 
-        with self._lock:
-            neg_ts = self._neg_cache.get(norm_key)
-            if neg_ts is not None and (time.monotonic() - neg_ts) < self.negative_ttl_sec:
-                raise pw.PlayerNotFound(normalized_query)
-
-        # Prefer the live Riot ID index over the older parquet snapshot so a
-        # Riot ID reassigned after someone renamed always resolves to the current owner.
+        # Check the live index before any cached miss. A name newly indexed
+        # after a rename can resolve immediately, including an exact retry.
         if self.riot_id_index is not None:
-            resolved = self.riot_id_index.lookup(normalized_query)
+            try:
+                if isinstance(self.riot_id_index, RiotIdIndex):
+                    resolved = self.riot_id_index.lookup(normalized_query, raise_on_error=True)
+                else:
+                    resolved = self.riot_id_index.lookup(normalized_query)
+            except (RiotIdIndexUnavailable, sqlite3.Error, OSError) as exc:
+                _LOG.warning("wrapped_index unavailable cause=%s", type(exc.__cause__ or exc).__name__)
+                raise WrappedUnavailableError("目前資料索引暫時忙碌，請稍後再試") from exc
             if resolved is not None:
                 return resolved
 
         with self._lock:
+            neg_ts = self._neg_cache.get(norm_key)
+            if neg_ts is not None and (time.monotonic() - neg_ts) < self.negative_ttl_sec:
+                raise pw.PlayerNotFound(normalized_query)
             hit = self._id_index.get(norm_key)
             if hit:
                 return pw.Resolved(hit[0], hit[1], "memory-index")
@@ -366,15 +420,19 @@ class WrappedService:
                 self._neg_cache[norm_key] = time.monotonic()
             raise pw.PlayerNotFound(normalized_query)
 
-        con = pw.connect_readonly(self.db_path)
+        con: sqlite3.Connection | None = None
         try:
+            con = pw.connect_readonly(self.db_path)
             resolved = pw.resolve_riot_id(con, normalized_query, players_glob=None)
         except pw.PlayerNotFound:
             with self._lock:
                 self._neg_cache[norm_key] = time.monotonic()
             raise
+        except (sqlite3.Error, OSError) as exc:
+            raise WrappedUnavailableError("目前資料庫暫時忙碌，請稍後再試") from exc
         finally:
-            con.close()
+            if con is not None:
+                con.close()
 
         with self._lock:
             self._id_index[norm_key] = (resolved.puuid, resolved.riot_id)
@@ -495,37 +553,115 @@ class WrappedService:
             self._mem_results[(resolved.puuid, style)] = (time.monotonic(), payload)
         return payload
 
-    def _get_pool(self) -> ProcessPoolExecutor:
-        with self._pool_lock:
-            if self._pool is None:
-                self._pool = ProcessPoolExecutor(
-                    max_workers=self.processes,
-                    initializer=_worker_init,
-                    initargs=(self.repo_root, self.data_root, self.db_path, self.cache_dir),
-                )
-            return self._pool
+    def _check_db_ready(self, timeout_sec: float) -> dict[str, Any]:
+        if not self.db_path.is_file():
+            return {"ok": False, "reason": "missing"}
+        con: sqlite3.Connection | None = None
+        try:
+            con = _connect_readonly_bounded(self.db_path, timeout_sec)
+            row = con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='games' LIMIT 1"
+            ).fetchone()
+            if row is None:
+                return {"ok": False, "reason": "schema_missing"}
+            return {"ok": True}
+        except (sqlite3.Error, OSError):
+            return {"ok": False, "reason": "unavailable"}
+        finally:
+            if con is not None:
+                con.close()
+
+    def _check_index_ready(self, timeout_sec: float) -> dict[str, Any]:
+        idx = self.riot_id_index
+        if idx is not None:
+            if hasattr(idx, "check_ready"):
+                return idx.check_ready(timeout_sec=timeout_sec)
+            return {"ok": True, "mode": "custom"}
+        with self._lock:
+            has_parquet = self._has_parquet_index
+        return {"ok": True, "mode": "memory-index" if has_parquet else "db-fallback"}
+
+    def _check_pool_ready(self) -> dict[str, Any]:
+        if self._worker_io is None:
+            return {"ok": True, "mode": "thread"}
+        # Worker processes are started on demand. An idle worker may die while
+        # waiting for a request. Never start expensive workers just to probe.
+        dead = sum(not worker.alive for worker in tuple(self._idle_workers))
+        return {"ok": not self._closed, "mode": "process", "dead_idle": dead}
+
+    def check_ready(self, *, timeout_sec: float = DEFAULT_READY_DB_TIMEOUT_SEC) -> dict[str, Any]:
+        """Bounded, PII-free readiness check for data source, index, and worker pool."""
+        deadline = time.monotonic() + max(0.1, float(timeout_sec))
+        db = self._check_db_ready(max(0.1, deadline - time.monotonic()))
+        index = self._check_index_ready(max(0.1, deadline - time.monotonic()))
+        pool = self._check_pool_ready()
+        ok = bool(db.get("ok") and index.get("ok") and pool.get("ok"))
+        return {
+            "ok": ok,
+            "checks": {
+                "db": db,
+                "index": index,
+                "pool": pool,
+            },
+        }
 
     async def _compute(self, resolved: pw.Resolved, style: str) -> dict[str, Any]:
-        if self.processes <= 0:
-            return await asyncio.to_thread(self._compute_and_cache_sync, resolved, style)
-        pool = self._get_pool()
+        if self._worker_io is None:
+            # The in-process mode is for local use. A running Python thread
+            # cannot be stopped safely, so it keeps its slot until it returns.
+            try:
+                return await asyncio.to_thread(self._compute_and_cache_sync, resolved, style)
+            except (sqlite3.Error, OSError) as exc:
+                raise WrappedUnavailableError() from exc
+
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.compute_timeout_sec
         try:
-            payload = await asyncio.wrap_future(pool.submit(_worker_compute, resolved, style))
-        except BrokenProcessPool:
-            with self._pool_lock:
-                if self._pool is pool:
-                    self._pool = None
-            pool.shutdown(wait=False, cancel_futures=True)
-            raise
+            for index in range(len(self._idle_workers) - 1, -1, -1):
+                if not self._idle_workers[index].alive:
+                    self._idle_workers.pop(index).close()
+            worker = self._idle_workers.pop() if self._idle_workers else _ComputeWorker(
+                self.repo_root, self.data_root, self.db_path, self.cache_dir,
+            )
+        except OSError as exc:
+            raise WrappedBusyError("compute worker could not start") from exc
+
+        reply = loop.run_in_executor(self._worker_io, worker.compute, resolved, style)
+        try:
+            async with asyncio.timeout_at(deadline):
+                ok, payload = await asyncio.shield(reply)
+        except (TimeoutError, OSError, EOFError, asyncio.CancelledError) as exc:
+            # Keep the slot until the child is stopped and its reader has left
+            # the pipe. Other workers and their active requests keep running.
+            worker.kill()
+            try:
+                await asyncio.gather(reply, return_exceptions=True)
+            finally:
+                worker.close()
+            if isinstance(exc, asyncio.CancelledError):
+                raise
+            reason = "compute timed out" if isinstance(exc, TimeoutError) else "compute worker disconnected"
+            raise WrappedBusyError(reason) from exc
+        else:
+            self._idle_workers.append(worker)
+
+        if not ok:
+            if isinstance(payload, (sqlite3.Error, OSError)):
+                raise WrappedUnavailableError() from payload
+            raise payload
         with self._lock:
             self._mem_results[(resolved.puuid, style)] = (time.monotonic(), payload)
         return payload
 
     def shutdown(self) -> None:
-        with self._pool_lock:
-            pool, self._pool = self._pool, None
-        if pool is not None:
-            pool.shutdown(wait=False, cancel_futures=True)
+        self._closed = True
+        for worker in self._idle_workers:
+            worker.kill()
+        for worker in self._idle_workers:
+            worker.close()
+        self._idle_workers.clear()
+        if self._worker_io is not None:
+            self._worker_io.shutdown(wait=False, cancel_futures=True)
 
     async def get_player_payload(self, query: str, style: str = DEFAULT_STYLE) -> dict[str, Any]:
         if style not in STYLES:
@@ -549,20 +685,37 @@ class WrappedService:
         try:
             if self._compute_sem is None:
                 self._compute_sem = asyncio.Semaphore(self.max_concurrent_computes)
-            if self._compute_sem.locked() and self._waiting_computes >= self.max_queue_size:
-                raise WrappedBusyError("目前查詢人數較多，請過幾秒再試")
-            self._waiting_computes += 1
-            try:
+            queued_at = time.monotonic()
+            if self._compute_sem.locked():
+                if self._waiting_computes >= self.max_queue_size:
+                    _LOG.info("wrapped_compute outcome=queue_full")
+                    raise WrappedBusyError("compute queue is full")
+                self._waiting_computes += 1
                 try:
-                    await asyncio.wait_for(self._compute_sem.acquire(), timeout=self.queue_timeout_sec)
+                    async with asyncio.timeout(self.queue_timeout_sec):
+                        await self._compute_sem.acquire()
                 except TimeoutError as exc:
-                    raise WrappedBusyError("目前排隊人數較多，請過幾秒再試") from exc
-            finally:
-                self._waiting_computes -= 1
+                    _LOG.info("wrapped_compute outcome=queue_timeout")
+                    raise WrappedBusyError("compute queue timed out") from exc
+                finally:
+                    self._waiting_computes -= 1
+            else:
+                await self._compute_sem.acquire()
+
             self._active_computes += 1
+            started_at = time.monotonic()
+            outcome = "error"
             try:
                 result = await self._compute(resolved, style)
+                outcome = "ok"
+            except WrappedBusyError as exc:
+                outcome = str(exc).replace(" ", "_")
+                raise
             finally:
+                _LOG.info(
+                    "wrapped_compute outcome=%s queue_ms=%.0f compute_ms=%.0f",
+                    outcome, (started_at - queued_at) * 1000, (time.monotonic() - started_at) * 1000,
+                )
                 self._active_computes -= 1
                 self._compute_sem.release()
             if not fut.done():
@@ -638,30 +791,79 @@ class WrappedService:
                     self._dd_flight.pop(rel_path, None)
 
 
-_WORKER: WrappedService | None = None
+class _ComputeWorker:
+    """A persistent child with at most one in-flight card generation."""
 
+    def __init__(self, repo_root: Path, data_root: Path, db_path: Path, cache_dir: Path) -> None:
+        ctx = multiprocessing.get_context("spawn")
+        self._conn, child_conn = ctx.Pipe()
+        self._process = ctx.Process(
+            target=_worker_main, args=(child_conn, repo_root, data_root, db_path, cache_dir),
+            name="wrapped-compute", daemon=True,
+        )
+        try:
+            self._process.start()
+        except BaseException:
+            self._conn.close()
+            raise
+        finally:
+            child_conn.close()
 
-def _worker_init(repo_root: Path, data_root: Path, db_path: Path, cache_dir: Path) -> None:
-    """Process-pool initializer: one service per worker, references only (no name index)."""
-    global _WORKER
-    if os.name == "nt":
-        try:  # stay behind the crawler and the main API when every worker is busy
-            import ctypes
+    def compute(self, resolved: pw.Resolved, style: str) -> tuple[bool, dict[str, Any] | Exception]:
+        self._conn.send((resolved, style))
+        return self._conn.recv()
 
-            ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
-        except (AttributeError, OSError):
+    @property
+    def alive(self) -> bool:
+        try:
+            return self._process.is_alive()
+        except ValueError:
+            return False
+
+    def kill(self) -> None:
+        try:
+            self._process.kill()
+        except ProcessLookupError:
             pass
-    _exit_with_parent()
-    _WORKER = WrappedService(repo_root=repo_root, data_root=data_root, db_path=db_path, cache_dir=cache_dir)
-    _WORKER.load_references(with_ids=False)
+
+    def close(self) -> None:
+        self._conn.close()
+        self._process.join()
+        self._process.close()
+
+
+def _worker_main(
+    conn: Connection, repo_root: Path, data_root: Path, db_path: Path, cache_dir: Path,
+) -> None:
+    with conn:
+        _exit_with_parent()
+        if os.name == "nt":
+            try:  # stay behind the crawler and the main API when every worker is busy
+                import ctypes
+
+                ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+            except (AttributeError, OSError):
+                pass
+        worker = WrappedService(
+            repo_root=repo_root, data_root=data_root, db_path=db_path, cache_dir=cache_dir, processes=0,
+        )
+        worker.load_references(with_ids=False)
+        while True:
+            try:
+                resolved, style = conn.recv()
+            except EOFError:
+                return
+            try:
+                result = worker._compute_and_cache_sync(resolved, style)
+            except Exception as exc:
+                conn.send((False, exc))
+            else:
+                worker._mem_results.clear()  # the parent keeps the in-memory cache
+                conn.send((True, result))
 
 
 def _exit_with_parent() -> None:
-    """Pool workers outlive a killed parent on Windows (restarts kill only the
-    :8793 listener), so each one leaves as soon as its parent's handle signals."""
-    import multiprocessing
-    from multiprocessing.connection import wait
-
+    """On Windows a killed API listener otherwise leaves its workers behind."""
     parent = multiprocessing.parent_process()
     if parent is None:
         return
@@ -671,13 +873,6 @@ def _exit_with_parent() -> None:
         os._exit(0)
 
     threading.Thread(target=watch, name="exit-with-parent", daemon=True).start()
-
-
-def _worker_compute(resolved: pw.Resolved, style: str) -> dict[str, Any]:
-    assert _WORKER is not None
-    payload = _WORKER._compute_and_cache_sync(resolved, style)
-    _WORKER._mem_results.clear()  # the parent keeps the in-memory cache
-    return payload
 
 
 def create_wrapped_app(
@@ -747,6 +942,40 @@ def create_wrapped_app(
         """Cheap liveness probe for the watchdog: no DB query, never rate-limited."""
         return JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
 
+    probe: asyncio.Task | None = None
+    probe_started = 0.0
+
+    @app.get("/api/wrapped/ready")
+    async def ready() -> JSONResponse:
+        """Bounded, PII-free readiness probe for data source, index, and worker pool."""
+        nonlocal probe, probe_started
+        now = time.monotonic()
+        # Share a probe among callers, even if the HTTP wait times out before
+        # an outstanding OS file operation completes.
+        if probe is None or (probe.done() and now - probe_started >= 2):
+            probe_started = now
+            probe = asyncio.create_task(
+                asyncio.to_thread(svc.check_ready, timeout_sec=DEFAULT_READY_DB_TIMEOUT_SEC)
+            )
+        try:
+            report = await asyncio.wait_for(
+                asyncio.shield(probe),
+                timeout=DEFAULT_READY_TIMEOUT_SEC,
+            )
+        except TimeoutError:
+            return JSONResponse(
+                {"ok": False, "reason": "timeout"},
+                status_code=503,
+                headers={"Cache-Control": "no-store", "Retry-After": str(DEFAULT_UNAVAILABLE_RETRY_AFTER_SEC)},
+            )
+        if report.get("ok"):
+            return JSONResponse(report, headers={"Cache-Control": "no-store"})
+        return JSONResponse(
+            report,
+            status_code=503,
+            headers={"Cache-Control": "no-store", "Retry-After": str(DEFAULT_UNAVAILABLE_RETRY_AFTER_SEC)},
+        )
+
     @app.get("/api/wrapped/player")
     async def player_wrapped_endpoint(
         request: Request,
@@ -759,10 +988,10 @@ def create_wrapped_app(
             return JSONResponse(
                 {"detail": f"目前查詢人數較多，請 {rem} 秒後再試", "retry_after": rem},
                 status_code=503,
-                headers={"Retry-After": str(rem)},
+                headers={"Retry-After": str(rem), "Cache-Control": "no-store"},
             )
         if not limiter.allow(client_key):
-            raise HTTPException(status_code=429, detail="查詢次數過多，請稍後再試")
+            raise HTTPException(status_code=429, detail="查詢次數過多，請稍後再試", headers={"Cache-Control": "no-store"})
         try:
             payload = await svc.get_player_payload(q, style=style)
         except WrappedBusyError:
@@ -770,13 +999,22 @@ def create_wrapped_app(
             return JSONResponse(
                 {"detail": f"目前查詢人數較多，請 {retry} 秒後再試", "retry_after": retry},
                 status_code=503,
-                headers={"Retry-After": str(retry)},
+                headers={"Retry-After": str(retry), "Cache-Control": "no-store"},
+            )
+        except WrappedUnavailableError as exc:
+            retry = max(1, int(exc.retry_after))
+            return JSONResponse(
+                {"detail": f"目前查詢服務暫時無法使用，請 {retry} 秒後再試", "retry_after": retry},
+                status_code=503,
+                headers={"Retry-After": str(retry), "Cache-Control": "no-store"},
             )
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="請輸入正確的 Riot ID（例如 名字#tw2）") from exc
+            raise HTTPException(status_code=400, detail="請輸入正確的 Riot ID（例如 名字#tw2）",
+                                headers={"Cache-Control": "no-store"}) from exc
         except (pw.PlayerNotFound, WrappedNotEnoughGames) as exc:
-            raise HTTPException(status_code=404, detail="還沒有這位玩家的年度回顧") from exc
-        return JSONResponse(payload, headers={"Cache-Control": "private, max-age=300"})
+            raise HTTPException(status_code=404, detail="還沒有這位玩家的年度回顧",
+                                headers={"Cache-Control": "no-store"}) from exc
+        return JSONResponse(payload, headers={"Cache-Control": "private, no-store"})
 
     @app.get("/assets/emblem.png")
     def emblem_asset() -> FileResponse:
