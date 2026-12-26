@@ -12,6 +12,7 @@
     const events = new AbortController();
     const rankingSignal = events.signal;
     const home = document.getElementById('view-home');
+    const initialView = home.dataset.view;
     const cards = new Map();
     for (const card of home.querySelectorAll('.tier-grid > a.champ')) {
         const d = card.dataset;
@@ -1234,7 +1235,8 @@
     function applyLanguage(lang) {
         try { localStorage.setItem(LANG_KEY, lang); } catch {}
         langMenu.open = false;
-        if (lang !== currentLang) location.assign(localePath(lang) + location.search);
+        if (lang !== currentLang) location.assign(localePath(lang)
+            + (initialView === 'champions' ? 'champions/' : '') + location.search);
     }
 
     // Native lazy loading often starts another 1,250–2,500px of images. Keep
@@ -1350,7 +1352,7 @@
     }
     function setActiveView(name) {
         const tab = document.querySelector('[data-nav-tab="' + name + '"]');
-        if (tab) startApp(tab, () => tab.click(), localePath(currentLang) + name + '/');
+        if (tab) startApp(tab, () => tab.click(), localePath(currentLang) + (name === 'home' ? '' : name + '/'));
     }
     function openChampByCid(cid) {
         const card = cards.get(String(cid));
@@ -1377,7 +1379,7 @@
             return;
         }
         const tab = target.closest('[data-nav-tab]');
-        if (tab?.dataset.navTab === 'home') {
+        if (tab?.dataset.navTab === initialView) {
             pending = null;
             busy(null);
             scrollTo(0, 0);

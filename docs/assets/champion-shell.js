@@ -9,7 +9,9 @@
     const fallback = document.getElementById('champion-fallback');
     const host = shell.getElementById('champ-page-host');
     if (!host || !fallback) throw new Error('Missing champion shell host');
-    host.innerHTML = '<div class="detail detail-page detail-loading"><div class="detail-skeleton" aria-hidden="true"></div></div>';
+    const preview = document.querySelector('#champ-pending [data-preview-cid]');
+    if (preview) host.replaceChildren(preview);
+    else host.innerHTML = '<div class="detail detail-page detail-loading"><div class="detail-skeleton" aria-hidden="true"></div></div>';
     shell.getElementById('view-home')?.classList.remove('is-active');
     shell.getElementById('view-champ')?.classList.add('is-active');
     document.getElementById('champ-pending')?.remove();

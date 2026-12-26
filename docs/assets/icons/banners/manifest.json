@@ -1,0 +1,1213 @@
+{
+  "1": {
+    "alias": "Annie",
+    "src_hash": "9835965d955e",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "5af934911df2"
+  },
+  "2": {
+    "alias": "Olaf",
+    "src_hash": "bb7cd0e0f1a1",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "098dd71f4443"
+  },
+  "3": {
+    "alias": "Galio",
+    "src_hash": "51672f71dcab",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "dc70363e1e29"
+  },
+  "4": {
+    "alias": "TwistedFate",
+    "src_hash": "f1d6894ad6ce",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "8f6da2f658c8"
+  },
+  "5": {
+    "alias": "XinZhao",
+    "src_hash": "f188c3482f4b",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "0767f991f77c"
+  },
+  "6": {
+    "alias": "Urgot",
+    "src_hash": "2e78b76c6218",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "616862f1e1ae"
+  },
+  "7": {
+    "alias": "Leblanc",
+    "src_hash": "0e3c257c4580",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "7328546c37b3"
+  },
+  "8": {
+    "alias": "Vladimir",
+    "src_hash": "b3860457bd10",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "8312b2eab301"
+  },
+  "9": {
+    "alias": "Fiddlesticks",
+    "src_hash": "69e076c0a1c1",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "450a540b0c5a"
+  },
+  "10": {
+    "alias": "Kayle",
+    "src_hash": "1f127ffffe93",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "cb6a6cf9ed2e"
+  },
+  "11": {
+    "alias": "MasterYi",
+    "src_hash": "d58c4fa63959",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "d51c0de033d9"
+  },
+  "12": {
+    "alias": "Alistar",
+    "src_hash": "41e3137e9a1c",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "96f23c0de6a3"
+  },
+  "13": {
+    "alias": "Ryze",
+    "src_hash": "dfdb2a986633",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c4f71c305973"
+  },
+  "14": {
+    "alias": "Sion",
+    "src_hash": "cc5684f36254",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "0bd063c40ed0"
+  },
+  "15": {
+    "alias": "Sivir",
+    "src_hash": "bde14b65e5ad",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "ac247468d677"
+  },
+  "16": {
+    "alias": "Soraka",
+    "src_hash": "eb4c4bd3547d",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c155ddf84a56"
+  },
+  "17": {
+    "alias": "Teemo",
+    "src_hash": "7061d7226cce",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "14736d555a0c"
+  },
+  "18": {
+    "alias": "Tristana",
+    "src_hash": "7b8910d058b1",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "0f395eab95df"
+  },
+  "19": {
+    "alias": "Warwick",
+    "src_hash": "fee374a40632",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "273ab811b281"
+  },
+  "20": {
+    "alias": "Nunu",
+    "src_hash": "d265b4afaf91",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "dbe8a3e708cc"
+  },
+  "21": {
+    "alias": "MissFortune",
+    "src_hash": "5661a5509b1a",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "72b5f6dd9e25"
+  },
+  "22": {
+    "alias": "Ashe",
+    "src_hash": "eeb0ceab86b4",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "722af0809e5b"
+  },
+  "23": {
+    "alias": "Tryndamere",
+    "src_hash": "757bf300e902",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "948b5cb5de3d"
+  },
+  "24": {
+    "alias": "Jax",
+    "src_hash": "403142706484",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "e084008956f3"
+  },
+  "25": {
+    "alias": "Morgana",
+    "src_hash": "471ada688977",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "4eaa9c65e133"
+  },
+  "26": {
+    "alias": "Zilean",
+    "src_hash": "1ed482756108",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "32594f02542e"
+  },
+  "27": {
+    "alias": "Singed",
+    "src_hash": "734fbaa75ee6",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "1a51148412dc"
+  },
+  "28": {
+    "alias": "Evelynn",
+    "src_hash": "36afc54542a0",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "316602ce8b68"
+  },
+  "29": {
+    "alias": "Twitch",
+    "src_hash": "05b259601b57",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "3c1672eea096"
+  },
+  "30": {
+    "alias": "Karthus",
+    "src_hash": "ebb344d7d557",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "fa0728e585e2"
+  },
+  "31": {
+    "alias": "Chogath",
+    "src_hash": "2e4f49450690",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "8b9b55f5599b"
+  },
+  "32": {
+    "alias": "Amumu",
+    "src_hash": "9cb73e7327f5",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "38c699ebbfa5"
+  },
+  "33": {
+    "alias": "Rammus",
+    "src_hash": "02f15a3b758f",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "5aee9a5ba290"
+  },
+  "34": {
+    "alias": "Anivia",
+    "src_hash": "8b4d21d107c4",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "cf663377b871"
+  },
+  "35": {
+    "alias": "Shaco",
+    "src_hash": "db3a86a4ade9",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9b2fddb1f4a9"
+  },
+  "36": {
+    "alias": "DrMundo",
+    "src_hash": "e74e96fbb760",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "194bc21c27ac"
+  },
+  "37": {
+    "alias": "Sona",
+    "src_hash": "b2ee2098e499",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "d87041b891ad"
+  },
+  "38": {
+    "alias": "Kassadin",
+    "src_hash": "366201905e15",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "5193973e9d76"
+  },
+  "39": {
+    "alias": "Irelia",
+    "src_hash": "1a2a2b6cffd7",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "81a98cdf4d4f"
+  },
+  "40": {
+    "alias": "Janna",
+    "src_hash": "75ab46b234d8",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9151be9e7867"
+  },
+  "41": {
+    "alias": "Gangplank",
+    "src_hash": "a3e119ec06f8",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c3487786704c"
+  },
+  "42": {
+    "alias": "Corki",
+    "src_hash": "46072e7af9f2",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9037d8f99b41"
+  },
+  "43": {
+    "alias": "Karma",
+    "src_hash": "0614f83e0819",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "bf6586c250a3"
+  },
+  "44": {
+    "alias": "Taric",
+    "src_hash": "068775f46014",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a326abcc5801"
+  },
+  "45": {
+    "alias": "Veigar",
+    "src_hash": "611da1301ab7",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a9d5c49d2121"
+  },
+  "48": {
+    "alias": "Trundle",
+    "src_hash": "ec754bd0e4d7",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "7c0992c32f12"
+  },
+  "50": {
+    "alias": "Swain",
+    "src_hash": "4cea7177fab2",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "363d882edc0b"
+  },
+  "51": {
+    "alias": "Caitlyn",
+    "src_hash": "7433620bfe76",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "539be62c2096"
+  },
+  "53": {
+    "alias": "Blitzcrank",
+    "src_hash": "f20c15c552fe",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "7885ca835d7e"
+  },
+  "54": {
+    "alias": "Malphite",
+    "src_hash": "e78391e312d1",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "29e5d45c8b0b"
+  },
+  "55": {
+    "alias": "Katarina",
+    "src_hash": "9c579c765f2b",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "8bf38fc6c48d"
+  },
+  "56": {
+    "alias": "Nocturne",
+    "src_hash": "b4c03a0bfe3b",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "58a6e2467fed"
+  },
+  "57": {
+    "alias": "Maokai",
+    "src_hash": "74342b6ec2c0",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "cd3b189abec2"
+  },
+  "58": {
+    "alias": "Renekton",
+    "src_hash": "060027a6aab1",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c73e6de171ff"
+  },
+  "59": {
+    "alias": "JarvanIV",
+    "src_hash": "58920d89cd87",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "ed0fbf59b3ce"
+  },
+  "60": {
+    "alias": "Elise",
+    "src_hash": "9a7879b54421",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "dd16d7371d6f"
+  },
+  "61": {
+    "alias": "Orianna",
+    "src_hash": "ec689cd30054",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a74ea29d14bb"
+  },
+  "62": {
+    "alias": "MonkeyKing",
+    "src_hash": "c520b85b83be",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a829ece3b703"
+  },
+  "63": {
+    "alias": "Brand",
+    "src_hash": "deee150d2fad",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "d0392f1e8038"
+  },
+  "64": {
+    "alias": "LeeSin",
+    "src_hash": "57041ec9afc7",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "1116d1b0d07c"
+  },
+  "67": {
+    "alias": "Vayne",
+    "src_hash": "36df20a9fb8d",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "375e4c7dd39f"
+  },
+  "68": {
+    "alias": "Rumble",
+    "src_hash": "caecc9a330ff",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "3edee61bd284"
+  },
+  "69": {
+    "alias": "Cassiopeia",
+    "src_hash": "ceda5d7b7b92",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "23eec63a1383"
+  },
+  "72": {
+    "alias": "Skarner",
+    "src_hash": "2fd19f4f18a9",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "bbe888a3b318"
+  },
+  "74": {
+    "alias": "Heimerdinger",
+    "src_hash": "06b910090f9d",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "957609e1c699"
+  },
+  "75": {
+    "alias": "Nasus",
+    "src_hash": "d26cb4863a6a",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "88a6e31dd936"
+  },
+  "76": {
+    "alias": "Nidalee",
+    "src_hash": "969f79b757ab",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9e7a137beb6b"
+  },
+  "77": {
+    "alias": "Udyr",
+    "src_hash": "5c1000c99c32",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "20ad9b6fdcc7"
+  },
+  "78": {
+    "alias": "Poppy",
+    "src_hash": "d3effd48e23d",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "cb82abc9186b"
+  },
+  "79": {
+    "alias": "Gragas",
+    "src_hash": "ca44258a6880",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "5ea3cb30c5be"
+  },
+  "80": {
+    "alias": "Pantheon",
+    "src_hash": "4cc97bb0e2ba",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "b914377eae97"
+  },
+  "81": {
+    "alias": "Ezreal",
+    "src_hash": "69014c910705",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "6a9990ed512b"
+  },
+  "82": {
+    "alias": "Mordekaiser",
+    "src_hash": "d080148f7527",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "b99940773f50"
+  },
+  "83": {
+    "alias": "Yorick",
+    "src_hash": "06d5141d634c",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "fbc18ca3d3ae"
+  },
+  "84": {
+    "alias": "Akali",
+    "src_hash": "fbb641113b27",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "0681d1f137e1"
+  },
+  "85": {
+    "alias": "Kennen",
+    "src_hash": "c53fc69f93a6",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "8cb76c088d6f"
+  },
+  "86": {
+    "alias": "Garen",
+    "src_hash": "e9d79993fb9e",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "17e084793d1f"
+  },
+  "89": {
+    "alias": "Leona",
+    "src_hash": "a499622c3fc4",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "7438644d7089"
+  },
+  "90": {
+    "alias": "Malzahar",
+    "src_hash": "ac9d977eac05",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "09f5499bb90c"
+  },
+  "91": {
+    "alias": "Talon",
+    "src_hash": "7c67d97ae5ae",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "8b35340829fb"
+  },
+  "92": {
+    "alias": "Riven",
+    "src_hash": "05e9a197ba18",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "7691a1e4dbd1"
+  },
+  "96": {
+    "alias": "KogMaw",
+    "src_hash": "de8a5b6ae4fc",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "d1cab7892aa9"
+  },
+  "98": {
+    "alias": "Shen",
+    "src_hash": "a26ae6b9ca89",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "f3d71fcf52f0"
+  },
+  "99": {
+    "alias": "Lux",
+    "src_hash": "3a80478279cc",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "2599d57b4017"
+  },
+  "101": {
+    "alias": "Xerath",
+    "src_hash": "10b4c69e08f0",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a7ba1f9f1328"
+  },
+  "102": {
+    "alias": "Shyvana",
+    "src_hash": "a49ecb36c380",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "fb5d33eeb5b8"
+  },
+  "103": {
+    "alias": "Ahri",
+    "src_hash": "71a47bbcdb66",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "911f0df947ba"
+  },
+  "104": {
+    "alias": "Graves",
+    "src_hash": "5c5ccf2fa1a9",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "d683dd46f32a"
+  },
+  "105": {
+    "alias": "Fizz",
+    "src_hash": "90bfb425c511",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "5637f4b72dec"
+  },
+  "106": {
+    "alias": "Volibear",
+    "src_hash": "e7126d756328",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "cd80501fe0c3"
+  },
+  "107": {
+    "alias": "Rengar",
+    "src_hash": "f55f28624bb1",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "8eb359dc2bbb"
+  },
+  "110": {
+    "alias": "Varus",
+    "src_hash": "704d0ed6f62d",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "2be361009cfe"
+  },
+  "111": {
+    "alias": "Nautilus",
+    "src_hash": "dc94744af1c2",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "5c7c5dceac94"
+  },
+  "112": {
+    "alias": "Viktor",
+    "src_hash": "53ff683f5ea7",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9b47c3fc1da9"
+  },
+  "113": {
+    "alias": "Sejuani",
+    "src_hash": "7d4113406327",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9e5fb9b8f8fa"
+  },
+  "114": {
+    "alias": "Fiora",
+    "src_hash": "a0e6a82a81ea",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "59697e74e21a"
+  },
+  "115": {
+    "alias": "Ziggs",
+    "src_hash": "5706929cf5af",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9d2e2e08be30"
+  },
+  "117": {
+    "alias": "Lulu",
+    "src_hash": "a769cbe9d730",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "bf170c9ee471"
+  },
+  "119": {
+    "alias": "Draven",
+    "src_hash": "2146bae0e29f",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "bfc1f9c1937f"
+  },
+  "120": {
+    "alias": "Hecarim",
+    "src_hash": "e52b0a1d68f8",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "812e790e1801"
+  },
+  "121": {
+    "alias": "Khazix",
+    "src_hash": "d76ba3f4a058",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9111333a29ba"
+  },
+  "122": {
+    "alias": "Darius",
+    "src_hash": "8930cc77feb6",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "386e905abb92"
+  },
+  "126": {
+    "alias": "Jayce",
+    "src_hash": "afdb0c60de17",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "f917b6b26d18"
+  },
+  "127": {
+    "alias": "Lissandra",
+    "src_hash": "0e81a151a116",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "ee47fdb7bbf0"
+  },
+  "131": {
+    "alias": "Diana",
+    "src_hash": "8d7ae378c18c",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "bfd9d1b76d6d"
+  },
+  "133": {
+    "alias": "Quinn",
+    "src_hash": "c9c75adfc34e",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "6b9559bb7606"
+  },
+  "134": {
+    "alias": "Syndra",
+    "src_hash": "05a0b7530bc3",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "fd7b06dc09a4"
+  },
+  "136": {
+    "alias": "AurelionSol",
+    "src_hash": "fa695e8c8567",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "43c2b360e68e"
+  },
+  "141": {
+    "alias": "Kayn",
+    "src_hash": "fab2e985983c",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "92db08f3082b"
+  },
+  "142": {
+    "alias": "Zoe",
+    "src_hash": "44124844d9cd",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a6dbc59dad06"
+  },
+  "143": {
+    "alias": "Zyra",
+    "src_hash": "1d80291decb7",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "45dc488ccfa2"
+  },
+  "145": {
+    "alias": "Kaisa",
+    "src_hash": "cd04819b0309",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "806115aaa671"
+  },
+  "147": {
+    "alias": "Seraphine",
+    "src_hash": "4b3e2334c7ed",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c1f6e137a240"
+  },
+  "150": {
+    "alias": "Gnar",
+    "src_hash": "ba9b205ea171",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9a4e62776c90"
+  },
+  "154": {
+    "alias": "Zac",
+    "src_hash": "f22a506e0eac",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a7b2593febaa"
+  },
+  "157": {
+    "alias": "Yasuo",
+    "src_hash": "78fb4656d1e7",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "59af0bd5cdcb"
+  },
+  "161": {
+    "alias": "Velkoz",
+    "src_hash": "912b59a14ea5",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "b0c44efb4bac"
+  },
+  "163": {
+    "alias": "Taliyah",
+    "src_hash": "fee7e2d08832",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "4fbad12c9a3c"
+  },
+  "164": {
+    "alias": "Camille",
+    "src_hash": "96c169b03474",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "818f91c0bb55"
+  },
+  "166": {
+    "alias": "Akshan",
+    "src_hash": "850abeececef",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "742156751d25"
+  },
+  "200": {
+    "alias": "Belveth",
+    "src_hash": "438be3c0fd21",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "38785ee7f17c"
+  },
+  "201": {
+    "alias": "Braum",
+    "src_hash": "ba7fcccf2d0f",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "1ef0dc2f60e3"
+  },
+  "202": {
+    "alias": "Jhin",
+    "src_hash": "4b02f5a7e5d7",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "2f03ae52a5e0"
+  },
+  "203": {
+    "alias": "Kindred",
+    "src_hash": "861d8174e3c2",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "61aacc49e3e3"
+  },
+  "221": {
+    "alias": "Zeri",
+    "src_hash": "36068f8152bb",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "972ebdd7fca8"
+  },
+  "222": {
+    "alias": "Jinx",
+    "src_hash": "25785a40c50b",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c62d296f5e0c"
+  },
+  "223": {
+    "alias": "TahmKench",
+    "src_hash": "22004ceb3a53",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "15bb53a59ddd"
+  },
+  "233": {
+    "alias": "Briar",
+    "src_hash": "5df345efeea5",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "fb4c3039cda4"
+  },
+  "234": {
+    "alias": "Viego",
+    "src_hash": "4c17f63e0098",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "7480c67fe7fc"
+  },
+  "235": {
+    "alias": "Senna",
+    "src_hash": "19446318ad0b",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "556978fdb581"
+  },
+  "236": {
+    "alias": "Lucian",
+    "src_hash": "e4a9c57e7b69",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c322fe9b1494"
+  },
+  "238": {
+    "alias": "Zed",
+    "src_hash": "43860f8263eb",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "4b18bd856e9f"
+  },
+  "240": {
+    "alias": "Kled",
+    "src_hash": "44572998ce74",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9f3ecae5ec1f"
+  },
+  "245": {
+    "alias": "Ekko",
+    "src_hash": "6d99beea2bdb",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a4f366899970"
+  },
+  "246": {
+    "alias": "Qiyana",
+    "src_hash": "93a85f0ec3a6",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "517f37a53c92"
+  },
+  "254": {
+    "alias": "Vi",
+    "src_hash": "bbfb7b086292",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "26423254a709"
+  },
+  "266": {
+    "alias": "Aatrox",
+    "src_hash": "85d6e94249b4",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a5906f6b4014"
+  },
+  "267": {
+    "alias": "Nami",
+    "src_hash": "9a5407e4279b",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "957073707da9"
+  },
+  "268": {
+    "alias": "Azir",
+    "src_hash": "419aabdfe3bb",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "7b10adcb06d4"
+  },
+  "350": {
+    "alias": "Yuumi",
+    "src_hash": "94c495e16c66",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "6e27015ab811"
+  },
+  "360": {
+    "alias": "Samira",
+    "src_hash": "9ff25e10a13d",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c1c9d5420b65"
+  },
+  "412": {
+    "alias": "Thresh",
+    "src_hash": "e3552aef3c4e",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "3170c78bf2c6"
+  },
+  "420": {
+    "alias": "Illaoi",
+    "src_hash": "9da4efe4d79c",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "651e0ca81520"
+  },
+  "421": {
+    "alias": "RekSai",
+    "src_hash": "f96ea1edcf2e",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "324a6352e63a"
+  },
+  "427": {
+    "alias": "Ivern",
+    "src_hash": "27be183629f6",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a430b8edcc8e"
+  },
+  "429": {
+    "alias": "Kalista",
+    "src_hash": "ec57ee6fbd7b",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "b744e53d7fac"
+  },
+  "432": {
+    "alias": "Bard",
+    "src_hash": "9866c2793b2c",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "a6d549066e1b"
+  },
+  "497": {
+    "alias": "Rakan",
+    "src_hash": "23e91eaf0156",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "f7e187fb01bc"
+  },
+  "498": {
+    "alias": "Xayah",
+    "src_hash": "6a2067d43032",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "b28710df5ee5"
+  },
+  "516": {
+    "alias": "Ornn",
+    "src_hash": "79cdfb06e391",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "62465d8f08f3"
+  },
+  "517": {
+    "alias": "Sylas",
+    "src_hash": "7be04fed4a20",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "24ad2d273572"
+  },
+  "518": {
+    "alias": "Neeko",
+    "src_hash": "c6957e0a64af",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "3dac7095ee41"
+  },
+  "523": {
+    "alias": "Aphelios",
+    "src_hash": "29d3433bf7c3",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "73bd359d7fdc"
+  },
+  "526": {
+    "alias": "Rell",
+    "src_hash": "febb5174da07",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "9ee23d8049c3"
+  },
+  "555": {
+    "alias": "Pyke",
+    "src_hash": "df986602485d",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "505818b16e62"
+  },
+  "711": {
+    "alias": "Vex",
+    "src_hash": "549eb3c51467",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "ea52ea430b55"
+  },
+  "777": {
+    "alias": "Yone",
+    "src_hash": "483dc31b5d74",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "dd138720ba74"
+  },
+  "799": {
+    "alias": "Ambessa",
+    "src_hash": "109abd965710",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c6433234e08f"
+  },
+  "800": {
+    "alias": "Mel",
+    "src_hash": "fa941a5cc468",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "2bdbbe9c69e7"
+  },
+  "804": {
+    "alias": "Yunara",
+    "src_hash": "23720c7a3e31",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "c125b069ce35"
+  },
+  "805": {
+    "alias": "Locke",
+    "src_hash": "f7e8f2ef90dd",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "80c30d0dbd31"
+  },
+  "875": {
+    "alias": "Sett",
+    "src_hash": "0a46b344e700",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "f821df8b6abe"
+  },
+  "876": {
+    "alias": "Lillia",
+    "src_hash": "90857aa75758",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "4c1374374395"
+  },
+  "887": {
+    "alias": "Gwen",
+    "src_hash": "7c71e0e495ad",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "73bf377294f3"
+  },
+  "888": {
+    "alias": "Renata",
+    "src_hash": "1ac4b28916d8",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "695b0cdcda3d"
+  },
+  "893": {
+    "alias": "Aurora",
+    "src_hash": "bc7aa9fad806",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "6ea42edd42a7"
+  },
+  "895": {
+    "alias": "Nilah",
+    "src_hash": "2ed4d8a83332",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "1c2fd82a86f6"
+  },
+  "897": {
+    "alias": "KSante",
+    "src_hash": "c22d3e181a8f",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "5b22bbbdd136"
+  },
+  "901": {
+    "alias": "Smolder",
+    "src_hash": "37cb72938e5c",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "d75bcd082979"
+  },
+  "902": {
+    "alias": "Milio",
+    "src_hash": "d55a16d5bbde",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "80c8b3ee48e8"
+  },
+  "904": {
+    "alias": "Zaahen",
+    "src_hash": "37a2572c38eb",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "3eb7ba11e6b0"
+  },
+  "910": {
+    "alias": "Hwei",
+    "src_hash": "27b1358cd453",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "4fd170b8cdf7"
+  },
+  "950": {
+    "alias": "Naafiri",
+    "src_hash": "14bc995f6902",
+    "max_w": 896,
+    "quality": 80,
+    "hash": "937582d86bc4"
+  }
+}

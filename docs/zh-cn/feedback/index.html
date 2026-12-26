@@ -11007,7 +11007,7 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
     }
     #view-home .prism-cover::before {
         content:""; position:absolute; inset:0 0 0 auto; width:54%; z-index:-1;
-        background:url('/assets/covers/kayle-88.jpg') 50% 10%/cover no-repeat;
+        background:var(--mobile-cover,url('/assets/covers/kayle-88.jpg')) 50% 10%/cover no-repeat;
         mask-image:linear-gradient(90deg,transparent,black 48%),linear-gradient(black 72%,transparent); mask-composite:intersect;
     }
     .prism-title { font:900 32px/1.12 var(--font-ui); color:var(--text); white-space:nowrap; }
