@@ -1,7 +1,7 @@
 {
   "kind": "champ_empirical_axes",
   "version": 3,
-  "source_parquet": "F:\\aram-winrate-nn\\data\\raw\\mayhem_pooled_auto.parquet",
+  "source_parquet": "mayhem_pooled_auto.parquet",
   "median_duration_sec": 1142,
   "n_games": 10461893,
   "params": {

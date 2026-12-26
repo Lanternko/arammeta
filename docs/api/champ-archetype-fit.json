@@ -1,7 +1,7 @@
 {
   "kind": "champ_archetype_fit",
   "version": 1,
-  "source_parquet": "F:\\aram-winrate-nn\\data\\raw\\mayhem_pooled_auto.parquet",
+  "source_parquet": "mayhem_pooled_auto.parquet",
   "patches": [
     "16.22",
     "16.23",
