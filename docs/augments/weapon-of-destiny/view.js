@@ -25,7 +25,7 @@ export function mount(host, view, state, {
     const all = selector => [...host.querySelectorAll(selector)];
     const icon = (id, size) => {
         const name = esc(items[id]);
-        return `<span class="dw-ico" style="--s:${size}px"><img width="${size}" height="${size}" src="${esc(icons + id)}.png" alt="${name}" title="${name}"></span>`;
+        return `<span class="dw-ico" style="--s:${size}px"><img width="${size}" height="${size}" src="${esc(view.itemIcons?.[id] || icons + id + '.png')}" alt="${name}" title="${name}"></span>`;
     };
 
     function sheet(cid, tag, close) {

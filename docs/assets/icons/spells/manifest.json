@@ -1,0 +1,34 @@
+{
+  "SummonerBarrier": {
+    "version": "16.24.1",
+    "hash": "a0cf7b08cdd6"
+  },
+  "SummonerBoost": {
+    "version": "16.24.1",
+    "hash": "9498d4983eff"
+  },
+  "SummonerDot": {
+    "version": "16.24.1",
+    "hash": "958db3407c83"
+  },
+  "SummonerFlash": {
+    "version": "16.24.1",
+    "hash": "1272fe7b3275"
+  },
+  "SummonerHaste": {
+    "version": "16.24.1",
+    "hash": "9ce3605a1480"
+  },
+  "SummonerHeal": {
+    "version": "16.24.1",
+    "hash": "ccebc4b05545"
+  },
+  "SummonerMana": {
+    "version": "16.24.1",
+    "hash": "b312643034bb"
+  },
+  "SummonerSnowball": {
+    "version": "16.24.1",
+    "hash": "0e2deaacd7cb"
+  }
+}

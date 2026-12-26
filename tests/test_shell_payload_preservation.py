@@ -31,6 +31,8 @@ class ShellPayloadPreservationTests(unittest.TestCase):
         self.assertEqual(json.dumps(payload), before)
 
     @patch("aram_nn.site.static_og.apply_static_og_cards", new=lambda *a, **kw: [])
+    @patch("aram_nn.site.detail_art.build_detail_art", new=lambda *a, **kw: ({}, {}))
+    @patch("aram_nn.site.item_icons.build_item_icons", new=lambda *a, **kw: {})
     @patch("aram_nn.site.home_shell.build_portraits", new=lambda *a, **kw: {})
     def test_shell_build_does_not_read_model_or_rewrite_payload(self):
         with tempfile.TemporaryDirectory() as tmp:

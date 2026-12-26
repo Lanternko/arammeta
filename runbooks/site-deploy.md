@@ -114,7 +114,11 @@ Routine data：確認 live payload patch／timestamp／row count、主要 JSON 2
 
 Frontend shell：確認 live CSS／JS／HTML change、canonical／OG／analytics metadata、desktop/mobile 與 console；確認公開 payload version 與 data timestamp 沒有因 UI ship 改變。
 
-三語首頁直接輸出英雄排行，與 `docs/assets/home/`、`docs/assets/icons/champions/`、共用 SPA 及其餘 HTML 一起發布。冷開首頁應可閱讀，無需下載 tier-list 或等待外部英雄頭像。驗證搜尋、角色篩選、主題切換、開英雄詳情再返回，檢查瀏覽器的實際請求。完整資料發布另核對所有 HTML 的 tier-list 版本、`/api/meta-pick/ready` 兩個版本及 `docs/api/champions/by-augment/` 分片與主檔一致。只有主檔宣告支援分片後才從單片讀取增幅排行。
+三語首頁和 `/champions/` 直接輸出排行，與 `docs/assets/home/`、`docs/assets/icons/` 下的頭像、裝備、橫幅、技能及清單、共用 SPA、其餘 HTML 一起發布。保留前版雜湊檔供快取中的頁面引用。
+
+- 冷開六個排行頁，確認不需 tier-list 或外站圖片就能讀取，停用 JS 仍可看到後排頭像。驗證搜尋、篩選、主題、開英雄再返回。
+- 直入三語英雄頁，在分片延遲時仍應看到橫幅、勝率和選用率。互動版載入後比對數字與名次。增幅選秀應在選角後讀取該英雄分片。
+- 完整資料發布核對所有 HTML 的 tier-list 版本、`/api/meta-pick/ready` 兩個版本及 `docs/api/champions/by-augment/` 分片與主檔一致。只有主檔宣告支援分片後才從單片讀取增幅排行。
 
 功能回饋頁屬於 frontend shell 的 static artifact，`docs/feedback`、`docs/en/feedback` 與 `docs/zh-cn/feedback` 必須和 footer link 一起 atomic publish。表單送出依賴 API 的 `POST /api/feedback`；若只發布 Pages 而 API task 尚未更新，頁面會保留 GitHub Issue fallback，不得宣稱私有回饋已成功收件。
 

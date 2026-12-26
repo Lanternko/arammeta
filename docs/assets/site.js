@@ -150,15 +150,37 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // A cached shell may receive a newer release. Bind dependent requests and
     // score submissions to the data we actually rendered.
     activePayloadVersion = DATA.detailVersion || '';
-    // Champion icons: the DDragon square (info.image). The HD splash re-crops in
-    // docs/assets/champ-icons (scripts/build_champion_icons.py) were retired
-    // 2026-12-04: they read washed out next to the original icon art.
+    // Reuse the grid's content-addressed squares in dialogs, games and embeds.
+    // Splash art still derives its champion key from the original DDragon URL.
+    for (const [cid, url] of Object.entries(__BUILD.portraits || {})) {
+        const champ = DATA.champs?.[cid];
+        if (!champ) continue;
+        champ.imageDdragon = champ.image;
+        champ.image = location.origin + url;
+    }
     const CHAMP_DETAIL_FIELDS = [
         'poolAugments',
         'bot', 'sets', 'items', 'singleItems', 'boots', 'spells',
         'itemClusters', 'augTypes',
     ];
     const champDetailLoads = new Map();
+    // Cached HTML may advertise a different dataset. Only use its pool depths
+    // when they were computed from the same snapshot as the active rankings.
+    const draftDepths = DATA.detailBase && activePayloadVersion && __BUILD.payload
+        && new URL(__BUILD.payload, location.origin + '/').searchParams.get('v') === activePayloadVersion
+        ? __BUILD.draftDepths : null;
+    // Keep the original podiums even if another view hydrates a champion first.
+    const draftPodiums = draftDepths && new Map(Object.entries(DATA.champs).map(([cid, champ]) => [cid, champ.top]));
+
+    function matchesDraftSummary(cid, detail) {
+        const podium = draftPodiums.get(String(cid));
+        const keys = ['kSilver', 'kGold', 'kPrismatic'];
+        return keys.every(key => Array.isArray(detail?.top?.[key]) && podium?.[key]?.length >= 3 &&
+            podium[key].slice(0, 3).every((row, i) =>
+                ['id', 'g', 'wr', 'lift', 'score', 'pick'].every(field =>
+                    row[field] === detail.top[key][i]?.[field])))
+            && Math.min(...keys.map(key => detail.top[key].length)) === draftDepths[cid];
+    }
 
     function champHasDetail(info) {
         return !DATA.detailBase || CHAMP_DETAIL_FIELDS.some(key => (
@@ -166,21 +188,25 @@ const feedbackFab = document.querySelector('.feedback-fab');
         ));
     }
 
-    async function ensureChampDetail(cid) {
+    class DraftDataChanged extends Error {}
+
+    async function ensureChampDetail(cid, retry = false, forDraft = false) {
         const key = String(cid);
         const info = (DATA.champs || {})[key];
-        if (!info || champHasDetail(info)) return info;
+        if (!info || (!retry && champHasDetail(info))) return info;
         if (champDetailLoads.has(key)) return champDetailLoads.get(key);
 
         const base = String(DATA.detailBase || '').replace(/\/$/, '');
         const version = DATA.detailVersion
             ? `?v=${encodeURIComponent(String(DATA.detailVersion))}`
             : '';
-        const request = loadSitePayload(`${base}/${encodeURIComponent(key)}.json${version}`)
+        const url = `${base}/${encodeURIComponent(key)}.json${version}`;
+        const request = loadSitePayload(url, retry ? { cache: 'reload' } : undefined)
             .then(detail => {
                 if (!detail || typeof detail !== 'object' || Array.isArray(detail)) {
                     throw new Error(`invalid champion detail payload: ${key}`);
                 }
+                if (forDraft && !matchesDraftSummary(key, detail)) throw new DraftDataChanged();
                 Object.assign(info, detail);
                 // The startup pass may have marked the summary-only object as
                 // rehydrated. Let newly merged item rows run through once.
@@ -224,7 +250,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }).finally(() => { fullAugmentStatsLoad = null; });
         return fullAugmentStatsLoad;
     }
-    function showAugmentStatus(host, failed) {
+    function showAugmentStatus(host, failed, refresh = false) {
+        if (refresh) {
+            host.innerHTML = `<p role="status">${escHtml(pickLang('增幅資料已更新，請重新整理後再選。', 'Augment data changed. Refresh the page before choosing.'))}</p>`
+                + `<button type="button" class="tool-btn" data-augment-stats-refresh>${escHtml(pickLang('重新整理', 'Refresh page'))}</button>`;
+            return;
+        }
         const text = failed
             ? pickLang('增幅資料載入失敗。', 'Could not load augment data.')
             : pickLang('正在載入增幅資料…', 'Loading augment data…');
@@ -347,7 +378,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
             try { renderDraftSlots('ally'); renderDraftSlots('enemy'); } catch {}
         }
     }
-    if (!IS_EMBED) {
+    let draftArtStarted = false;
+    function loadDraftArt() {
+        if (draftArtStarted || IS_EMBED) return;
+        draftArtStarted = true;
         loadSitePayload('api/draft-slot-crops.json').then(d => {
             DRAFT_SLOT_CROPS = d || null;
             refreshDraftSlotsIfOpen();
@@ -2292,6 +2326,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // Source markup is rendered inside each host as .item-tip-src (display:none).
     // A single fixed #item-float-tip clones that HTML on hover/focus so parent
     // overflow:auto / overflow:hidden carousels never clip the popup.
+    function itemIconSrc(id, ver) {
+        const local = __BUILD.itemIcons?.[id];
+        if (local) return location.origin + local;
+        return ver ? 'https://ddragon.leagueoflegends.com/cdn/' + ver + '/img/item/' + id + '.png' : '';
+    }
     function itemCatalogEntry(id) {
         if (id === null || id === undefined || id === '') return null;
         const m = (DATA.itemLut || {})[String(id)];
@@ -2306,9 +2345,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             desc_en: m.de || '',
             desc_cn: m.dc || '',
             price: Number(m.p || 0) || 0,
-            icon: ver
-                ? ('https://ddragon.leagueoflegends.com/cdn/' + ver + '/img/item/' + id + '.png')
-                : '',
+            icon: itemIconSrc(id, ver),
         };
     }
 
@@ -2428,6 +2465,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
 
     function itemIconUrl(item) {
         if (!item) return '';
+        const spell = item.icon && /\/img\/spell\/(Summoner\w+)\.png(?:\?|$)/.exec(item.icon);
+        if (spell) return __BUILD.spellIcons?.[spell[1]] || item.icon;
+        if (__BUILD.itemIcons?.[item.id]) return itemIconSrc(item.id, DATA.ddv);
         if (item.icon) return String(item.icon);
         const cat = itemCatalogEntry(item.id);
         return cat ? (cat.icon || '') : '';
@@ -5209,7 +5249,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function buildChampHero(cid, info, overview, copy) {
         const tier = draftAssignTier(info.wr);
         const key = String(info.imageDdragon || info.image || '').split('/').pop().replace(/\.png$/i, '');
-        const splash = key ? `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${encodeURIComponent(key)}_0.jpg` : '';
+        const splash = __BUILD.banners?.[cid] || (key ? `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${encodeURIComponent(key)}_0.jpg` : '');
         const name = champName(info, cid);
         const rank = (r) => (
             Number(r) > 0 && Number(overview.rankTotal) > 0
@@ -5223,7 +5263,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             </div>`;
         return `
             <header class="champ-hero">
-                ${splash ? `<div class="champ-hero-art" aria-hidden="true"><img src="${splash}" alt="" decoding="async" fetchpriority="high"></div>` : ''}
+                    ${splash ? `<div class="champ-hero-art" aria-hidden="true"><img src="${escHtml(splash)}" alt="" decoding="async" fetchpriority="high"></div>` : ''}
                 <div class="champ-hero-id">
                     <div class="champ-hero-tags"><b class="champ-hero-tier">${tier}</b>${buildDetailRoleTags(info)}</div>
                     <h1 class="cname champ-hero-name" id="detail-title-${cid}">${escHtml(name)}</h1>
@@ -5302,10 +5342,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return `<div class="champ-overview" data-overview-cid="${escHtml(String(cid))}"><div class="quick-overview">${buildQuickOverview(cid, info)}</div></div>`;
     }
     document.addEventListener('click', event => {
+        if (event.target.closest('[data-augment-stats-refresh]')) return location.reload();
         const retry = event.target.closest('[data-augment-stats-retry]');
         if (retry) {
             fullAugmentStatsFailed = false;
             if (retry.closest('#augch-host')) renderAugChamps(true);
+            else if (augDraft.failedChamp) augDraftChoose(augDraft.failedChamp);
             else renderAugDraft();
             return;
         }
@@ -7278,6 +7320,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function renderDraft() {
         const shell = document.querySelector('.view-draft');
         if (!shell) return;
+        loadDraftArt();
         renderDraftRoleChips();
         renderDraftSlots('ally');
         renderDraftSlots('enemy');
@@ -9210,6 +9253,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
         phase: 'champ',      // champ | pick | reveal | settle
         champChoices: [],
         champId: '',
+        loadingChamp: '',
+        failedChamp: '',
+        refreshNeeded: false,
         ladder: '',
         round: 0,
         // Each slot is dealt as a PAIR: [what you see, what the reroll would
@@ -9281,6 +9327,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return Object.keys(champs).filter(cid => {
             const c = champs[cid];
             if (!c || Number(c.g || 0) < AUG_DRAFT_MIN_CHAMP_GAMES) return false;
+            if (draftDepths) return draftDepths[cid] >= AUG_DRAFT_OFFER * 2;
             return ['S', 'G', 'P'].every(
                 code => augDraftRarityRows(code, cid).length >= AUG_DRAFT_OFFER * 2
             );
@@ -9386,6 +9433,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
 
     function augDraftStart() {
         augDraft.phase = 'champ';
+        augDraft.loadingChamp = augDraft.failedChamp = '';
+        augDraft.refreshNeeded = false;
         augDraft.champChoices = augDraftSample(augDraftChampPool(), AUG_DRAFT_CHAMP_CHOICES);
         augDraft.champId = '';
         augDraft.ladder = augDraftRollLadder();
@@ -9420,9 +9469,39 @@ const feedbackFab = document.querySelector('.feedback-fab');
         augDraft.phase = 'pick';
     }
 
-    function augDraftChoose(cid) {
-        if (augDraft.phase !== 'champ') return;
+    async function augDraftChoose(cid) {
+        if (augDraft.phase !== 'champ' || augDraft.loadingChamp) return;
         if (!augDraft.champChoices.map(String).includes(String(cid))) return;
+        if (draftDepths && !fullAugmentStatsReady) {
+            const choices = augDraft.champChoices;
+            const retry = augDraft.failedChamp === cid;
+            augDraft.failedChamp = '';
+            augDraft.refreshNeeded = false;
+            augDraft.loadingChamp = cid;
+            renderAugDraft();
+            try {
+                let info;
+                try {
+                    info = await ensureChampDetail(cid, retry, true);
+                } catch (error) {
+                    if (retry || !(error instanceof DraftDataChanged)) throw error;
+                }
+                if (choices !== augDraft.champChoices) return;
+                if (!retry && !matchesDraftSummary(cid, info)) {
+                    info = await ensureChampDetail(cid, true, true);
+                }
+                if (!matchesDraftSummary(cid, info)) throw new DraftDataChanged();
+            } catch (error) {
+                if (choices !== augDraft.champChoices) return;
+                augDraft.loadingChamp = '';
+                augDraft.failedChamp = cid;
+                augDraft.refreshNeeded = error instanceof DraftDataChanged;
+                renderAugDraft();
+                return;
+            }
+            if (choices !== augDraft.champChoices) return;
+            augDraft.loadingChamp = '';
+        }
         augDraft.champId = String(cid);
         augDraft.round = 0;
         augDraftBeginRound();
@@ -9876,7 +9955,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function renderAugDraft() {
         const host = document.getElementById('aug-draft-host');
         if (!host) return;
-        if (waitForFullAugmentStats(host, renderAugDraft)) return;
+        if (!draftDepths && waitForFullAugmentStats(host, renderAugDraft)) return;
+        if (augDraft.loadingChamp || augDraft.failedChamp) {
+            showAugmentStatus(host, !!augDraft.failedChamp, augDraft.refreshNeeded);
+            if (augDraft.failedChamp) host.insertAdjacentHTML('beforeend', augDraftChampPhaseHtml(tr()));
+            return;
+        }
         const copy = tr();
         if (!DATA || !DATA.champs || !DATA.augs) {
             host.innerHTML = `<p class="game-board-empty">${escHtml(copy.augGameNoData || '')}</p>`;
@@ -11316,7 +11400,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const lang = currentLang;
         if (!destinyLoads.has(lang)) {
             const root = location.origin + '/augments/weapon-of-destiny/';
-            const version = '4493af1dc6db';
+            const version = '3e0552f92ab8';
             const url = location.origin + pathForRoute('destiny') + 'view.json?v='
                 + version + '-' + encodeURIComponent(DATA.detailVersion || '');
             const pending = Promise.all([import(root + 'view.js?v=' + version),
@@ -11641,7 +11725,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (document.querySelector('.view-game.is-active')) {
             renderGameView();
         }
-        if (document.querySelector('.view-champ.is-active')) {
+        // On initial direct entry the localized hero is already visible and
+        // the router has not chosen a slug yet. Keep it until detail arrives.
+        if (document.querySelector('.view-champ.is-active')
+            && (champPageSlugNow || !document.querySelector('#champ-page-host [data-preview-cid]'))) {
             renderChampPage(champPageSlugNow, true);
         }
 
@@ -12256,7 +12343,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
             : (currentLang === 'zh-CN'
                 ? `${champName(info, cid)} 大乱斗海克斯与出装 · arammeta`
                 : `${champName(info, cid)} 海克斯大亂鬥增幅與出裝 · arammeta`);
-        host.innerHTML = `<div class="detail detail-page detail-loading"><div class="detail-skeleton" aria-hidden="true"></div></div>`;
+        if (host.firstElementChild?.dataset.previewCid !== String(cid)) {
+            host.innerHTML = `<div class="detail detail-page detail-loading"><div class="detail-skeleton" aria-hidden="true"></div></div>`;
+        }
         if (!force) {
             pushRecentChamp(cid);
             trackEvent('champion_page_open', { champion_id: cid, champion_name: info.name_en || info.alias || '' });
@@ -12916,9 +13005,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     node.name_zh = zh;
                     node.name_en = m.e || '';
                     if (m.c) node.name_cn = m.c;
-                    node.icon = ver
-                        ? ('https://ddragon.leagueoflegends.com/cdn/' + ver + '/img/item/' + node.id + '.png')
-                        : '';
+                    node.icon = itemIconSrc(node.id, ver);
                     if (m.dz) node.desc_zh = m.dz;
                     if (m.de) node.desc_en = m.de;
                     if (m.dc) node.desc_cn = m.dc;
