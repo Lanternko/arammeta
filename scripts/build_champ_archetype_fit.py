@@ -28,7 +28,7 @@ import click
 import numpy as np
 from aram_nn import heavy_jobs, parquet_batches
 from aram_nn.parquet_batches import TEAM_COLUMNS
-from aram_nn.site import stage_memo
+from aram_nn.site import artifact_io, stage_memo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ablation_champ_archetype_persistence import (  # noqa: E402
@@ -41,7 +41,7 @@ _SCRIPTS = Path(__file__).resolve().parent
 # Every source file whose edit can change the artifact (see stage_memo).
 MEMO_CODE = (Path(__file__), _SCRIPTS / "ablation_champ_archetype_persistence.py",
              _SCRIPTS / "analyze_composition_signals.py",
-             Path(parquet_batches.__file__), Path(stage_memo.__file__))
+             Path(parquet_batches.__file__), Path(artifact_io.__file__), Path(stage_memo.__file__))
 
 
 class TeamArrays:
@@ -343,7 +343,7 @@ def main(data, patches, payload, membership_quantile, shrink_k, persistence_fact
     artifact = {
         "kind": SCHEMA_KIND,
         "version": 1,
-        "source_parquet": str(data),
+        "source_parquet": Path(data).name,
         "patches": patch_list,
         "n_games": n_games,
         "params": {
@@ -357,8 +357,7 @@ def main(data, patches, payload, membership_quantile, shrink_k, persistence_fact
         "thresholds": {a: round(v, 4) for a, v in thresholds.items()},
         "champs": champs_out,
     }
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(artifact, ensure_ascii=False, indent=2), encoding="utf-8")
+    artifact_io.write_json_atomic(out, artifact, ensure_ascii=False, indent=2)
     stage_memo.store(SCHEMA_KIND, memo_key, out)
 
     n_qual_champ = sum(1 for v in champs_out.values() if v["qualified"])

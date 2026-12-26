@@ -30,7 +30,7 @@ def main() -> int:
         repo_root=ROOT, db_path=args.db, processes=args.processes,
         max_concurrent_computes=args.processes or None,
     )
-    # Every Riot ID ever seen in games.db (old names included); built in the background.
+    # Mayhem Riot IDs and recent aliases from other modes, indexed in the background.
     # Kept beside games.db (the data drive): it grows to roughly a GB.
     svc.riot_id_index = RiotIdIndex(svc.db_path.parent / "wrapped_riot_ids.sqlite", svc.db_path)
     svc.riot_id_index.start()

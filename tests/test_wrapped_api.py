@@ -395,25 +395,14 @@ def test_wrapped_api_prefers_live_riot_id_index_over_stale_parquet(tmp_path):
     assert svc._resolve_sync("OldOnly#tw2").puuid == "legacy-puuid"
 
 
-def test_wrapped_api_worker_pool_path(tmp_path, monkeypatch):
-    """processes > 0 sends computes to the pool; a thread pool stands in for processes here."""
-    import pickle
-    from concurrent.futures import ThreadPoolExecutor
-
-    from aram_nn.site import wrapped_api as wa
-
+def test_wrapped_api_worker_pool_path(tmp_path):
     repo_root, db_path, cache_dir = _seed_workspace(tmp_path)
-    monkeypatch.setattr(wa, "ProcessPoolExecutor", ThreadPoolExecutor)
     svc = WrappedService(repo_root=repo_root, data_root=tmp_path, db_path=db_path, cache_dir=cache_dir, processes=2)
-    client = TestClient(create_wrapped_app(svc, rate_limit_per_hour=50))
-    res = client.get("/api/wrapped/player", params={"q": "Hide on bush#tw2"})
-    assert res.status_code == 200, res.text
-    assert res.json()["hero"] == "犽宿"
-    assert svc._pool is not None and wa._WORKER is not None
-    assert not wa._WORKER._id_index  # workers skip the name index
-    assert (cache_dir / "wrapped_results" / f"bush-puuid_lilac_v{RESULT_CACHE_VERSION}.json").is_file()
-    assert ("bush-puuid", "lilac") in svc._mem_results  # parent keeps the memory cache
-    r = svc._resolve_sync("Hide on bush#tw2")
-    assert pickle.loads(pickle.dumps(r)) == r  # crosses the process boundary
-    svc.shutdown()
-    assert svc._pool is None
+    with TestClient(create_wrapped_app(svc, rate_limit_per_hour=50)) as client:
+        res = client.get("/api/wrapped/player", params={"q": "Hide on bush#tw2"})
+        assert res.status_code == 200, res.text
+        assert res.json()["hero"] == "犽宿"
+        assert len(svc._idle_workers) == 1
+        assert (cache_dir / "wrapped_results" / f"bush-puuid_lilac_v{RESULT_CACHE_VERSION}.json").is_file()
+        assert ("bush-puuid", "lilac") in svc._mem_results
+    assert not svc._idle_workers

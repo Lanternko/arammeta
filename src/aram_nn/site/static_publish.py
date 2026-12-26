@@ -15,6 +15,7 @@ from typing import Any, Callable, Sequence
 from aram_nn.heavy_jobs import ResourcePressure, guarded_pipeline, run_command
 
 from .analytics import CF_ANALYTICS_TOKEN
+from .artifact_io import write_bytes_atomic
 from .db import count_games
 
 
@@ -455,10 +456,11 @@ def push_with_upstream_merge(
 
 def runner_in(cwd: Path) -> CommandRunner:
     """Return a no-window command runner rooted in an isolated worktree."""
+    root = Path(cwd).resolve()
 
     def run(command: Sequence[str]) -> CommandResult:
         started = time.perf_counter()
-        completed = run_command(command, cwd=cwd)
+        completed = run_command(command, cwd=root)
         if len(command) >= 2 and command[0] == "git":
             print(f"[static-site] git {command[1]} elapsed={time.perf_counter() - started:.3f}s "
                   f"exit={completed.returncode}", file=sys.stderr, flush=True)
@@ -468,7 +470,74 @@ def runner_in(cwd: Path) -> CommandRunner:
                   f"exit={completed.returncode}", file=sys.stderr, flush=True)
         return CommandResult(completed.returncode, completed.stdout, completed.stderr)
 
+    run.cwd = root  # type: ignore[attr-defined]
     return run
+
+
+def _runner_cwd(runner: CommandRunner) -> Path:
+    cwd = getattr(runner, "cwd", None)
+    return Path(cwd) if cwd is not None else Path.cwd()
+
+
+def _snapshot_outputs(
+    outputs: Sequence[Path], base_dir: Path
+) -> list[tuple[Path, bytes | None]]:
+    snapshots: list[tuple[Path, bytes | None]] = []
+    for path in outputs:
+        target = Path(path) if Path(path).is_absolute() else base_dir / path
+        if target.is_symlink():
+            raise RuntimeError(f"refusing to snapshot symlink optional output: {target}")
+        if target.exists():
+            if not target.is_file():
+                raise RuntimeError(f"optional output is not a regular file: {target}")
+            snapshots.append((target, target.read_bytes()))
+        else:
+            snapshots.append((target, None))
+    return snapshots
+
+
+def _restore_outputs(snapshots: Sequence[tuple[Path, bytes | None]]) -> None:
+    errors: list[str] = []
+    for target, previous in snapshots:
+        try:
+            if previous is None:
+                if target.exists() or target.is_symlink():
+                    target.unlink()
+            else:
+                if target.is_file() and not target.is_symlink():
+                    try:
+                        if target.read_bytes() == previous:
+                            continue
+                    except OSError:
+                        pass
+                write_bytes_atomic(target, previous)
+        except OSError as exc:
+            errors.append(f"{target}: {exc}")
+    if errors:
+        raise RuntimeError("failed to restore optional output(s): " + "; ".join(errors))
+
+
+def _reject_json_constant(value: str) -> Any:
+    raise ValueError(f"invalid JSON constant: {value}")
+
+
+def _validate_json_outputs(snapshots: Sequence[tuple[Path, bytes | None]]) -> str | None:
+    for target, previous in snapshots:
+        if target.suffix.lower() != ".json":
+            continue
+        if not target.exists():
+            return f"missing expected JSON output: {target}"
+        try:
+            if not target.is_file() or target.is_symlink():
+                return f"invalid JSON output (not a regular file): {target}"
+            raw = target.read_text(encoding="utf-8")
+            data = json.loads(raw, parse_constant=_reject_json_constant)
+            if (not isinstance(data, dict) or data.get("kind") != target.stem.replace("-", "_")
+                    or not isinstance(data.get("champs"), dict) or not data["champs"]):
+                return f"invalid champion artifact: {target}"
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            return f"invalid JSON output {target}: {exc}"
+    return None
 
 
 def link_local_build_inputs(source_root: Path, worktree: Path) -> None:
@@ -605,21 +674,41 @@ def resolve_comp_fit_parquet(parquet: Path | None) -> Path | None:
 
 
 def _run_optional(
-    runner: CommandRunner, command: Sequence[str], *, outputs: Sequence[Path] = ()
+    runner: CommandRunner,
+    command: Sequence[str],
+    *,
+    outputs: Sequence[Path] = (),
+    cwd: Path | None = None,
 ) -> CommandResult:
-    """Run a non-fatal build stage; memory pressure is a failure, not a crash.
+    """Run a non-fatal build stage while protecting *outputs* from partial writes.
 
-    The heavy-job monitor kills the stage and raises when the machine runs short
-    of memory.  Letting that escape would throw away a tier list that has already
-    been built, so it is reported like any other failed optional stage -- after
-    putting back the outputs the killed stage may have left half written.
+    Snapshots *outputs* under *cwd* (or ``runner.cwd`` for isolated worktrees)
+    before running *command*.  Any nonzero exit, exception (including memory
+    pressure), or invalid JSON produced on exit 0 restores the previous complete
+    files (or removes newly created files that did not exist before).  Restore
+    failures are never swallowed.
     """
+    base_dir = Path(cwd) if cwd is not None else _runner_cwd(runner)
+    snapshots = _snapshot_outputs(outputs, base_dir)
     try:
-        return runner(command)
+        result = runner(command)
     except ResourcePressure as exc:
-        if outputs:
-            runner(["git", "checkout", "HEAD", "--", *(str(path) for path in outputs)])
+        _restore_outputs(snapshots)
         return CommandResult(1, "", f"stopped for memory pressure: {exc}")
+    except Exception as exc:
+        _restore_outputs(snapshots)
+        return CommandResult(1, "", f"optional stage failed ({type(exc).__name__}): {exc}")
+    except BaseException:
+        _restore_outputs(snapshots)
+        raise
+    if result.returncode != 0:
+        _restore_outputs(snapshots)
+        return result
+    error = _validate_json_outputs(snapshots)
+    if error is not None:
+        _restore_outputs(snapshots)
+        return CommandResult(1, result.stdout, error)
+    return result
 
 
 def build_champ_archetype_fit(
@@ -749,10 +838,9 @@ def build_classic_page(
         "--recent-patches",
         str(recent_patches),
     ]
-    result = _run_optional(runner, command)
+    result = _run_optional(runner, command, outputs=CLASSIC_PAGE_OUTPUTS)
     if result.returncode != 0:
         detail = (result.stderr.strip() or result.stdout.strip())[:500]
-        runner(["git", "checkout", "HEAD", "--", *(str(path) for path in CLASSIC_PAGE_OUTPUTS)])
         print(
             "[static-site] WARN: classic page build failed; "
             f"publishing with the previous Classic page: {detail}",
