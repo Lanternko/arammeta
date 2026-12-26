@@ -26,6 +26,7 @@ import json
 import math
 import copy
 import sqlite3
+import sys
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import datetime, timezone
@@ -34,6 +35,10 @@ from pathlib import Path
 
 import click
 import httpx
+
+# Use the pinned renderer in this checkout, even with an editable live install.
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from aram_nn.gamedata import base_champion_id, iter_games
 from aram_nn.classic_positions import infer_team_positions

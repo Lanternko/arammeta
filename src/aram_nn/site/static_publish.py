@@ -563,6 +563,9 @@ def link_local_build_inputs(source_root: Path, worktree: Path) -> None:
             completed = subprocess.run(
                 ["cmd", "/c", "mklink", "/J", str(target), str(source)],
                 text=True,
+                # cmd.exe emits localized OEM text even under PYTHONUTF8.
+                encoding="oem",
+                errors="replace",
                 capture_output=True,
                 check=False,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
