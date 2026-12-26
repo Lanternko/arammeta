@@ -100,5 +100,6 @@ artifacts/
 /src/aram_nn/site/classic_status.py
 /src/aram_nn/site/column.py
 /src/aram_nn/site/destiny_page.py
+/src/aram_nn/site/home_shell.py
 /src/aram_nn/site/route_intro.py
 /src/aram_nn/site/static_og.py

@@ -55,6 +55,7 @@ COMP_FIT_PARQUET_CANDIDATES = (
     Path("data/raw/mayhem_pooled_16_10_12.parquet"),
 )
 
+HOME_ASSETS = Path("docs/assets/home")
 DEFAULT_DOC_PATHS = (
     Path("docs/index.html"),
     # Search discovery must travel with the exact public routes it describes.
@@ -93,6 +94,7 @@ DEFAULT_DOC_PATHS = (
     # omits it the freshly published index.html loads a stale script (or 404s on
     # a first-ever deploy) and the SPA never boots.
     Path("docs/assets/site.js"),
+    HOME_ASSETS,
     # Shared stylesheet for the public shells, same contract as site.js: the
     # HTML references it by content-hash ?v=, so it must ship in the same commit.
     Path("docs/assets/site.css"),
@@ -1069,7 +1071,16 @@ def publish_static_site_once(
             "classic": classic,
         }
 
-    _run_checked(runner, ["git", "add", *(str(path) for path in DEFAULT_DOC_PATHS)])
+    # A pre-ranking private pin legitimately has no home assets directory.
+    # Git rejects unknown paths. Never skip a directory the shell references.
+    root = _runner_cwd(runner)
+    staged = DEFAULT_DOC_PATHS
+    if not (root / HOME_ASSETS).is_dir():
+        index = root / "docs/index.html"
+        if index.is_file() and b"/assets/home/" in index.read_bytes():
+            raise RuntimeError("Ranking page references missing home assets")
+        staged = tuple(path for path in staged if path != HOME_ASSETS)
+    _run_checked(runner, ["git", "add", *(str(path) for path in staged)])
     _run_checked(runner, ["git", "commit", "-m", message])
     merged = push_with_upstream_merge(
         runner, branch, detached=_detached_target_branch is not None
