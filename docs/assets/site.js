@@ -106,6 +106,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         } catch {}
     }
 
+    let activePayloadVersion = '';
     async function loadSitePayload(url) {
         // Resolve against window.location.origin — NOT document.baseURI.
         // Local previews (and production HTML) ship
@@ -126,7 +127,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
         // revalidation on every visit and dominated /zh-CN bounce load time.
         // Build stamps the URL with a payload-content version so every changed
         // model/data publish busts cache, including multiple publishes per day.
-        const response = await fetch(resolved);
+        const asset = new URL(resolved);
+        const version = activePayloadVersion;
+        if (version && asset.origin === window.location.origin && asset.pathname.startsWith('/api/')
+            && !asset.searchParams.has('v')) asset.searchParams.set('v', version);
+        const response = await fetch(asset.href);
         if (!response.ok) {
             throw new Error(`payload ${response.status}: ${resolved}`);
         }
@@ -135,6 +140,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // Desktop recommender WebView page: one champion's detail, nothing else.
     const IS_EMBED = document.documentElement.getAttribute('data-embed') === 'champion';
     const DATA = await loadSitePayload(__BUILD.payload || 'api/tier-list.json');
+    // A cached shell may receive a newer release. Bind dependent requests and
+    // score submissions to the data we actually rendered.
+    activePayloadVersion = DATA.detailVersion || '';
     // Champion icons: the DDragon square (info.image). The HD splash re-crops in
     // docs/assets/champ-icons (scripts/build_champion_icons.py) were retired
     // 2026-12-04: they read washed out next to the original icon art.
@@ -296,10 +304,19 @@ const feedbackFab = document.querySelector('.feedback-fab');
             if (!IS_EMBED && document.querySelector('.view-champ.is-active')) renderChampPage(champPageSlugNow, true);
         } catch {}
     };
-    const secondaryFetches = [
-        loadSitePayload('api/champ-archetype-fit.json').then(d => { ARCHFIT = d; mergeArchFit(d); onSecondaryDataMerged(); }).catch(() => { ARCHFIT = null; }),
-        loadSitePayload('api/champ-empirical-axes.json').then(d => { mergeAxes(d); onSecondaryDataMerged(); }).catch(() => {}),
-    ];
+    let empiricalDataMissing = false;
+    async function loadEmpiricalData(url, merge) {
+        try {
+            const result = await loadSitePayload(url);
+            if (!result || !result.champs || !Object.keys(result.champs).length) throw new Error('Missing champions');
+            merge(result);
+        } catch {
+            empiricalDataMissing = true;
+        }
+        onSecondaryDataMerged();
+    }
+    loadEmpiricalData('api/champ-archetype-fit.json', d => { ARCHFIT = d; mergeArchFit(d); });
+    loadEmpiricalData('api/champ-empirical-axes.json', mergeAxes);
     if (wantCnNamesEarly) {
         // CN names ARE first-paint copy for /zh-CN shares — keep that one blocking.
         await loadSitePayload('api/names-zh-cn.json').then(d => { NAMES_ZH_CN = d; attachCnNames(); }).catch(() => { NAMES_ZH_CN = null; });
@@ -758,6 +775,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     <h3>${escHtml(copy.compFitTitle)}</h3>
                     <span class="section-meta">${escHtml(copy.compFitMeta)}</span>
                 </div>
+                ${empiricalDataMissing ? `<p class="section-meta" role="status">${escHtml(pickLang('部分能力資料暫時無法載入，請稍後重新整理。', 'Some ability data is unavailable. Reload to try again.'))}</p>` : ''}
                 <div class="comp-fit-main">
                     <div class="comp-fit-radar">${radar}</div>
                     <div class="comp-fit-side">
@@ -1153,6 +1171,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
             gameSubmitOk: ovr => `已上傳 · 平均 OVR ${ovr}`,
             gameSubmitKept: ovr => `已上榜 · OVR ${ovr}`,
             gameSubmitFail: '上傳失敗，請稍後再試',
+            gameVersionMismatch: '計分版本不同，這次成績未上傳。請稍後重試，若仍未同步，請重新整理再挑戰。',
+            gameBoardStale: '顯示上次記錄的成績，計分版本尚未同步。',
             gameSubmitDup: '這組成績已上榜，不能重傳同一局',
             gameSubmitLocked: '本局已上傳',
             gameRestart: '再來一輪（5 回合）',
@@ -1502,6 +1522,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
             gameSubmitOk: ovr => `Submitted · avg OVR ${ovr}`,
             gameSubmitKept: ovr => `On board · OVR ${ovr}`,
             gameSubmitFail: 'Submit failed — try again later',
+            gameVersionMismatch: 'Scoring versions differ. Your score was not submitted. Retry shortly, then refresh to start a new run if needed.',
+            gameBoardStale: 'Showing saved scores while scoring data syncs.',
             gameSubmitDup: 'This run is already on the board — cannot re-upload the same score',
             gameSubmitLocked: 'Already submitted this run',
             gameRestart: 'Play again (5 rounds)',
@@ -7619,6 +7641,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         boardLoaded: false,
         boardLoading: false,
         boardError: '',
+        boardStale: false,
         boardEntries: null,
         boardTotal: 0,
         boardPatch: '',
@@ -7812,6 +7835,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
 
     function metaPickSnapshotPatch() {
         return String((DATA && (DATA.patch_prefix || DATA.patch)) || '').trim();
+    }
+
+    function metaPickScoreVersion() {
+        return DATA.team_score?.score_version
+            || `legacy-additive:${metaPickSnapshotPatch()}:${DATA.detailVersion || 'unversioned'}`;
     }
 
     /** Canonical numeric/string sort so Meta Pick est-WR is order-invariant. */
@@ -8276,6 +8304,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
             nickname: nick.text,
             main_id: mainId,
             patch,
+            score_version: metaPickScoreVersion(),
+            detail_version: DATA.detailVersion,
             rounds: metaPickSession.rounds.map(r => ({
                 pool_ids: r.pool_ids,
                 picked_ids: r.picked_ids,
@@ -8294,7 +8324,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 const detailStr = String(detail);
                 metaPickSession.submitState = 'err';
                 // Server 409 on same-run / different-nickname (and related integrity races).
-                if (res.status === 409 && /already submitted|換暱稱|nickname/i.test(detailStr)) {
+                if (res.status === 409 && /version mismatch|patch mismatch/i.test(detailStr)) {
+                    metaPickSession.submitMessage = copy.gameVersionMismatch;
+                } else if (res.status === 409 && /already submitted|換暱稱|nickname/i.test(detailStr)) {
                     metaPickSession.submitMessage = copy.gameSubmitDup || detailStr;
                 } else {
                     metaPickSession.submitMessage = detailStr;
@@ -8359,11 +8391,14 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const patch = metaPickSnapshotPatch();
         const q = patch ? `?patch=${encodeURIComponent(patch)}&limit=50` : '?limit=50';
         try {
-            const res = await fetch(`${base}/api/meta-pick/leaderboard${q}`);
+            const res = await fetch(`${base}/api/meta-pick/leaderboard${q}`, { cache: 'no-store' });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             metaPickSession.boardLoaded = true;
             metaPickSession.boardError = '';
+            metaPickSession.boardStale = !!(data.stale
+                || (data.score_version && data.score_version !== metaPickScoreVersion())
+                || (data.detail_version && data.detail_version !== DATA.detailVersion));
             metaPickSession.boardEntries = Array.isArray(data.entries) ? data.entries : [];
             metaPickSession.boardTotal = Number(data.total) || metaPickSession.boardEntries.length;
             metaPickSession.boardPatch = String(data.patch || patch || '');
@@ -8382,8 +8417,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!body) return;
         const copy = tr();
         const entries = metaPickSession.boardEntries || [];
+        const status = metaPickSession.boardStale
+            ? `<p role="status" class="game-board-meta">${escHtml(copy.gameBoardStale)}</p>` : '';
         if (!entries.length) {
-            body.innerHTML = `<p class="game-board-empty">${escHtml(copy.gameBoardEmpty || 'No scores yet')}</p>`;
+            body.innerHTML = status || `<p class="game-board-empty">${escHtml(copy.gameBoardEmpty || 'No scores yet')}</p>`;
             return;
         }
         const rows = entries.map((e, i) => {
@@ -8426,7 +8463,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             ? escHtml(displayPatch(metaPickSession.boardPatch))
             : '';
         body.innerHTML = (
-            (patchLabel ? `<div class="game-board-meta">${escHtml(copy.gameBoardPatch || 'Patch')} ${patchLabel}</div>` : '')
+            status + (patchLabel ? `<div class="game-board-meta">${escHtml(copy.gameBoardPatch || 'Patch')} ${patchLabel}</div>` : '')
             + `<table class="game-board-table">`
             + `<thead><tr>`
             + `<th>#</th>`
