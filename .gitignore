@@ -102,4 +102,5 @@ artifacts/
 /src/aram_nn/site/destiny_page.py
 /src/aram_nn/site/home_shell.py
 /src/aram_nn/site/route_intro.py
+/src/aram_nn/site/site_styles.py
 /src/aram_nn/site/static_og.py
