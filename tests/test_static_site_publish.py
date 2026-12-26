@@ -152,6 +152,7 @@ class StaticSitePublishTests(unittest.TestCase):
                 # External app script: the shell references it by content-hash
                 # ?v=, so it must ship in the same publish as index.html.
                 "docs/assets/site.js",
+                "docs/assets/home",
                 "docs/assets/site.css",
                 "docs/assets/app-shell.html",
                 "docs/embed/champion/index.html",
