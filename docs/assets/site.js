@@ -3379,7 +3379,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return pickLang(words[0], words[1]);
     }
 
-    function buildChampAugTable(top, extraHtml = '', destinyItem = null) {
+    function buildChampAugTable(top, extraHtml = '', destinyItem = null, championId = '') {
         const copy = tr();
         // Same slash slab and wording as the 增幅池 rarity filter; the empty key is
         // "All" (every rarity in one grid, ranked together).
@@ -3425,9 +3425,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const destinyPrevLabel = () => pickLang('上版資料', 'previous patch');
         const destinyText = () =>
             (destiny && destiny.prev ? `${destinyLine()} ${destinyPrevLabel()}` : destinyLine());
+        const prefix = currentLang === 'en' ? '/en' : currentLang === 'zh-CN' ? '/zh-cn' : '';
         const destinyTextHtml = () => {
             const line = escHtml(destinyLine());
-            const prefix = currentLang === 'en' ? '/en' : currentLang === 'zh-CN' ? '/zh-cn' : '';
             const all = ` <a class="destiny-all" href="${prefix}/augments/weapon-of-destiny/">${escHtml(pickLang('全部英雄', 'All champions'))}</a>`;
             return (destiny && destiny.prev
                 ? `${line} <span class="destiny-prev">${escHtml(destinyPrevLabel())}</span>`
@@ -3480,6 +3480,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                     </div>
                     ${v.desc ? `<p class="aug-detail-desc">${formatDescriptionInlineHtml(v.desc)}</p>` : ''}
                     ${isDestiny(e) ? `<p class="aug-detail-destiny">${destinyTextHtml()}</p>` : ''}
+                    ${String(e.id) === '2087' ? `<a class="archmage-link" href="${prefix}/augments/archmage/?champ=${encodeURIComponent(championId)}">${pickLang('大法師模擬器', 'Archmage calculator')}</a>` : ''}
                     <dl class="aug-detail-stats">
                         <div class="wr-${wrToneTier(e)}"><dt>${escHtml(pickLang('勝率', 'Win rate'))}</dt><dd>${pct(e.wr)}</dd></div>
                         <div><dt>${escHtml(pickLang('選用率', 'Pick rate'))}</dt><dd>${pct(pickRate)}</dd></div>
@@ -6075,7 +6076,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                         <span class="meta-help-wrap">
                             <button class="meta-help" type="button" aria-label="${escHtml(augRankTip)}">?</button>
                             <span class="meta-help-tip" role="tooltip">${escHtml(augRankTip)}</span>
-                        </span>`, info.destinyItem)}
+                        </span>`, info.destinyItem, cid)}
                     ${buildSetSummary(setTop)}
                 </div>
             </div>

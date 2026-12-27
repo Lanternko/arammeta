@@ -6821,6 +6821,11 @@
     /* ---- 增幅 view submodes (增幅榜 / 增幅池): own class so the Game click
        handler never sees it. ---- */
     .aug-mode-panel[hidden] { display: none !important; }
+    .aug-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 18px; }
+    .aug-tools .aug-mode-tabs { margin: 0; }
+    .archmage-link { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; color: var(--accent); font: 600 14px/1.4 var(--font-ui); text-decoration: none; }
+    .archmage-link::after { content: '→'; }
+    .archmage-link:is(:hover, :focus-visible) { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
 
     /* ---- 增幅池: one flat lookup panel + hairline-separated reference sections.
        Weight bars carry a scan-aid hue (AD / AP / CD / support / function / gold / tank).

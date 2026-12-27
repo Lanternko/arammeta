@@ -20,6 +20,13 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://arammeta.com/augments/" />
   </url>
   <url>
+    <loc>https://arammeta.com/augments/archmage/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arammeta.com/en/augments/archmage/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arammeta.com/augments/archmage/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://arammeta.com/zh-cn/augments/archmage/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://arammeta.com/augments/archmage/" />
+  </url>
+  <url>
     <loc>https://arammeta.com/augments/pools/</loc>
     <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://arammeta.com/en/augments/pools/" />
@@ -1499,6 +1506,13 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arammeta.com/augments/" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://arammeta.com/zh-cn/augments/" />
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://arammeta.com/augments/" />
+  </url>
+  <url>
+    <loc>https://arammeta.com/en/augments/archmage/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arammeta.com/en/augments/archmage/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arammeta.com/augments/archmage/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://arammeta.com/zh-cn/augments/archmage/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://arammeta.com/augments/archmage/" />
   </url>
   <url>
     <loc>https://arammeta.com/en/augments/pools/</loc>
@@ -3016,6 +3030,13 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arammeta.com/augments/" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://arammeta.com/zh-cn/augments/" />
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://arammeta.com/augments/" />
+  </url>
+  <url>
+    <loc>https://arammeta.com/zh-cn/augments/archmage/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arammeta.com/en/augments/archmage/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arammeta.com/augments/archmage/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://arammeta.com/zh-cn/augments/archmage/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://arammeta.com/augments/archmage/" />
   </url>
   <url>
     <loc>https://arammeta.com/zh-cn/augments/pools/</loc>
