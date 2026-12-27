@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any
 
+from .access_log import private_access_log
 from .db import count_games, insert_public_games, latest_patch_prefix
 from .events import (
     DEFAULT_EVENTS_DB,
@@ -70,7 +71,8 @@ async def lifespan(app: FastAPI):
     app.state.snapshot_mirror = mirror
     worker = start_discord_worker(_feedback_db())
     try:
-        yield
+        with private_access_log(app):
+            yield
     finally:
         if refresh:
             refresh.cancel()

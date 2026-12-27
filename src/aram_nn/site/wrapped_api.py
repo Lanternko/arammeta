@@ -30,6 +30,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from aram_nn.lcu import player_wrapped as pw
 from aram_nn.lcu.riot_id_index import RiotIdIndex, RiotIdIndexUnavailable
 
+from .access_log import private_access_log
 from .meta_pick import InProcessRateLimiter, client_key_from_request
 from .wrapped_cards import (
     DEFAULT_STYLE,
@@ -890,7 +891,8 @@ def create_wrapped_app(
     async def lifespan(_app: FastAPI):
         svc.ensure_loaded()
         try:
-            yield
+            with private_access_log(_app):
+                yield
         finally:
             svc.shutdown()
 

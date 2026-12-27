@@ -64,6 +64,7 @@ Crawler 通知（Task Scheduler）
    核對 `GET /api/meta-pick/ready` 的 `ok` 和 `sync`，並核對 `score_version`、`detail_version` 與正式站 `api/tier-list.json`。前端送出兩個版本欄位且已完成資料發布驗證後，才在 launcher 設定 `ARAM_META_PICK_REQUIRE_VERSION=1`。異版回 409，不寫入。變更 launcher 時一併重啟 parent，不能只重啟子程序。
 3. 查 `meta_pick_api.err.log` 與 parent／child 關係。缺本機 launcher 或 log 就記為待驗。年度回顧另有 wrapped-runtime，勿混用。靜態頁發布不授權重啟服務，診斷時不要終止程序。
 4. Wrapped runtime 更新後先跑 `python scripts/build_tier_list.py --prepare-web` 備齊私有模板，再切換服務。以 `/api/wrapped/health` 檢查程序存活，`/api/wrapped/ready` 檢查資料庫、索引與工作程序，禁止用玩家查詢當探針。索引故障回 503 並附 `Retry-After`，不快取成查無玩家。
+5. 兩支 API 都要啟用 Uvicorn lifespan。存取紀錄在 lifespan 內以 UTC 時間取代來源 IP，網址只記路由模板，未匹配的路徑記為 `/unmatched`。兩支服務都不使用 WebSocket，省略握手紀錄。重啟後呼叫 health，以程式檢查該筆紀錄的位址欄為 UTC 時間，且路徑沒有查詢字串。舊紀錄可能含玩家查詢字串，僅限本機處理。
 
 ### 網站資料備份與回復
 
