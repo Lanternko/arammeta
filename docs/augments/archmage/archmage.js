@@ -13,7 +13,7 @@ export function mount(host, data) {
     const t = (tw, cn, en) => lang === 'en' ? en : lang === 'zh-Hans' ? cn : tw;
     const $ = selector => host.querySelector(selector);
     const list = Object.entries(champions).map(([id, c]) => ({
-        id, name: c.name, icon: c.icon, index: normalize(c.name + ' ' + c.search),
+        id, name: c.name, icon: c.icon, tags: c.tags, index: normalize(c.name + ' ' + c.search),
     })).sort((a, b) => a.name.localeCompare(b.name, lang));
     const initial = new URLSearchParams(location.search).get('champ');
     const fallback = Object.hasOwn(champions, '22') ? '22' : list[0]?.id;
@@ -22,6 +22,13 @@ export function mount(host, data) {
         return;
     }
     const champion = t('英雄', '英雄', 'Champion');
+    const searchLabel = t('搜尋英雄', '搜索英雄', 'Search champions');
+    const roles = [
+        ['', t('全部', '全部', 'All')], ['Assassin', t('刺客', '刺客', 'Assassin')],
+        ['Fighter', t('戰士', '战士', 'Fighter')], ['Mage', t('法師', '法师', 'Mage')],
+        ['Marksman', t('射手', '射手', 'Marksman')], ['Support', t('輔助', '辅助', 'Support')],
+        ['Tank', t('坦克', '坦克', 'Tank')],
+    ];
     const haste = t('技能急速', '技能急速', 'Ability haste');
     const bonusR = t('額外大絕急速', '额外大招急速', 'Bonus ultimate haste');
     const rank = t('技能等級', '技能等级', 'Spell rank');
@@ -43,15 +50,23 @@ export function mount(host, data) {
         </div>
         <div class="am-workspace">
             <div class="am-config">
-                <div class="am-picker">
-                    <button id="am-choose" aria-expanded="false" aria-controls="am-menu"></button>
-                    <div id="am-menu" hidden>
-                        <input type="search" id="am-query" autocomplete="off" role="combobox" aria-expanded="true"
-                            aria-autocomplete="list" aria-controls="am-list" aria-label="${champion}"
-                            placeholder="${t('搜尋英雄', '搜索英雄', 'Search champions')}">
-                        <div id="am-list" role="listbox" aria-label="${champion}"></div>
+                <button id="am-choose" aria-haspopup="dialog" aria-controls="am-menu"></button>
+                <dialog id="am-menu" aria-labelledby="am-picker-title">
+                    <div class="am-picker-head">
+                        <h2 id="am-picker-title">${t('選擇英雄', '选择英雄', 'Champions')}</h2>
+                        <span id="am-count" role="status"></span>
+                        <button id="am-close" aria-label="${t('關閉', '关闭', 'Close')}">×</button>
                     </div>
-                </div>
+                    <input class="header-search-input" type="search" id="am-query" autocomplete="off"
+                        spellcheck="false" aria-controls="am-list" aria-label="${searchLabel}"
+                        placeholder="${t('搜尋英雄名稱、英文或別名', '搜索英雄名称、英文或别名', 'Search by name or alias')}">
+                    <div class="am-roles" role="group" aria-label="${t('依職業篩選', '按职业筛选', 'Filter by role')}">
+                        ${roles.map(([role, label]) => `<button data-role="${role}" aria-label="${label}" title="${label}">
+                            <span class="role-seg-icon role-seg-${role.toLowerCase() || 'all'}" aria-hidden="true"></span>
+                            <span>${label}</span></button>`).join('')}
+                    </div>
+                    <div id="am-list" role="group" aria-label="${champion}"></div>
+                </dialog>
                 <div class="am-haste">
                     <label for="am-haste">${haste}</label>${input('haste', haste, 220)}
                     <input id="am-slider" type="range" min="0" max="500" step="1" aria-label="${haste}" value="220">
@@ -86,7 +101,7 @@ export function mount(host, data) {
             <small>${t('隨機單中大混戰', '海克斯大乱斗', 'ARAM Mayhem')} · ${esc(version.replace(/^16\.(\d+)\.\d+$/, '26.$1'))} · Riot Data Dragon / CommunityDragon</small>
         </div>`;
 
-    let spells, ranks, selected, rewind;
+    let spells, ranks, selected, rewind, currentId;
     const fields = ['haste', 'Q', 'W', 'E', 'ult', 'time'].map(id => $('#am-' + id));
     const pairButtons = Array.from(host.querySelectorAll('[data-pair]'));
     const read = field => Math.min(Number(field.max), Math.max(0, field.valueAsNumber || 0));
@@ -173,6 +188,7 @@ export function mount(host, data) {
     }
     function choose(id) {
         const champ = champions[id];
+        currentId = id;
         spells = champ.spells;
         // 16.24 ZileanW.CooldownReduction, applied only to his other basic spells.
         rewind = id === '26' ? 10 : 0;
@@ -187,7 +203,7 @@ export function mount(host, data) {
             selected = costs.indexOf(Math.min(...costs));
         }
         $('#am-choose').innerHTML = `<img src="${esc(champ.icon)}" alt=""><span>${esc(champ.name)}</span>
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m4 7 5 5 5-5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>`;
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="5.8"/><path d="m12 12 5.5 5.5"/></svg>`;
         $('#am-choose').setAttribute('aria-label', champion + ' · ' + champ.name);
         const kinds = {
             special: t('特殊', '特殊', 'Special'),
@@ -241,72 +257,78 @@ export function mount(host, data) {
         render();
     });
 
-    const picker = $('.am-picker');
-    const trigger = $('#am-choose');
     const menu = $('#am-menu');
     const query = $('#am-query');
     const options = $('#am-list');
-    let highlighted = 0;
-    function closePicker(focus) {
-        menu.hidden = true;
-        trigger.setAttribute('aria-expanded', 'false');
-        if (focus) trigger.focus({ preventScroll: true });
-    }
-    function highlight(index) {
-        const rows = options.querySelectorAll('[role=option]');
-        if (!rows.length) {
-            query.removeAttribute('aria-activedescendant');
-            return;
-        }
-        rows[highlighted]?.setAttribute('aria-selected', 'false');
-        highlighted = (index + rows.length) % rows.length;
-        const row = rows[highlighted];
-        row.setAttribute('aria-selected', 'true');
-        query.setAttribute('aria-activedescendant', row.id);
-        row.scrollIntoView({ block: 'nearest' });
-    }
+    const filters = Array.from(menu.querySelectorAll('[data-role]'));
+    let role = '';
     function search() {
         const key = normalize(query.value);
-        const matches = list.filter(c => c.index.includes(key));
+        const matches = list.filter(c => (!role || c.tags.includes(role)) && c.index.includes(key));
         if (key) matches.sort((a, b) => Number(b.index.startsWith(key)) - Number(a.index.startsWith(key)));
-        options.innerHTML = matches.map(c => `<div role="option" aria-selected="false" id="am-champ-${c.id}" data-champ="${c.id}">
-            <img loading="lazy" src="${esc(c.icon)}" alt="">${esc(c.name)}</div>`).join('') ||
-            `<p role="status">${t('找不到英雄', '找不到英雄', 'No champions found')}</p>`;
-        highlight(0);
+        $('#am-count').textContent = matches.length + ' / ' + list.length;
+        options.innerHTML = matches.map((c, i) => `<button data-champ="${c.id}" title="${esc(c.name)}"
+            aria-current="${c.id === currentId}" tabindex="${i ? -1 : 0}">
+            <img loading="lazy" src="${esc(c.icon)}" alt=""><span>${esc(c.name)}</span></button>`).join('') ||
+            `<p>${t('找不到英雄，請換個關鍵字或職業。', '找不到英雄，请换个关键词或职业。', 'No champions found. Try another name or role.')}</p>`;
+        options.scrollTop = 0;
     }
-    function selectOption(row) {
+    function setRole(next) {
+        role = next;
+        filters.forEach(button => button.setAttribute('aria-pressed', button.dataset.role === role));
+        search();
+    }
+    function openPicker() {
+        query.value = '';
+        setRole('');
+        // Avoid covering the roster with a virtual keyboard on touch screens.
+        query.autofocus = !matchMedia('(pointer: coarse)').matches;
+        menu.showModal();
+    }
+    $('#am-choose').addEventListener('click', openPicker);
+    document.querySelector('.header-search-toggle[aria-controls="am-menu"]')?.addEventListener('click', openPicker);
+    $('#am-close').addEventListener('click', () => menu.close());
+    menu.addEventListener('click', event => {
+        if (event.target !== menu) return;
+        const rect = menu.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom) menu.close();
+    });
+    filters.forEach(button => button.addEventListener('click', () => setRole(button.dataset.role)));
+    query.addEventListener('input', search);
+    query.addEventListener('keydown', event => {
+        if (event.isComposing) return;
+        if (event.key === 'Enter') options.querySelector('button')?.click();
+        else if (event.key === 'ArrowDown') options.querySelector('button')?.focus();
+        else return;
+        event.preventDefault();
+    });
+    options.addEventListener('keydown', event => {
+        if (!event.key.startsWith('Arrow')) return;
+        const buttons = Array.from(options.children);
+        const index = buttons.indexOf(event.target);
+        if (index < 0) return;
+        const columns = getComputedStyle(options).gridTemplateColumns.split(' ').length;
+        const delta = { ArrowUp: -columns, ArrowDown: columns, ArrowLeft: -1, ArrowRight: 1 };
+        event.preventDefault();
+        const next = index + delta[event.key];
+        if (next < 0) query.focus();
+        else if (buttons[next]) {
+            options.querySelector('[tabindex="0"]').tabIndex = -1;
+            buttons[next].tabIndex = 0;
+            buttons[next].focus();
+        }
+    });
+    options.addEventListener('click', event => {
+        const row = event.target.closest('[data-champ]');
         if (!row) return;
+        menu.close();
         const id = row.dataset.champ;
-        closePicker(true);
+        if (id === currentId) return;
         choose(id);
         const url = new URL(location.href);
         url.searchParams.set('champ', id);
         history.replaceState(null, '', url);
-    }
-    trigger.addEventListener('click', () => {
-        if (!menu.hidden) return closePicker(false);
-        menu.hidden = false;
-        trigger.setAttribute('aria-expanded', 'true');
-        query.value = '';
-        query.focus();
-        search();
-    });
-    query.addEventListener('input', search);
-    query.addEventListener('keydown', event => {
-        if (event.isComposing) return;
-        if (event.key === 'Escape') closePicker(true);
-        else if (event.key === 'ArrowDown') highlight(highlighted + 1);
-        else if (event.key === 'ArrowUp') highlight(highlighted - 1);
-        else if (event.key === 'Enter') selectOption(options.querySelector('[aria-selected=true]'));
-        else return;
-        event.preventDefault();
-    });
-    options.addEventListener('click', event => selectOption(event.target.closest('[data-champ]')));
-    document.addEventListener('pointerdown', event => {
-        if (!picker.contains(event.target)) closePicker(false);
-    });
-    document.addEventListener('focusin', event => {
-        if (!picker.contains(event.target)) closePicker(false);
     });
     $('#am-reset').addEventListener('click', () => {
         fields.forEach(field => { field.value = field.defaultValue; });
