@@ -91,10 +91,12 @@ artifacts/
 /.web-ready
 /scripts/templates/
 /scripts/_web_build.py
+/scripts/build_archmage_data.py
 /scripts/build_site_assets.py
 /scripts/build_wrapped_page.py
 /scripts/build_wrapped_search.py
 /scripts/tierlist_render.py
+/src/aram_nn/site/archmage_page.py
 /src/aram_nn/site/champion_analysis.py
 /src/aram_nn/site/champion_shell.py
 /src/aram_nn/site/classic_status.py
