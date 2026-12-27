@@ -11400,7 +11400,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const lang = currentLang;
         if (!destinyLoads.has(lang)) {
             const root = location.origin + '/augments/weapon-of-destiny/';
-            const version = '3e0552f92ab8';
+            const version = '456ffb52ca52';
             const url = location.origin + pathForRoute('destiny') + 'view.json?v='
                 + version + '-' + encodeURIComponent(DATA.detailVersion || '');
             const pending = Promise.all([import(root + 'view.js?v=' + version),
