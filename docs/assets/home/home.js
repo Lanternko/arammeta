@@ -942,18 +942,17 @@
         host.append(aside);
         pushInlineAd(aside);
     }
-    // Banners below T3 and below the last tier. Each keeps one node across
+    // The banner below T3 joins the home one. Each keeps one node across
     // filtering and route changes. Every list ad hides together with the tier
     // above it, and a search keeps only the first, so none precedes the results.
     function syncTierAds() {
         if (!AD_INLINE) return;
         const tiers = [...document.querySelectorAll('#view-home .main-col > .tier-block')];
-        const last = tiers[tiers.length - 1];
         const t3 = tiers.find(tier => tier.dataset.tier === 'T3');
         const home = document.querySelector('[data-ad-host="home"]');
         const searching = Boolean(filterState.q.trim());
         let shown = 0;
-        [['home', home && home.previousElementSibling], ['tier-t3', t3 === last ? null : t3], ['tier-end', last]].forEach(([name, tier]) => {
+        [['home', home && home.previousElementSibling], ['tier-t3', t3]].forEach(([name, tier]) => {
             if (!tier) return;
             let host = document.querySelector(`[data-ad-host="${name}"]`);
             if (!host) {
