@@ -74,12 +74,12 @@ def test_destiny_pages_list_each_champion_in_three_locales(tmp_path):
     assert len(pages) == 3
     for page in pages:
         view = json.loads(page.with_name("view.json").read_text(encoding="utf-8"))
-        assert list(view["champs"]) == ["1", "10"]
+        assert list(view["champs"]) == ["1", "10", "2"] and not view["champs"]["2"]["i"]
         assert "class='dw-page'" in view["layout"] and "<script" not in view["layout"]
     assert (tmp_path / "augments/weapon-of-destiny/view.js").is_file()
     zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "<h1>命定武器</h1>" in zh
-    assert zh.count("class='dw-tile'") == 2 and "歐拉夫" not in zh
+    assert zh.count("class='dw-tile'") == 2 and "data-c='2'" not in zh and "歐拉夫" in _data(zh)["champs"]["2"]["k"]
     assert zh.index("安妮") < zh.index("凱爾")  # strongest gain first
     assert "<span class='dw-tile-v is-hot'>+6.6%</span>" in zh
     # The portrait is a real link; view.js opens the comparison sheet over it.
@@ -125,24 +125,20 @@ def test_destiny_view_model_extracts_summary_slots_and_omits_raw_counts():
     assert vm["rows"][1]["item_ids"] == ["3032", "3089"]
 
 
-def test_destiny_seo_titles_and_faq_jsonld_in_three_locales(tmp_path):
+def test_destiny_seo_titles_and_breadcrumb_jsonld_in_three_locales(tmp_path):
     (tmp_path / "api").mkdir()
     (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
     write_destiny_pages(tmp_path)
 
     en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
-    assert "<title>Weapon of Destiny Best Items — ARAM Mayhem Patch 26.23 · arammeta</title>" in en
+    assert "<title>Weapon of Destiny Recommended Items — ARAM Mayhem Patch 26.23 · arammeta</title>" in en
     assert "og:locale' content='en_US'" in en
     assert "twitter:card' content='summary'" in en
     assert "3255020" not in en and "1881807" not in en
 
     ld_blocks = re.findall(r"<script type='application/ld\+json'>(.*?)</script>", en)
-    assert len(ld_blocks) == 2
-    faq_ld = json.loads(ld_blocks[1])
-    assert faq_ld["@type"] == "FAQPage"
-    assert len(faq_ld["mainEntity"]) == 3
-    assert "52.7%" in faq_ld["mainEntity"][1]["acceptedAnswer"]["text"]
-    assert "49.1%" in faq_ld["mainEntity"][1]["acceptedAnswer"]["text"]
+    assert len(ld_blocks) == 1 and json.loads(ld_blocks[0])["@type"] == "BreadcrumbList"
+    assert "FAQPage" not in en
 
     zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "<title>命定武器推薦裝備 — ARAM 大亂鬥 26.23 · arammeta</title>" in zh
@@ -218,15 +214,14 @@ def test_traps_start_from_the_most_picked_item(tmp_path):
     assert trap.index("<b>55.0%</b><small>61.0%</small>") < trap.index("<b>61.2%</b><small>25.4%</small>")
 
 
-def test_destiny_page_renders_rounds_faq_footer_and_beacon(tmp_path):
+def test_destiny_page_renders_rounds_guides_footer_and_beacon(tmp_path):
     (tmp_path / "api").mkdir()
     (tmp_path / "api" / "tier-list.json").write_text(json.dumps(_payload()), encoding="utf-8")
     write_destiny_pages(tmp_path, footer_html={"zh-Hant": "<footer class='directory'>x</footer>"})
 
     en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
-    # Three questions match the FAQPage JSON-LD; the fourth fold is the method.
-    assert "<section class='dw-faq'" in en and en.count("class='dw-faq-item'") == 4
-    assert "How does Weapon of Destiny work in ARAM Mayhem?" in en
+    assert "<section class='dw-related'" in en and en.count("class='dw-related-link'") == 3
+    assert "/en/augments/archmage/" in en
     assert "officially involved in" in en
     assert "static.cloudflareinsights.com/beacon.min.js" in en
     assert ">Round 1<" in en and ">52.7%</text>" in en
@@ -235,7 +230,7 @@ def test_destiny_page_renders_rounds_faq_footer_and_beacon(tmp_path):
 
     zh = (tmp_path / "augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "static.cloudflareinsights.com/beacon.min.js" in zh
-    assert "第1回合" in zh and "第4回合" in zh and "常見問題" in zh
+    assert "第1回合" in zh and "第4回合" in zh and "相關攻略" in zh
     assert "<footer class='directory'>x</footer><div class='disclaimer'>" in zh
     assert "正式參與製作或管理" in zh
 
