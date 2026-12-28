@@ -176,14 +176,16 @@
     .dw-go { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 10px; border-top: 1px solid var(--border); color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; }
     .dw-go:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-    .dw-faq { max-width: 72ch; margin-top: 40px; }
-    .dw-faq h2 { margin: 0 0 12px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
-    .dw-faq-item { border-bottom: 1px solid var(--border); }
-    .dw-faq-item summary { padding: 12px 0; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
-    .dw-faq-item summary::-webkit-details-marker { display: none; }
-    .dw-faq-item summary:hover { color: var(--accent-soft); }
-    .dw-faq-item summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .dw-faq-item p { margin: 0 0 14px; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
+    .dw-badges { display: block; font-size: 12px; font-weight: 500; line-height: 1.45; color: var(--text-muted); }
+    .is-rec .dw-badges { color: var(--accent-soft); }
+    .dw-tip-note { max-width: 320px; white-space: normal; margin: 12px 0 0; line-height: 1.55; font-size: 13px; color: var(--text-muted); }
+    .dw-related { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 18px; }
+    .dw-related h2 { margin: 0; font-size: 14px; color: var(--text-muted); }
+    .dw-related-list { display: flex; flex-wrap: wrap; column-gap: 28px; }
+    .dw-related-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-soft); text-decoration: none; font-size: 15px; }
+    .dw-related-link::after { content: "→"; margin-left: 8px; }
+    .dw-related-link:hover { text-decoration: underline; }
+    .dw-related-link:focus-visible { outline: 2px solid var(--accent); }
     .dw-links { margin-top: 12px; }
     .dw-links .dw-go { margin: 0; min-height: 42px; }
     .dw-flow:not([hidden]) { display: flow-root; }
@@ -244,6 +246,27 @@
         .dw-tiles, .dw-results:not(.is-cards) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         .dw-trap, .dw-trap-head { grid-template-columns: 32px minmax(0, 1fr) 80px 6px 80px; gap: 6px; }
         .dw-pair { gap: 6px; }
+    }
+
+    @media (min-width: 721px) and (max-width: 1200px) {
+        .dw-page .dw-toolbar .role-chips { flex: 1 1 420px; max-width: 100%; }
+        .dw-page .dw-toolbar .chip-label { display: none; }
+        .dw-page .dw-toolbar .dw-search-wrap { flex: 0 1 220px; }
+        .dw-page .dw-toolbar .role-seg-bar { width: auto; }
+    }
+    @media (max-width: 1200px) {
+        .dw-page .filter-bar.dw-toolbar { flex-wrap: wrap; }
+        .dw-page .dw-toolbar .role-chips { flex-wrap: wrap; min-width: 0; }
+        .dw-page .dw-toolbar .role-seg-bar { max-width: 100%; min-width: 0; flex-wrap: wrap !important; }
+        .dw-page .dw-tip { overflow: auto; }
+        .dw-page .dw-tip-key > div { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    }
+    @media (max-width: 380px) {
+        .dw-page .dw-toolbar .role-chips { width: 100%; }
+        .dw-page .dw-tabbar .aug-mode-tabs > .dw-tab { padding-inline: 6px !important; font-size: 12px !important; white-space: normal; line-height: 1.2; min-width: 0; }
+        .dw-page .dw-tabbar .aug-mode-tabs { min-width: 0; flex-shrink: 1; }
+        .dw-page .dw-overall { flex-direction: column; align-items: flex-end; gap: 0; }
+        .dw-page .dw-small { grid-template-columns: minmax(0, 1fr); }
     }
 
     /* Static information pages. */

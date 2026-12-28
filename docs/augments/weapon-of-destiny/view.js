@@ -31,15 +31,20 @@ export function mount(host, view, state, {
     function sheet(cid, tag, close) {
         const c = champs[cid];
         const rows = c.i.filter(([, wr]) => wr != null);
+        if (!rows.length) return `<div class="dw-sheet-head"><img width="52" height="52" src="${esc(c.p)}" alt=""><${tag} class="dw-sheet-name">${esc(c.n)}</${tag}></div><p>${esc(l.missing)}</p>`;
         const top = rows.reduce((a, b) => ((b[2] || 0) > (a?.[2] || 0) ? b : a), null);
         // The suggestion and the popular pick always show; the rest fill up by win rate.
         const keep = new Set([rows.find(x => x[0] === c.r), top].filter(Boolean));
         const byWr = [...rows].sort((a, b) => b[1] - a[1]);
         for (const x of byWr) if (keep.size < SHEET_ROWS && x[2] >= MIN_PICK) keep.add(x);
-        const lines = byWr.filter(x => keep.has(x)).map(x => {
+        const visible = byWr.filter(x => keep.has(x));
+        const lines = visible.map(x => {
             const [id, wr, pick, lift] = x;
+            const labels = [id === c.r && l.suggested, pick === top[2] && pick != null && l.popular,
+                wr === visible[0][1] && visible.length > 1 && l.highest].filter(Boolean);
             const share = top[2] && pick ? pick / top[2] : 0;
             return `<li class="dw-it${id === c.r ? ' is-rec' : ''}">${icon(id, 32)}<div><span>${esc(items[id])}</span>
+                ${labels.length ? `<small class="dw-badges">${esc(labels.join(" · "))}</small>` : ""}
                 ${pick == null ? '' : `<span class="dw-pick${x === top ? ' is-top' : ''}"><i style="width:calc((100% - 52px)*${share.toFixed(4)})"></i>${pct(pick)}</span>`}</div>
                 <b${lift < 0 ? ' class="is-neg"' : ''}>${pct(wr)}</b></li>`;
         }).join('');
@@ -108,6 +113,12 @@ export function mount(host, view, state, {
             copy.hidden = false;
             return copy;
         }));
+        if (!cards) for (const cid of hits) {
+            if (champs[cid].i.length) continue;
+            const note = document.createElement('p');
+            note.textContent = champs[cid].n + ' · ' + l.missing;
+            results.append(note);
+        }
         return hits.length;
     }
 
@@ -149,7 +160,7 @@ export function mount(host, view, state, {
         help.setAttribute('aria-describedby', 'dw-tip-' + state.tab);
         get('#dw-shown-n').textContent = shown;
         empty.hidden = shown > 0;
-        get('.dw-flow').hidden = !shown;
+        get('.dw-flow').hidden = !shown || Boolean(q && shown === 1 && results.querySelector('.dw-card') && !results.querySelector('.dw-items'));
         const first = get('.dw-board > .dw-group:not([hidden])');
         for (const g of all('.dw-first')) g.classList.remove('dw-first');
         if (first) first.classList.add('dw-first');

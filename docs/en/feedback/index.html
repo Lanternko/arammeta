@@ -176,14 +176,16 @@
     .dw-go { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 10px; border-top: 1px solid var(--border); color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; }
     .dw-go:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-    .dw-faq { max-width: 72ch; margin-top: 40px; }
-    .dw-faq h2 { margin: 0 0 12px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
-    .dw-faq-item { border-bottom: 1px solid var(--border); }
-    .dw-faq-item summary { padding: 12px 0; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
-    .dw-faq-item summary::-webkit-details-marker { display: none; }
-    .dw-faq-item summary:hover { color: var(--accent-soft); }
-    .dw-faq-item summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .dw-faq-item p { margin: 0 0 14px; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
+    .dw-badges { display: block; font-size: 12px; font-weight: 500; line-height: 1.45; color: var(--text-muted); }
+    .is-rec .dw-badges { color: var(--accent-soft); }
+    .dw-tip-note { max-width: 320px; white-space: normal; margin: 12px 0 0; line-height: 1.55; font-size: 13px; color: var(--text-muted); }
+    .dw-related { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 18px; }
+    .dw-related h2 { margin: 0; font-size: 14px; color: var(--text-muted); }
+    .dw-related-list { display: flex; flex-wrap: wrap; column-gap: 28px; }
+    .dw-related-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-soft); text-decoration: none; font-size: 15px; }
+    .dw-related-link::after { content: "→"; margin-left: 8px; }
+    .dw-related-link:hover { text-decoration: underline; }
+    .dw-related-link:focus-visible { outline: 2px solid var(--accent); }
     .dw-links { margin-top: 12px; }
     .dw-links .dw-go { margin: 0; min-height: 42px; }
     .dw-flow:not([hidden]) { display: flow-root; }
@@ -244,6 +246,27 @@
         .dw-tiles, .dw-results:not(.is-cards) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         .dw-trap, .dw-trap-head { grid-template-columns: 32px minmax(0, 1fr) 80px 6px 80px; gap: 6px; }
         .dw-pair { gap: 6px; }
+    }
+
+    @media (min-width: 721px) and (max-width: 1200px) {
+        .dw-page .dw-toolbar .role-chips { flex: 1 1 420px; max-width: 100%; }
+        .dw-page .dw-toolbar .chip-label { display: none; }
+        .dw-page .dw-toolbar .dw-search-wrap { flex: 0 1 220px; }
+        .dw-page .dw-toolbar .role-seg-bar { width: auto; }
+    }
+    @media (max-width: 1200px) {
+        .dw-page .filter-bar.dw-toolbar { flex-wrap: wrap; }
+        .dw-page .dw-toolbar .role-chips { flex-wrap: wrap; min-width: 0; }
+        .dw-page .dw-toolbar .role-seg-bar { max-width: 100%; min-width: 0; flex-wrap: wrap !important; }
+        .dw-page .dw-tip { overflow: auto; }
+        .dw-page .dw-tip-key > div { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    }
+    @media (max-width: 380px) {
+        .dw-page .dw-toolbar .role-chips { width: 100%; }
+        .dw-page .dw-tabbar .aug-mode-tabs > .dw-tab { padding-inline: 6px !important; font-size: 12px !important; white-space: normal; line-height: 1.2; min-width: 0; }
+        .dw-page .dw-tabbar .aug-mode-tabs { min-width: 0; flex-shrink: 1; }
+        .dw-page .dw-overall { flex-direction: column; align-items: flex-end; gap: 0; }
+        .dw-page .dw-small { grid-template-columns: minmax(0, 1fr); }
     }
 
     /* Static information pages. */
@@ -11519,26 +11542,6 @@ html:not([lang="zh-Hant"]) #nav-wrapped { display:none!important }
 .feedback-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 @media (max-width: 720px) {
     .feedback-main h1 { font-size: 22px; }
-}
-
-@media (min-width: 721px) and (max-width: 1200px) {
-    .dw-page .dw-toolbar .role-chips { flex: 1 1 420px; max-width: 100%; }
-    .dw-page .dw-toolbar .chip-label { display: none; }
-    .dw-page .dw-toolbar .dw-search-wrap { flex: 0 1 220px; }
-    .dw-page .dw-toolbar .role-seg-bar { width: auto; }
-}
-@media (max-width: 1200px) {
-    .dw-page .filter-bar.dw-toolbar { flex-wrap: wrap; }
-    .dw-page .dw-toolbar .role-chips { flex-wrap: wrap; min-width: 0; }
-    .dw-page .dw-toolbar .role-seg-bar { max-width: 100%; min-width: 0; flex-wrap: wrap !important; }
-    .dw-page .dw-tip { overflow: auto; }
-    .dw-page .dw-tip-key > div { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-}
-@media (max-width: 380px) {
-    .dw-page .dw-toolbar .role-chips { width: 100%; }
-    .dw-page .dw-tabbar .aug-mode-tabs > .dw-tab { padding-inline: 10px !important; font-size: 13px !important; }
-    .dw-page .dw-overall { flex-direction: column; align-items: flex-end; gap: 0; }
-    .dw-page .dw-small { grid-template-columns: minmax(0, 1fr); }
 }
 </style><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;483cb89af9ee4d1da31ce69cee310b49&quot;}'></script></head><body class='feedback-page'><header class='site-header' data-nosnippet><div class='site-header-inner'><a class='brand' data-nav-tab='home' aria-label='arammeta' href='/en/'><span class='brand-title' id='site-title' aria-label='arammeta'><span class='brand-aram'>aram</span><span class='brand-meta'>meta</span></span></a><nav class='nav-tabs' aria-label='Main navigation'><a class='nav-tab' id='tab-champions' data-nav-tab='champions' data-i18n-zh='英雄' data-i18n-en='Champions' href='/en/champions/'>Champions</a><a class='nav-tab' id='tab-augments' data-nav-tab='augments' data-i18n-zh='增幅' data-i18n-zh-cn='海克斯' data-i18n-en='Augments' href='/en/augments/'>Augments</a><a class='nav-tab' id='nav-destiny' href='/en/augments/weapon-of-destiny/' data-href-zh='/augments/weapon-of-destiny/' data-href-zh-cn='/zh-cn/augments/weapon-of-destiny/' data-href-en='/en/augments/weapon-of-destiny/' data-i18n-zh='命定武器' data-i18n-zh-cn='命定武器' data-i18n-en='Weapon of Destiny'>Weapon of Destiny</a><a class='nav-tab' id='tab-changes' data-nav-tab='changes' data-i18n-zh='改版資訊' data-i18n-zh-cn='版本更新' data-i18n-en='Patch Notes' href='/en/changes/'>Patch Notes</a><a class='nav-tab nav-wrapped' id='nav-wrapped' href='/wrapped/'>年度回顧</a></nav><div class='header-actions'><a class='icon-btn header-search-toggle' href='/en/champions/' title='Find a champion' aria-label='Find a champion'><svg viewBox='0 0 24 24' width='15' height='15' fill='currentColor' aria-hidden='true'><path d='M4.2 4h15.6a1 1 0 0 1 .78 1.63L14.5 13.2v5.3a1 1 0 0 1-.55.9l-3 1.5A1 1 0 0 1 9.5 20v-6.8L3.42 5.63A1 1 0 0 1 4.2 4z'></path></svg></a><button class='icon-btn theme-toggle' id='theme-toggle' data-theme-toggle type='button' title='切換淺色' aria-label='切換主題'><svg class='icon-sun' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4'></circle><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'></path></svg><svg class='icon-moon' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5Z'></path></svg></button><details class='lang-menu' id='lang-menu'><summary class='icon-btn lang-toggle' id='lang-toggle' title='Language' aria-label='Language / 語言: English'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'></circle><path d='M2 12h20'></path><path d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'></path></svg><span id='lang-toggle-label' lang='en'>Language</span></summary><div class='lang-menu-list' role='menu'><button type='button' role='menuitem' data-lang='zh'>繁體中文</button><button type='button' role='menuitem' data-lang='zh-CN'>简体中文</button><button type='button' role='menuitem' data-lang='en' class='is-active' aria-current='true'>English</button></div></details></div></div></header><main class='site-main feedback-main'><h1>Feedback</h1>
 <form class="feedback-form" data-feedback-form data-endpoint="https://api.arammeta.com/api/feedback" data-locale="en">
