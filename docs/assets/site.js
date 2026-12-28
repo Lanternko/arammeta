@@ -4054,6 +4054,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
         if (document.querySelector('.view-augments.is-active')) {
             document.title = augmentsPageTitle();
+            syncFooterAd('augments');
         }
         if (historyMode !== 'none') {
             syncUrlToRoute('augments', augmentsSub(), historyMode || 'push');
@@ -5008,6 +5009,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const host = document.getElementById('aug-tier-host');
         const filters = document.getElementById('aug-tier-filters');
         if (!host) return;
+        placeAugAd(host);
         host.querySelectorAll('.aug-tier-block').forEach(block => {
             let shown = 0;
             block.querySelectorAll('.aug').forEach(card => {
@@ -5025,6 +5027,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             if (num) num.textContent = shown;
             block.classList.toggle('hidden', shown === 0);
         });
+        syncAugAd();
         if (filters) {
             filters.querySelectorAll('.aug-rarity-chip').forEach(chip => {
                 const on = (chip.getAttribute('data-rarity') || '') === augTierRarity;
@@ -12199,6 +12202,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     var AD_INLINE = (__BUILD && __BUILD.adInline) || null;
     var champAdHost = null;
     var destinyAdHost = null;
+    var augAdHost = null;
     var champAdCid = '';
     function buildInlineAd(extraClass, slotId) {
         const aside = document.createElement('aside');
@@ -12312,7 +12316,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function syncFooterAd(view) {
         const host = document.querySelector('.site-ad-footer-host');
         if (!host || !AD_INLINE || !AD_INLINE.footerSlot) return;
-        const quiet = view === 'destiny' || view === 'wrapped' || view === 'home' || view === 'champions' || view === 'champ';
+        const quiet = view === 'destiny' || view === 'wrapped' || view === 'home' || view === 'champions' || view === 'champ'
+            || (view === 'augments' && augMode === 'tier');
         host.hidden = quiet;
         if (quiet || host.firstChild || !host.offsetWidth) return;
         const aside = buildInlineAd('', AD_INLINE.footerSlot);
@@ -12373,6 +12378,21 @@ const feedbackFab = document.querySelector('.feedback-fab');
             champAdCid = cid;
         }
         host.append(champAdHost);
+    }
+
+    // Below the OP tier on the augment board; the pools tab keeps the footer unit. One
+    // node survives the re-render on a language change.
+    function placeAugAd(board) {
+        if (!AD_INLINE || (augAdHost && board.contains(augAdHost))) return;
+        const top = board.querySelector('.aug-tier-block[data-tier="OP"]');
+        if (!top) return;
+        augAdHost = augAdHost || buildLazyAdHost('augments');
+        top.after(augAdHost);
+    }
+    // Hides with the tier above it, so a filter never puts the ad first.
+    function syncAugAd() {
+        if (augAdHost) augAdHost.hidden = !augAdHost.previousElementSibling
+            || augAdHost.previousElementSibling.classList.contains('hidden');
     }
 
     // Below the page content, above the site footer. One node across languages.

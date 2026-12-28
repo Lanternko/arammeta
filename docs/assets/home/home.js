@@ -822,6 +822,7 @@
     var AD_INLINE = (__BUILD && __BUILD.adInline) || null;
     var champAdHost = null;
     var destinyAdHost = null;
+    var augAdHost = null;
     var champAdCid = '';
     function buildInlineAd(extraClass, slotId) {
         const aside = document.createElement('aside');
@@ -935,7 +936,8 @@
     function syncFooterAd(view) {
         const host = document.querySelector('.site-ad-footer-host');
         if (!host || !AD_INLINE || !AD_INLINE.footerSlot) return;
-        const quiet = view === 'destiny' || view === 'wrapped' || view === 'home' || view === 'champions' || view === 'champ';
+        const quiet = view === 'destiny' || view === 'wrapped' || view === 'home' || view === 'champions' || view === 'champ'
+            || (view === 'augments' && augMode === 'tier');
         host.hidden = quiet;
         if (quiet || host.firstChild || !host.offsetWidth) return;
         const aside = buildInlineAd('', AD_INLINE.footerSlot);
