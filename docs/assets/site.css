@@ -184,7 +184,25 @@
     .dw-faq-item summary:hover { color: var(--accent-soft); }
     .dw-faq-item summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .dw-faq-item p { margin: 0 0 14px; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
-    [data-ad-host="destiny"] .site-ad-slot.site-ad-slot--inline { margin-top: 32px; }
+    .dw-links { margin-top: 12px; }
+    .dw-links .dw-go { margin: 0; min-height: 42px; }
+    .dw-flow:not([hidden]) { display: flow-root; }
+    .dw-ad { width: min(300px, 100%); margin: 12px auto; }
+    .dw-ad .site-ad-slot.site-ad-slot--inline { margin: 0; padding: 0; background: transparent; border: 0; }
+    .dw-ad .site-ad-slot ins { min-height: 250px; }
+    .dw-ad:not(:has(ins)), .dw-ad:has(ins[data-ad-status="unfilled"]) { margin-block: 0; height: 1px; }
+    @media (min-width: 1000px) {
+        .dw-flow:has(.dw-board:not([hidden])) .dw-ad:has(ins:not([data-ad-status="unfilled"])) {
+            float: right; margin: 6px 0 8px 24px;
+        }
+        .dw-flow .dw-small { clear: both; }
+    }
+    @media (max-width: 999px) {
+        .dw-flow:not([hidden]) { display: flex; flex-direction: column; }
+        .dw-flow .dw-board:not([hidden]) { display: contents; }
+        .dw-flow .dw-first, .dw-flow .dw-small:only-child { order: -1; }
+    }
+    .dw-flow:has(.dw-traps:not([hidden])) .dw-ad { display: none; }
 
     @media (max-width: 1080px) {
         .dw-trap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -195,7 +213,7 @@
         .dw-main .dw-page { grid-template-columns: minmax(0, 1fr); }
         .dw-page > * { order: 2; }
         .dw-page > .dw-head { order: 0; }
-        .dw-page > :is(.dw-toolbar, .dw-body, .dw-results, .dw-empty) { order: 1; }
+        .dw-page > :is(.dw-toolbar, .dw-body, .dw-results, .dw-empty, .dw-flow) { order: 1; }
         .dw-page > .dw-rounds { grid-area: auto; margin-top: 32px; }
         .dw-rounds h2 { position: static; width: auto; height: auto; margin: 0 0 14px; clip-path: none; font-size: 17px; }
         .dw-head { gap: 12px; }

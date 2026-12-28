@@ -924,6 +924,7 @@
             if (!entries.some(entry => entry.isIntersecting) || !host.offsetWidth) return;
             observer.disconnect();
             const aside = buildInlineAd(null, AD_INLINE.slots && AD_INLINE.slots[name]);
+            if (name === 'destiny') aside.querySelector('ins').dataset.adFormat = 'rectangle';
             host.append(aside);
             pushInlineAd(aside);
         }, { rootMargin: '300px 0px' });

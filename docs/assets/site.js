@@ -11404,7 +11404,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const lang = currentLang;
         if (!destinyLoads.has(lang)) {
             const root = location.origin + '/augments/weapon-of-destiny/';
-            const version = '456ffb52ca52';
+            const version = '4f9b351a5f1e';
             const url = location.origin + pathForRoute('destiny') + 'view.json?v='
                 + version + '-' + encodeURIComponent(DATA.detailVersion || '');
             const pending = Promise.all([import(root + 'view.js?v=' + version),
@@ -12111,9 +12111,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // ---- Champion page (/champions/<slug>) ------------------------------------------
     // Each champion has a shareable URL. The static route hydrates the shared
     // app shell in place; this view renders full detail.
-    // The tab carries over between champions within one visit only. A shared link
-    // always opens on the overview, whatever was read last time.
-    let champTabNow = 'overview';
+    // Direct links from Weapon of Destiny can open the relevant detail tab.
+    const requestedChampTab = new URLSearchParams(location.search).get('tab');
+    let champTabNow = ['items', 'augments'].includes(requestedChampTab) ? requestedChampTab : 'overview';
     const RECENT_CHAMPS_KEY = 'aram-recent-champs';
     const RECENT_CHAMPS_MAX = 8;
     const CHAMP_SEARCH_LIMIT = 8;
@@ -12304,6 +12304,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             if (!entries.some(entry => entry.isIntersecting) || !host.offsetWidth) return;
             observer.disconnect();
             const aside = buildInlineAd(null, AD_INLINE.slots && AD_INLINE.slots[name]);
+            if (name === 'destiny') aside.querySelector('ins').dataset.adFormat = 'rectangle';
             host.append(aside);
             pushInlineAd(aside);
         }, { rootMargin: '300px 0px' });

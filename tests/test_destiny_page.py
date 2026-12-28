@@ -170,8 +170,8 @@ def test_destiny_adsense_is_opt_in_and_production_only(tmp_path):
     enabled_en = (tmp_path / "en/augments/weapon-of-destiny/index.html").read_text(encoding="utf-8")
     assert "ca-pub-8593280194977470" in enabled_en
     # One unit, requested by script when the reader gets near it.
-    assert enabled_en.count("data-ad-slot='7274412715'") == 1 and "IntersectionObserver" in enabled_en
-    assert enabled_en.index("class='dw-faq'") < enabled_en.index("class='dw-ad'") < enabled_en.index("dw-foot")
+    assert enabled_en.count("data-ad-slot='7781013866'") == 1 and "IntersectionObserver" in enabled_en
+    assert enabled_en.index("class='dw-results'") < enabled_en.index("class='dw-ad'") < enabled_en.index("class='dw-board'")
 
 
 def test_destiny_page_uses_supplied_site_header(tmp_path):

@@ -50,7 +50,9 @@ export function mount(host, view, state, {
             ${close ? `<button type="button" class="dw-close" aria-label="${esc(l.close)}"></button>` : ''}</div>
             <div class="dw-it-head" aria-hidden="true"><span>${esc(l.first)}</span><span>${esc(l.wr)}</span></div>
             <ol class="dw-items">${lines}</ol>${next}
-            ${c.s ? `<a class="dw-go" href="${esc(prefix)}/champions/${esc(c.s)}/">${esc(l.full.replace('{name}', c.n))}<i class="dw-arrow" aria-hidden="true"></i></a>` : ''}`;
+            <div class="dw-links">${c.s ? ['items', 'augments'].map((tab, i) =>
+                `<a class="dw-go" href="${esc(prefix)}/champions/${esc(c.s)}/?tab=${tab}">${esc((i ? l.best_aug : l.full).replace('{name}', c.n))}<i class="dw-arrow" aria-hidden="true"></i></a>`).join('') : ''}
+                <a class="dw-go" href="${esc(prefix)}/augments/">${esc(l.tier_link)}<i class="dw-arrow" aria-hidden="true"></i></a></div>`;
     }
 
     // ---- Comparison dialog: beside the portrait on desktop, a bottom sheet on phones.
@@ -142,11 +144,15 @@ export function mount(host, view, state, {
                 el.setAttribute('aria-selected', String(on));
                 el.classList.toggle('is-active', on);
                 el.tabIndex = on ? 0 : -1;
-            } else el.hidden = !on;
+            } else el.hidden = Boolean(q) || !on;
         }
         help.setAttribute('aria-describedby', 'dw-tip-' + state.tab);
         get('#dw-shown-n').textContent = shown;
         empty.hidden = shown > 0;
+        get('.dw-flow').hidden = !shown;
+        const first = get('.dw-board > .dw-group:not([hidden])');
+        for (const g of all('.dw-first')) g.classList.remove('dw-first');
+        if (first) first.classList.add('dw-first');
         for (const btn of all('.dw-toolbar .role-seg')) {
             const on = btn.dataset.role === (q ? '' : state.role || '');
             btn.setAttribute('aria-pressed', String(on));
@@ -196,7 +202,8 @@ export function mount(host, view, state, {
         const champ = hit('[data-c]');
         if (champ) { ev.preventDefault(); return openDialog(champ); }
         const a = hit('a[href]');
-        if (!a || a.target || !setActiveView) return;
+        if (!a || a.target || !setActiveView || a.search) return;
+        if (a.closest('.dw-links')) closeDialog();
         const path = a.pathname.replace(/^\/(en|zh-cn)\//, '/');
         if (path === '/augments/weapon-of-destiny/') scrollTo(0, 0);
         else if (path === '/') setActiveView('home', false, 'push');
