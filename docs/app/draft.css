@@ -1,0 +1,243 @@
+.draft {
+  --draft-gap: clamp(3px, 1.65vw, 9px);
+  padding: 0 16px 20px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.draft-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.draft-controls, .draft-search, .draft-split, .draft-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.draft-controls {
+  min-height: 48px;
+  margin-bottom: 4px;
+}
+
+.draft-controls strong {
+  margin-right: auto;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.draft-controls button, .draft-search button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.draft-controls button[data-action="remove"] { color: var(--negative); }
+.draft-controls button[data-action="undo"] { color: var(--gold); }
+.draft-controls button:disabled { opacity: .55; }
+
+.draft-team {
+  display: grid;
+  grid-template-columns: max(44px, 13%) repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--draft-gap);
+}
+
+.draft-team + .draft-team { margin-top: var(--draft-gap); }
+
+.draft-side {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.draft-side.current { color: var(--gold); }
+
+.draft-slot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 44px;
+  max-height: 60px;
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+
+.draft-slot[aria-pressed="true"] {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+  color: var(--gold);
+  background: var(--raised);
+}
+
+.draft-slot:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.draft-slot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.draft-search {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  height: 46px;
+  margin-top: 14px;
+  padding-left: 12px;
+}
+
+.draft-search:focus-within { border-color: var(--gold); }
+
+.draft-search input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  border: none;
+  outline: none;
+  padding: 0;
+  appearance: none;
+}
+
+.draft-search input::placeholder { color: var(--muted); }
+.draft-search input::-webkit-search-cancel-button { appearance: none; }
+.draft [hidden] { display: none; }
+
+.draft h3 {
+  margin: 16px 0 10px;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+
+.draft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 12px 4px;
+}
+
+.draft-grid button {
+  gap:2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+  padding: 4px 0;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 550;
+}
+
+.draft-grid img {
+  display: block;
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 9px;
+  margin-bottom: 5px;
+}
+
+.draft-grid span {
+  margin-bottom: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.draft-grid small {
+  font-size: 16px;
+  padding-top: 1px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.draft-best {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+
+.draft-best small {
+  color: var(--gold);
+  font-weight: 650;
+}
+
+.draft-result, .draft-split { justify-content: space-between; }
+
+.draft-result {
+  min-height: 72px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.draft-result strong {
+  font-size: 28px;
+  color: var(--gold);
+}
+
+.draft-profile {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+
+.draft-mix {
+  margin: 8px 0;
+  background: var(--muted);
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.draft-mix div {
+  height: 100%;
+  background: var(--gold);
+  border-right: 2px solid var(--bg);
+}
+
+.draft-profile p, .draft-note {
+  color: var(--muted);
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.draft-note {
+  text-align: center;
+  padding-top: 18px;
+}
+
+@media (max-width: 339px) {
+  .draft { --draft-gap: 3px; }
+}
+
+@media (max-height: 600px) {
+  .draft-top { position: static; }
+}
