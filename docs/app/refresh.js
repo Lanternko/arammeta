@@ -2,7 +2,7 @@
 window.attachRefresh = function({phone,panel,refresh,ios,t,ready}) {
   const badge = phone.querySelector('#pull');
   const label = badge.querySelector('span');
-  let start, pending=false;
+  let start, pending=false, suppressTapUntil=0;
   function reset() {
     start=null;
     badge.hidden=true;
@@ -20,7 +20,16 @@ window.attachRefresh = function({phone,panel,refresh,ios,t,ready}) {
     badge.style.setProperty('--amount',Math.min(1,distance/84));
     label.textContent=armed?t('放開更新','松开更新','Release to refresh'):t('下拉更新','下拉更新','Pull to refresh');
   }
+  // WebKit can send a click at the original touch point after a slow pull.
+  // A fresh touch, even immediately after release, is always intentional.
+  phone.addEventListener('click',e=>{
+    if (e.detail===0 || performance.now()>=suppressTapUntil) return;
+    suppressTapUntil=0;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },true);
   phone.addEventListener('touchstart',e=>{
+    suppressTapUntil=0;
     cancel();
     if (pending || !ready() || e.touches.length!==1 ||
         e.target.closest('input,textarea,select,[data-no-swipe],dialog')) return;
@@ -42,7 +51,11 @@ window.attachRefresh = function({phone,panel,refresh,ios,t,ready}) {
     if (e.cancelable) e.preventDefault();
     draw(Math.max(0,dy));
   },{passive:false});
-  phone.addEventListener('touchend',async()=>{
+  phone.addEventListener('touchend',async e=>{
+    if (start?.active) {
+      if (e.cancelable) e.preventDefault();
+      suppressTapUntil=performance.now()+700;
+    }
     if (!start?.armed || !ready() || !start.scroller.isConnected) return cancel();
     start=null;
     pending=true;
@@ -51,7 +64,7 @@ window.attachRefresh = function({phone,panel,refresh,ios,t,ready}) {
     badge.className='updating';
     try { await refresh(); }
     finally { pending=false;reset(); }
-  });
+  },{passive:false});
   phone.addEventListener('touchcancel',cancel);
   window.addEventListener('blur',cancel);
   panel.addEventListener('close',cancel);

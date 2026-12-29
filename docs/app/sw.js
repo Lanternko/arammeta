@@ -1,5 +1,5 @@
 const prefix = 'arammeta-mobile-' + self.registration.scope + '-';
-const version = prefix + 'a6b0a8723f947242';
+const version = prefix + '9c6d728b02b81002';
 const detailVersion = "20261229-2e2019399272";
 const shell = ["app.css","app.js","apple-touch-icon.png","brand.css","data.js","detail.css","detail.js","draft-model.js","draft.css","draft.js","gestures.js","icon-192.png","icon-512.png","index.html","manifest.webmanifest","refresh.js","assets/home/kayle.webp"];
 // An open tab can explicitly activate a waiting release when data has changed.
