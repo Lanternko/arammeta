@@ -75,8 +75,13 @@
     }
     return urls.get(path);
   }
+  // Bust the former splash crops in both the browser and the native image cache.
+  const portrait = id => `assets/champ-icons/${id}.webp` + (hosted ? '?v=classic' : '');
   function img(kind,id,size) {
-    const path = kind === 'champ' ? `assets/champ-icons/${id}.webp` :
+    // A newer live champion shard can introduce a spell missing from this install.
+    if (kind === 'spell' && !window.bundled.spellIds.includes(Number(id))) return '';
+    const path = kind === 'champ' ? portrait(id) :
+      kind === 'spell' ? `assets/icons/spells/${id}.png` :
       kind === 'item' ? `assets/icons/items/${id}.png` : data.augs[id]?.icon;
     return `<img class="portrait ${kind}" src="${esc(asset(path))}" width="${size}" height="${size}" alt="" decoding="async" loading="lazy" draggable="false">`;
   }
@@ -181,7 +186,7 @@
   const attrs = (kind,id) => `data-kind="${kind}" data-id="${id}"`;
   function nativeRow(key) {
     const [kind,id]=key.split(':'), a=entry(kind,id);
-    const path=kind==='champ' ? 'assets/champ-icons/'+id+'.webp' : a.icon;
+    const path=kind==='champ' ? portrait(id) : a.icon;
     return {key,name:name(kind,id),wr:pct(a.wr),saved:saved.has(key),
       icon:new URL(path,location.href).href,
       terms:[a.name_zh,a.name_en,a.alias,index[kind][id]].filter(Boolean).join('|')};
@@ -230,7 +235,7 @@
     const choices = groups[segment];
     const id = choices[feature] || choices[0], hero = data.champs[id];
     const labels = [t('勝率前五','胜率前五','Top five'), t('漲幅','涨幅','Risers'), t('跌幅','跌幅','Fallers')];
-    const art = id === '10' ? 'assets/home/kayle.webp' : `assets/champ-icons/${id}.webp`;
+    const art = `assets/home/${id==='10'?'kayle':id}.webp`;
     const delta = key => (segment === 1 ? shifts.heroRisers : shifts.heroFallers).find(e=>String(e.id)===key).delta;
     const change = key => (delta(key)>0?'+':'') + (delta(key)*100).toFixed(1);
     const changeText = key => change(key) + t(' 個百分點',' 个百分点',' pp');
@@ -239,7 +244,7 @@
     const heroName = esc(name('champ',id));
     root.innerHTML = `<div class="home">
       <section class="spotlight">
-        <button class="cover ${id==='10'?'kayle':''}" data-do="open" ${attrs('champ',id)}>
+        <button class="cover" data-do="open" ${attrs('champ',id)}>
           <img class="art" src="${asset(art)}" alt="" draggable="false">
           <span class="eyebrow">${t(`${label}第 ${feature+1} 名`,`${label}第 ${feature+1} 名`,`${label} #${feature+1}`)}<i></i>${segment ? esc(shifts.baselinePatch)+' → ' : ''}${esc(data.patch_prefix)}</span>
           <span class="hero-name">${heroName}</span>
@@ -692,7 +697,11 @@
       feature=Number(d.feature ?? 0);
       const root=pages.firstChild.firstChild;
       home(root);
-      $(d.segment!==undefined ? `[data-segment="${segment}"]` : `[data-feature="${feature}"]`,root)?.focus({preventScroll:true});
+      // Replacing the buttons loses keyboard focus. Touch selection needs no focus transfer.
+      if (e.detail===0) {
+        const target=d.segment!==undefined ? `[data-segment="${segment}"]` : `[data-feature="${feature}"]`;
+        $(target,root)?.focus({preventScroll:true});
+      }
       return;
     }
     if (d.lang || d.theme) {

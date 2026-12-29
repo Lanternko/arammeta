@@ -106,6 +106,147 @@
   background: currentColor;
 }
 
+.d-tab:lang(en) { display: flex; }
+.d-tab:lang(en) button { flex: 1 1 auto; }
+
+.d-guide {
+  --piece: calc((100% - 32px) / 5);
+  margin-inline: var(--d-pad);
+  overflow-wrap: anywhere;
+}
+
+.d-guide h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 18px 0 10px;
+  font-size: 1.05rem;
+}
+
+.d-guide h3 small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.d-guide h3 small::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 4px;
+  border: 2px solid var(--ink);
+}
+
+.d-paths {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.d-paths > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 10px 2px 8px;
+  font-size: .9375rem;
+}
+
+.d-paths > :only-child {
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+
+.d-paths > [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+  color: var(--gold);
+}
+
+.d-paths span { display: flex; gap: 5px; }
+.d-paths img { border-radius: 6px; }
+.d-paths b { padding-top: 3px; }
+.d-paths small { font-size: .8125rem; color: var(--muted); }
+
+.d-pieces {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.d-pieces button, .d-utilities button, .d-spells > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: .8125rem;
+  line-height: 1.35;
+  text-wrap: balance;
+  border-radius: 8px;
+}
+
+.d-kit [data-item] { width: 100%; }
+.d-kit [data-item][aria-expanded="true"] { color: var(--gold); }
+.d-kit img { max-width: 100%; height: auto; border-radius: 8px; }
+.d-core img { outline: 2px solid var(--ink); outline-offset: 1px; }
+.d-kit .d-info { margin-top: 10px; padding: 12px; border-radius: 10px; }
+
+.d-utilities {
+  display: grid;
+  grid-template-columns: var(--piece) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.d-utilities h3, .d-augments h3 { font-size: .9375rem; }
+.d-utilities h3 { margin: 0 0 8px; }
+.d-utilities > :first-child h3 { justify-content: center; }
+.d-spells { display: flex; gap: 8px; }
+.d-spells img { border-radius: 5px; }
+
+/* Keep the three core items together and leave room for full English names. */
+.d-guide:lang(en) { --piece: 27%; }
+.d-pieces:lang(en) { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
+
+.d-utilities .d-estimate {
+  align-self: center;
+  align-items: flex-end;
+  color: var(--muted);
+  font-size: .875rem;
+  gap: 2px;
+}
+
+.d-estimate span { display: flex; align-items: center; gap: 2px; }
+.d-estimate[aria-expanded="true"] svg { transform: rotate(90deg); }
+.d-estimate strong { color: var(--ink); font-size: 1.4rem; }
+
+.d-augments { margin-top: 18px; border-top: 1px solid var(--line); }
+.d-aug-icon {
+  position: relative;
+  width: min(100%, 56px);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.d-aug-icon img { width: 100%; height: auto; }
+.d-aug-icon b {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 9px 0 2px;
+  color: var(--art-ink);
+  background: linear-gradient(transparent, var(--augment-icon-surface) 70%);
+}
+
 .d-rarity {
   margin: 14px var(--d-pad) 0;
   border-radius: 10px;
@@ -292,4 +433,6 @@
   .d-identity { gap: 8px; }
   .d-rarity button { font-size: .875rem; }
   .d-sort button[aria-pressed="true"]::after { content: none; }
+  .d-tab:lang(en) button, .d-utilities h3, .d-paths > * { font-size: .875rem; }
+  .d-paths small, .d-utilities .d-estimate { font-size: .8125rem; }
 }
