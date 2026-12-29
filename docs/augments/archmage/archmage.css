@@ -34,7 +34,7 @@
 #archmage input[type=range] { cursor: pointer; accent-color: var(--accent); width: 100%; margin: 0; height: 28px; }
 .am-heading { display: flex; align-items: center; gap: 12px; padding-bottom: 20px; }
 .am-heading img { background: var(--augment-icon-surface); border-radius: var(--r-sm); }
-#archmage #am-reset { margin-left: auto; padding: 6px 12px; color: var(--text-muted); border: 1px solid var(--border-strong); font-size: 14px; }
+#archmage #am-reset { flex-shrink: 0; min-height: 44px; margin-left: auto; padding: 6px 12px; color: var(--text-muted); border: 1px solid var(--border-strong); font-size: 14px; }
 #archmage #am-reset:hover { color: var(--text); border-color: currentColor; }
 .am-workspace {
     display: grid;

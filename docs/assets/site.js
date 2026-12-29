@@ -1765,7 +1765,53 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return 'zh';
     }
     // @endranking
-    let currentLang = normalizeLang(pendingBootLang || 'zh');
+    // The localized UI uses the existing English route and data schema.
+    // Keep the user's language separate from that fallback.
+    let locale = null;
+    let languageRequest = 0;
+    const localeUrls = __BUILD.locales || {};
+    function requestedLanguage() {
+        const code = new URLSearchParams(location.search).get('lang');
+        if (Object.hasOwn(localeUrls, code)) return code;
+        if (location.pathname === '/' && !pendingBootLang && !code) {
+            try {
+                const saved = localStorage.getItem(LANG_KEY);
+                if (Object.hasOwn(localeUrls, saved)) return saved;
+            } catch {}
+        }
+        return null;
+    }
+    async function fetchLocale(code) {
+        const module = await import(location.origin + localeUrls[code]);
+        return module.default({ SHORT_PATCH_ZH, BUILD_DATE, TOTAL_GAMES, PATCH_LABEL });
+    }
+    async function chooseLanguage(code) {
+        const request = ++languageRequest;
+        let next = null;
+        if (Object.hasOwn(localeUrls, code)) {
+            try { next = await fetchLocale(code); }
+            catch (error) {
+                if (request !== languageRequest) return;
+                console.warn('Language unavailable', error);
+                const button = document.querySelector(`.lang-menu-list [data-lang="${code}"]`);
+                if (button) {
+                    button.setAttribute('aria-live', 'polite');
+                    button.textContent = (button.textContent || '').replace(/ ↻$/, '') + ' ↻';
+                    document.getElementById('lang-menu').open = true;
+                }
+                return;
+            }
+        }
+        if (request !== languageRequest) return;
+        locale = next;
+        applyLanguage(next ? 'en' : code);
+    }
+    const bootLanguage = requestedLanguage();
+    if (bootLanguage) {
+        try { locale = await fetchLocale(bootLanguage); }
+        catch (error) { console.warn('Showing English until the language can be loaded', error); }
+    }
+    let currentLang = normalizeLang(bootLanguage ? 'en' : pendingBootLang || 'zh');
     let updatesOpen = false;
     let activeUpdateTab = 'heroes';
     let updateTabChosen = false;
@@ -1833,14 +1879,30 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return currentLang === 'zh-CN' ? t2s(s) : s;
     }
     // Pick EN vs ZH (auto-converts ZH → simplified when needed).
+    function phrase(source, ...values) {
+        if (typeof source === 'string') {
+            if (!locale) return source;
+            if (Object.hasOwn(locale.phrases, source)) return locale.phrases[source];
+            const dynamic = /^(Patch|Updated) (.+)$/.exec(source);
+            if (dynamic) {
+                const pattern = locale.phrases[dynamic[1] + ' {0}'];
+                if (pattern) return pattern.replace('{0}', () => dynamic[2]);
+            }
+            return source;
+        }
+        if (!Array.isArray(source)) return source;
+        const key = source.reduce((line, part, i) => line + '{' + (i - 1) + '}' + part);
+        return (locale?.phrases[key] ?? key).replace(/\{(\d+)\}/g, (_, i) => values[i]);
+    }
     function pickLang(zh, en) {
-        return currentLang === 'en' ? en : zhUi(zh);
+        return currentLang === 'en' ? phrase(en) : zhUi(zh);
     }
     function langMeta(lang) {
         const id = normalizeLang(lang || currentLang);
         return LANG_OPTIONS.find(o => o.id === id) || LANG_OPTIONS[0];
     }
     function tr() {
+        if (locale) return locale.copy;
         if (currentLang === 'en') return COPY.en;
         if (currentLang === 'zh-CN') {
             if (!_trZhCN) _trZhCN = localizeZhCN(COPY.zh);
@@ -1852,14 +1914,14 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function roleLabel(role) {
         const labels = ROLE_LABELS.zh || {};
         const enLabels = ROLE_LABELS.en || {};
-        if (currentLang === 'en') return enLabels[role] || role;
+        if (currentLang === 'en') return phrase(enLabels[role] || role);
         return zhUi(labels[role] || role);
     }
 
     function styleLabel(info) {
         if (!info) return '';
         return currentLang === 'en'
-            ? (info.styleNameEn || info.styleName || '')
+            ? phrase(info.styleNameEn || info.styleName || '')
             : (info.styleNameZh || info.styleName || info.styleNameEn || '');
     }
 
@@ -2048,7 +2110,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!cid || !DATA || !DATA.champs || !DATA.champs[cid]) return '';
         const name = champName(DATA.champs[cid], cid);
         if (!name) return '';
-        if (currentLang === 'en') return `Search · ${name}`;
+        if (currentLang === 'en') return phrase`Search · ${name}`;
         if (currentLang === 'zh-CN') return `搜索 · ${name}`;
         return `搜尋 · ${name}`;
     }
@@ -2124,7 +2186,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const scopeHint = document.getElementById('search-scope-hint');
         const accept = document.getElementById('accept-search-hint');
         const name = searchEl && displayedSearchHint(searchEl);
-        const action = currentLang === 'en' ? 'When empty, press Enter to search for ' :
+        const action = currentLang === 'en' ? phrase('When empty, press Enter to search for ') :
             currentLang === 'zh-CN' ? '留空按 Enter 搜索' : '留空按 Enter 搜尋';
         if (accept) {
             accept.hidden = !name;
@@ -2157,12 +2219,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
             draftSearch.setAttribute('aria-label', copy.draftSearchAria);
         }
         const draftModes = document.querySelector('.draft-mode-tabs');
-        if (draftModes) draftModes.setAttribute('aria-label', currentLang === 'en' ? 'Draft views' : zhUi('選角模式'));
+        if (draftModes) draftModes.setAttribute('aria-label', currentLang === 'en' ? phrase('Draft views') : zhUi('選角模式'));
     }
 
     function champName(info, cid) {
         if (!info) return '';
-        if (currentLang === 'en') return info.name_en || info.alias || info.name || '';
+        if (currentLang === 'en') return locale?.game.champs[cid ?? info.id ?? info.champion_id] || info.name_en || info.alias || info.name || '';
         if (currentLang === 'zh-CN') {
             const id = cid != null ? String(cid)
                 : (info.id != null ? String(info.id)
@@ -2177,7 +2239,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
 
     function augName(aug, aid) {
         if (!aug) return '';
-        if (currentLang === 'en') return aug.name_en || aug.name || '';
+        if (currentLang === 'en') return locale?.game.augs[aid ?? aug.id] || aug.name_en || aug.name || '';
         if (currentLang === 'zh-CN') {
             if (aug.name_cn) return aug.name_cn;
             const id = aid != null ? String(aid)
@@ -2283,12 +2345,14 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function augDesc(aug, aid) {
         if (!aug) return '';
         const id = aid != null ? String(aid) : (aug.id != null ? String(aug.id) : null);
+        const translated = locale?.game.augDescriptions[id];
+        if (translated) return translated;
         const text = augFillNameTokens(augFillValueToken(augApplyDescFixes(augDescRaw(aug, aid), id)));
         return currentLang === 'en' ? augNormalizeEnDesc(text) : augNormalizeZhDesc(text);
     }
 
     function augDescRaw(aug, aid) {
-        if (currentLang === 'en') return aug.desc_en || aug.desc || '';
+        if (currentLang === 'en') return locale?.game.augDescriptions[aid ?? aug.id] || aug.desc_en || aug.desc || '';
         if (currentLang === 'zh-CN') {
             if (aug.desc_cn) return aug.desc_cn;
             const id = aid != null ? String(aid)
@@ -2371,6 +2435,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
     function itemDisplayName(item) {
         if (!item) return '';
+        const local = locale?.game.items[item.id ?? item.slug] || locale?.game.spells[item.id];
+        if (local) return local;
         if (currentLang === 'zh-CN') {
             if (item.name_cn) return item.name_cn;
             const cn = itemCnName(item.id);
@@ -2404,6 +2470,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // like 芮蘭颶風箭 are not the same as CN 卢安娜的飓风 (t2s alone is wrong).
     function itemRowDisplayName(entry) {
         if (!entry) return '';
+        if (locale) {
+            if (entry.items?.length) return entry.items.map(itemDisplayName).join(' + ');
+            const names = String(entry.slug || entry.id).split('+').map(id => locale.game.items[id.trim()]);
+            if (names.every(Boolean)) return names.join(' + ');
+        }
         if (currentLang === 'en') {
             return entry.name_en || entry.name || entry.name_zh || '';
         }
@@ -2434,6 +2505,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
 
     function itemDescription(item) {
         if (!item) return '';
+        if (locale?.game.itemDescriptions[item.id]) return locale.game.itemDescriptions[item.id];
         if (currentLang === 'zh-CN') {
             if (item.desc_cn) return item.desc_cn;
             const cn = itemCnDesc(item.id);
@@ -2481,7 +2553,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const base = itemFamilyBase(item);
         if (!base) return '';
         const names = `${itemDisplayName(base)} / ${itemDisplayName(item)}`;
-        if (currentLang === 'en') return `${names}: combined pre-stack and fully stacked stats.`;
+        if (currentLang === 'en') return phrase`${names}: combined pre-stack and fully stacked stats.`;
         if (currentLang === 'zh-CN') return `${names}：叠满前后合并统计。`;
         return `${names}：疊滿前後合併統計。`;
     }
@@ -2860,7 +2932,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
         text = text.toLocaleLowerCase();
         try { text = text.normalize('NFD'); } catch {}
         return text
-            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/[\u0300-\u036f]/g, '').normalize('NFC')
             .replace(/[\u200b-\u200d\ufeff]/g, '');
     }
 
@@ -2875,12 +2948,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
 
     function compactSearchText(value) {
-        return normalizeSearchText(value).replace(/[^a-z0-9\u3400-\u9fff]+/g, '');
+        return normalizeSearchText(value).replace(/[^\p{L}\p{N}\p{M}]+/gu, '');
     }
 
     function searchTokens(value) {
         return normalizeSearchText(value)
-            .replace(/[^a-z0-9\u3400-\u9fff]+/g, ' ')
+            .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
             .split(/\s+/)
             .filter(Boolean);
     }
@@ -2980,6 +3053,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
 
     function entrySearchText(entry) {
         const parts = [
+            locale?.game.items[entry?.id],
             entry?.name,
             entry?.name_zh,
             entry?.name_en,
@@ -2994,12 +3068,12 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (entry && Array.isArray(entry.items)) {
             entry.items.forEach(item => {
                 parts.push(item.name, item.name_zh, item.name_en, item.name_cn, item.id);
-                if (item && item.id != null) parts.push(itemCnName(item.id));
+                if (item && item.id != null) parts.push(itemCnName(item.id), locale?.game.items[item.id]);
             });
         } else if (entry && entry.slug) {
             String(entry.slug).split('+').forEach(s => {
                 const id = s.trim();
-                if (/^\d+$/.test(id)) parts.push(itemCnName(id));
+                if (/^\d+$/.test(id)) parts.push(itemCnName(id), locale?.game.items[id]);
             });
         }
         return parts.filter(Boolean).join(' ');
@@ -3155,7 +3229,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 ${hotBadge}<span class="board-icon">${icon ? `<img loading="lazy" src="${escHtml(icon)}" alt="">` : ''}</span>
                 <b class="aug-tile-wr wr-${wrToneTier(entry)}">${pct(entry.wr)}</b>
                 <span class="board-name">${escHtml(name)}</span>
-                <span class="aug-tile-pick">${escHtml(pickLang('每場', 'Per game'))} ${pickPct}</span>
+                <span class="aug-tile-pick">${escHtml(pickLang('每場', 'Per game'))} <span>${pickPct}</span></span>
                 ${itemTipSource(tipHtml)}</button>`;
         }
         // Card: icon → name → WR% → pick% (two bare numbers, stacked). Labels
@@ -3173,7 +3247,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 ${icon ? `<img loading="lazy" src="${icon}" alt="">` : '<div class="aicon-ph"></div>'}
                 <div class="aname"><span>${escHtml(name)}</span></div>
                 <div class="awr wr-${wrToneTier(entry)}">${pct(entry.wr)}</div>
-                <div class="alift ${pickHeat}" title="${escHtml(pickLang(`選用率 ${pickPct}`, `pick ${pickPct}`))}">${copy.augPickLabel(pickPct)}</div>
+                <div class="alift ${pickHeat}" title="${escHtml(pickLang(`選用率 ${pickPct}`, phrase`pick ${pickPct}`))}">${copy.augPickLabel(pickPct)}</div>
                 ${itemTipSource(tipHtml)}
             </div>
         `;
@@ -3278,7 +3352,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (run.length > 1) runs.push(run);
         const path = runs.map(r => r.map((p, j) => `${j ? 'L' : 'M'}${p.x} ${p.y.toFixed(1)}`).join(' ')).join(' ');
         const labels = cells.map((c, i) => {
-            const label = pickLang(`第${i + 1}選`, `Pick ${i + 1}`);
+            const label = pickLang(`第${i + 1}選`, phrase`Pick ${i + 1}`);
             return `<text class="aug-pt-label${c ? '' : ' is-empty'}" x="${xs(i)}" y="11" text-anchor="middle">${escHtml(label)}</text>`;
         }).join('');
         const guides = pts.map((p, i) => p
@@ -3294,7 +3368,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 const a = Math.max(0, k - RH), b = Math.min(DX, k);
                 hatch.push(`M${x0 + a} ${16 + k - a}L${x0 + b} ${16 + k - b}`);
             }
-            const label = pickLang(`第${i + 1}選`, `Pick ${i + 1}`);
+            const label = pickLang(`第${i + 1}選`, phrase`Pick ${i + 1}`);
             return `<g class="aug-na"><title>${escHtml(`${label}${pickLang('：', ': ')}${naWord}`)}</title>`
                 + `<rect x="${x0}" y="16" width="${DX}" height="${H - 16}" rx="3"/>`
                 + `<path d="${hatch.join('')}"/>`
@@ -3302,7 +3376,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         };
         const toneOf = dev => wrToneTier({ lift: dev });
         const marks = pts.map((p, i) => {
-            const label = pickLang(`第${i + 1}選`, `Pick ${i + 1}`);
+            const label = pickLang(`第${i + 1}選`, phrase`Pick ${i + 1}`);
             if (!p && notOffered[i]) return naColumn(i);
             if (!p) return `<text class="aug-pt-none" x="${xs(i)}" y="${BASE + 4}" text-anchor="middle">–</text>`;
             const c = p.c;
@@ -3311,7 +3385,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const num = c.coarse ? '–' : pct(c.wr) + (c.prev > 0 ? '*' : '');
             const numY = 31;
             const title = c.coarse
-                ? pickLang(`${label}：樣本不足，位置依全英雄趨勢`, `${label}: thin sample, position from all champions`)
+                ? pickLang(`${label}：樣本不足，位置依全英雄趨勢`, phrase`${label}: thin sample, position from all champions`)
                 : `${label}: ${pct(c.wr)} · ${pickLang('比同輪平均', 'vs round avg')} ${signed(c.lift)} · ${pickLang('比它自己平均', 'vs its own avg')} ${signed(c.dev)} · ${fmtInt(c.g)}${pickLang(' 場', ' games')}`;
             const toneCls = tile ? ` wr-${toneOf(c.dev)}` : '';
             return `<g class="aug-pt ${tone}${toneCls}${c.coarse ? ' is-coarse' : ''}" style="--slot-k:${strength}%"><title>${escHtml(title)}</title>`
@@ -3328,9 +3402,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const c = cells[i];
             if (c) {
                 const value = c.coarse ? pickLang('樣本不足', 'Thin sample') : pct(c.wr);
-                aria += pickLang(`；第${i + 1}選：${value}`, `; Pick ${i + 1}: ${value}`);
+                aria += pickLang(`；第${i + 1}選：${value}`, phrase`; Pick ${i + 1}: ${value}`);
             }
-            if (na) aria += pickLang(`；第${i + 1}選：未開放`, `; Pick ${i + 1}: N/A`);
+            if (na) aria += pickLang(`；第${i + 1}選：未開放`, phrase`; Pick ${i + 1}: N/A`);
         });
         return `<div class="aug-slots${tile ? ' is-tile' : ''}">`
             + (tile ? `<div class="aug-slots-head">${escHtml(pickLang('第幾選的勝率', 'Win rate by pick'))}</div>` : '')
@@ -3417,7 +3491,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             : '');
         const destinyLine = () => pickLang(
             `${destiny.commonOnly ? "常見" : "推薦"}推定首件（相對英雄勝率）：${destinyItemName()} ${signed(Number(destiny.lift || 0))}${destinyAltPart()}`,
-            `${destiny.commonOnly ? "Common" : "Suggested"} first item (estimated, vs champion WR): ${destinyItemName()} ${signed(Number(destiny.lift || 0))}${destinyAltPart()}`
+            phrase`${destiny.commonOnly ? "Common" : "Suggested"} first item (estimated, vs champion WR): ${destinyItemName()} ${signed(Number(destiny.lift || 0))}${destinyAltPart()}`
         );
         // A pick carried over from the previous patch keeps the raw text (the
         // recommendation line, then the caveat) so it reads correctly both in
@@ -3506,7 +3580,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                         <span class="aug-tile-icon rarity-${r.css}">${cardIcon(e, v)}</span>
                         <span class="aug-tile-wr wr-${wrToneTier(e)}">${pct(e.wr)}</span>
                         <span class="aug-tile-name">${escHtml(v.name)}</span>
-                        <span class="aug-tile-pick">${escHtml(pickLang('選用', 'Pick'))} ${pct(pickRate)}</span>
+                        <span class="aug-tile-pick">${escHtml(pickLang('選用', 'Pick'))} <span>${pct(pickRate)}</span></span>
                         ${itemTipSource(tipHtml)}
                         <div class="aug-detail-src" hidden>${detail}</div>
                     </div>`;
@@ -3601,7 +3675,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             more.hidden = total <= limit;
             more.textContent = champAugExpanded
                 ? pickLang('收合', 'Show less')
-                : pickLang(`顯示全部 ${fmtInt(total)} 個`, `Show all ${fmtInt(total)}`);
+                : pickLang(`顯示全部 ${fmtInt(total)} 個`, phrase`Show all ${fmtInt(total)}`);
             more.setAttribute('aria-expanded', String(champAugExpanded));
         }
         const open = grid.querySelector('.aug-tile[aria-expanded="true"]');
@@ -3741,21 +3815,21 @@ const feedbackFab = document.querySelector('.feedback-fab');
         ];
         const say = (key) => {
             const labels = itemFilterRoleLabels(key);
-            const name = currentLang === 'en' ? labels.en : zhUi(labels.zh);
+            const name = currentLang === 'en' ? phrase(labels.en) : zhUi(labels.zh);
             // 全部 is the payload floor (SINGLE_ITEM_TOP_MIN_PICK_RATE), not 0%.
             const pctTxt = key ? `${Math.round(singleItemScopeMinPick(key) * 100)}%` : '3%';
             return `${name} (≥ ${pctTxt})`;
         };
         return pickLang(
             `目前：${say(scope)}，點一下切到 ${say(next)}`,
-            `Now: ${say(scope)} — click for ${say(next)}`
+            phrase`Now: ${say(scope)} — click for ${say(next)}`
         );
     }
     /** The cycling pick-share knob. Label + dots both reflect the live scope. */
     function singleItemScopeChipHtml() {
         const idx = Math.max(0, SINGLE_ITEM_SCOPES.indexOf(singleItemScope));
         const labels = itemFilterRoleLabels(singleItemScope);
-        const shown = currentLang === 'en' ? labels.en : zhUi(labels.zh);
+        const shown = currentLang === 'en' ? phrase(labels.en) : zhUi(labels.zh);
         const dots = SINGLE_ITEM_SCOPES
             .map((_, i) => `<i${i === idx ? ' class="is-on"' : ''}></i>`)
             .join('');
@@ -3774,7 +3848,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const roleChip = (role) => {
             const on = singleItemRole === role;
             const labels = itemFilterRoleLabels(role);
-            const shown = currentLang === 'en' ? labels.en : zhUi(labels.zh);
+            const shown = currentLang === 'en' ? phrase(labels.en) : zhUi(labels.zh);
             return `<button type="button" class="item-role-chip role-${role}${on ? ' is-active' : ''}" data-item-filter="${role}" data-label-zh="${escHtml(labels.zh)}" data-label-en="${escHtml(labels.en)}" aria-pressed="${on}">${escHtml(shown)}</button>`;
         };
         const chips = ITEM_FILTER_ROLE_ORDER.map(roleChip);
@@ -3864,7 +3938,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function augCatLabel(cat) {
         const lbl = (augCatMeta().labels || {})[cat];
         if (!lbl) return cat;
-        return currentLang === 'en' ? (lbl.en || lbl.zh || cat) : zhUi(lbl.zh || lbl.en || cat);
+        return currentLang === 'en' ? phrase(lbl.en || lbl.zh || cat) : zhUi(lbl.zh || lbl.en || cat);
     }
     /* ===== 增幅榜 (global augment tier) =========================================
        Built client-side from DATA.augs (each augment carries wr/g/lift/pick from
@@ -4000,6 +4074,22 @@ const feedbackFab = document.querySelector('.feedback-fab');
         syncRouteIntro();
     }
     // The static per-route explanation: show the one for the active view.
+    function localizedTitle() {
+        const titles = {
+            home: ['ARAM 大亂鬥英雄勝率、增幅與出裝排行', 'ARAM Mayhem Champion Tier List'],
+            champions: ['英雄排行', 'Champions'],
+            changes: ['ARAM 大亂鬥版本變動與勝率漲跌', 'ARAM Mayhem Patch Changes & Win-Rate Shifts'],
+            draft: ['ARAM 大亂鬥選角分析與勝率預測', 'ARAM Mayhem Team Draft Analyzer'],
+            game: ['Meta Pick 大亂鬥選角遊戲', 'Meta Pick ARAM Mayhem Draft Game'],
+        };
+        const view = document.querySelector('.view.is-active');
+        const pair = titles[view?.dataset.view];
+        if (!pair) return BASE_TITLE;
+        const title = pickLang(...pair);
+        const heading = view.querySelector('h1.sr-only');
+        if (heading) heading.textContent = title;
+        return title + ' · arammeta';
+    }
     function syncRouteIntro() {
         const active = document.querySelector('.view.is-active');
         let key = active ? active.getAttribute('data-view') : '';
@@ -4021,13 +4111,13 @@ const feedbackFab = document.querySelector('.feedback-fab');
         });
     }
     function poolsPageTitle() {
-        if (currentLang === 'en') return 'ARAM Mayhem Augment Pools & Roll Weights · arammeta';
+        if (currentLang === 'en') return phrase('ARAM Mayhem Augment Pools & Roll Weights · arammeta');
         if (currentLang === 'zh-CN') return '大乱斗海克斯池与抽卡权重 · arammeta';
         return 'ARAM 大亂鬥增幅池與抽卡權重 · arammeta';
     }
     function augmentsPageTitle() {
         if (augMode === 'pools') return poolsPageTitle();
-        if (currentLang === 'en') return 'ARAM Mayhem Augment Tier List & Win Rates · arammeta';
+        if (currentLang === 'en') return phrase('ARAM Mayhem Augment Tier List & Win Rates · arammeta');
         if (currentLang === 'zh-CN') return '大乱斗海克斯排行与胜率 · arammeta';
         return 'ARAM 大亂鬥增幅排行與勝率 · arammeta';
     }
@@ -4349,7 +4439,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const sourceHtml = entry.added
             ? `<div class="champ-pool-tip-sources"><strong>${escHtml(pickLang('來源池與權重', 'Source pools and weights'))}</strong><p>${escHtml(pickLang(
                 `池子公開資料之後才新增，所屬池子與權重未公開；${seenIn} 版對局中這位英雄拿過它。`,
-                `Added after the last published pool data; its pool and weight are unknown. This champion held it in patch ${seenIn} matches.`))}</p></div>`
+                phrase`Added after the last published pool data; its pool and weight are unknown. This champion held it in patch ${seenIn} matches.`))}</p></div>`
             : `<div class="champ-pool-tip-sources"><strong>${escHtml(pickLang('來源池與權重', 'Source pools and weights'))}</strong><ul>${sources}</ul></div>`;
         const baseTip = buildItemTipHtml({name: aug.name, icons: aug.icon ? [aug.icon] : [], subtitle: [rarity, tags].filter(Boolean).join(' · '), desc: aug.desc}).trim();
         const tip = baseTip.replace('class="item-tip-card"', 'class="item-tip-card champ-pool-tip"')
@@ -4378,7 +4468,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
     function championPoolsHtml(cid, rarity = '', purpose = '') {
         const d = augPools.data;
-        if (!d) return `<p class="champ-pools-status" role="status">${escHtml(pickLang(augPools.failed ? '增幅池載入失敗。' : '正在載入增幅池…', augPools.failed ? 'Could not load augment pools.' : 'Loading augment pools…'))}</p>`
+        if (!d) return `<p class="champ-pools-status" role="status">${escHtml(pickLang(augPools.failed ? '增幅池載入失敗。' : '正在載入增幅池…', augPools.failed ? phrase('Could not load augment pools.') : phrase('Loading augment pools…')))}</p>`
             + (augPools.failed ? `<button type="button" class="tool-btn champ-pools-retry" data-champ-pools-retry>${escHtml(pickLang('重試', 'Retry'))}</button>` : '');
         const entries = championPoolEntries(cid, d, DATA.augs || {});
         if (!entries.length) return `<p>${escHtml(pickLang('目前沒有這位英雄的增幅池資料。', 'No pool data for this champion yet.'))}</p>`;
@@ -4408,13 +4498,13 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 }).join('') + '</section>';
         }).join('');
         const complexity = championPoolComplexity(cid, d, DATA.augs || {});
-        const rankLabel = pickLang(`增幅池複雜度第 ${complexity.rank} 名，共 ${complexity.total} 位英雄`, `Pool complexity rank ${complexity.rank} of ${complexity.total} champions`);
+        const rankLabel = pickLang(`增幅池複雜度第 ${complexity.rank} 名，共 ${complexity.total} 位英雄`, phrase`Pool complexity rank ${complexity.rank} of ${complexity.total} champions`);
         const marker = complexity.max > complexity.min
             ? (complexity.count - complexity.min) / (complexity.max - complexity.min) * 100 : 50;
-        const quantity = n => pickLang(`${n} 種`, `${n} augments`);
+        const quantity = n => pickLang(`${n} 種`, phrase`${n} augments`);
         const rankTip = `<div class="item-tip-card champ-pool-complexity-tip">
             <div class="champ-pool-complexity-head"><span>${escHtml(pickLang('增幅池複雜度', 'Pool complexity'))}</span><b>#${complexity.rank}<small>/${complexity.total}</small></b></div>
-            <div class="champ-pool-complexity-scale" role="img" aria-label="${escHtml(pickLang(`第一名 ${complexity.min} 種；目前 ${complexity.count} 種；最後一名 ${complexity.max} 種`, `First: ${complexity.min} augments; current: ${complexity.count}; last: ${complexity.max}`))}">
+            <div class="champ-pool-complexity-scale" role="img" aria-label="${escHtml(pickLang(`第一名 ${complexity.min} 種；目前 ${complexity.count} 種；最後一名 ${complexity.max} 種`, phrase`First: ${complexity.min} augments; current: ${complexity.count}; last: ${complexity.max}`))}">
                 <div class="champ-pool-complexity-chart" style="--pool-position:${marker}%;--pool-label-position:${Math.max(14, Math.min(86, marker))}%">
                     <div class="champ-pool-complexity-current"><b>${complexity.count}</b><span>${escHtml(pickLang('種', 'augs'))}</span></div>
                     <div class="champ-pool-complexity-track"><i class="champ-pool-complexity-fill"></i>${[0,25,50,75,100].map(tick => `<i class="champ-pool-complexity-tick" style="left:${tick}%"></i>`).join('')}<span class="champ-pool-complexity-dot"></span></div>
@@ -4422,7 +4512,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 <div class="champ-pool-complexity-ends"><span>${escHtml(pickLang('第一名', 'First'))}<b>${escHtml(quantity(complexity.min))}</b></span><span>${escHtml(pickLang('最後一名', 'Last'))}<b>${escHtml(quantity(complexity.max))}</b></span></div>
             </div>
         </div>`;
-        return `<p class="champ-pools-summary">${escHtml(pickLang(`${entries.length} 種增幅`, `${entries.length} augments`))} <button type="button" class="champ-pools-rank has-item-tip" aria-label="${escHtml(rankLabel)}">${escHtml(pickLang('複雜度', 'Complexity'))} #${complexity.rank}/${complexity.total}${itemTipSource(rankTip)}</button></p>`
+        return `<p class="champ-pools-summary">${escHtml(pickLang(`${entries.length} 種增幅`, phrase`${entries.length} augments`))} <button type="button" class="champ-pools-rank has-item-tip" aria-label="${escHtml(rankLabel)}">${escHtml(pickLang('複雜度', 'Complexity'))} #${complexity.rank}/${complexity.total}${itemTipSource(rankTip)}</button></p>`
             + `<div class="champ-pools-filters aug-cat-bar aug-rarity-bar" role="group" aria-label="${escHtml(pickLang('篩選增幅稀有度', 'Filter augment rarity'))}">${filters}</div>`
             + `<div class="champ-pools-filters champ-pools-purpose-filters aug-cat-bar" role="group" aria-label="${escHtml(pickLang('篩選增幅用途', 'Filter augment purpose'))}">${purposeFilters}</div>`
             + (groups || `<p class="champ-pools-status" role="status">${escHtml(pickLang('此篩選組合沒有可用增幅，請切換稀有度或用途。', 'No augments match. Try another rarity or purpose.'))}</p>`)
@@ -4474,8 +4564,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const searchLbl = pickLang('搜尋英雄', 'Search champions');
         const observed = apoolObservedPatch(d);
         const scope = observed
-            ? pickLang(`公開池 ${d.patch} · 對局校正 ${observed} · 實際發放可能不同`, `Pools ${d.patch} · Matches ${observed} · Actual offers may vary`)
-            : pickLang(`公開池 ${d.patch} · 實際發放可能不同`, `Pools ${d.patch} · Actual offers may vary`);
+            ? pickLang(`公開池 ${d.patch} · 對局校正 ${observed} · 實際發放可能不同`, phrase`Pools ${d.patch} · Matches ${observed} · Actual offers may vary`)
+            : pickLang(`公開池 ${d.patch} · 實際發放可能不同`, phrase`Pools ${d.patch} · Actual offers may vary`);
         host.innerHTML = `<section class="apool-explorer">
             <details class="apool-select"><summary id="apool-current">${apoolSelectionHtml()}</summary>`
             + `<div class="apool-picker">`
@@ -4549,11 +4639,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 group.hidden = start === matches;
             });
             section.hidden = before === matches;
-            section.querySelector('h3 small').textContent = pickLang(`${matches-before} 種增幅`, `${matches-before} augments`);
+            section.querySelector('h3 small').textContent = pickLang(`${matches-before} 種增幅`, phrase`${matches-before} augments`);
         });
         const cid = augPools.champ;
         output.hidden = !needle && !championPoolRarity.get(cid) && !championPoolPurpose.get(cid);
-        output.textContent = matches ? pickLang(`符合 ${matches} 種`, `${matches} matches`) : pickLang('沒有符合的增幅', 'No matches');
+        output.textContent = matches ? pickLang(`符合 ${matches} 種`, phrase`${matches} matches`) : pickLang('沒有符合的增幅', 'No matches');
     }
     function apoolSearchKey(cid) {
         const info = (DATA && DATA.champs && DATA.champs[cid]) || {};
@@ -4567,7 +4657,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function apoolRoleBarHtml() {
         const chip = (role) => {
             const labels = itemFilterRoleLabels(role);
-            const shown = currentLang === 'en' ? labels.en : zhUi(labels.zh);
+            const shown = currentLang === 'en' ? phrase(labels.en) : zhUi(labels.zh);
             const on = (augPools.role || '') === (role || '');
             const klass = `apool-role-chip${role ? ` role-${role}` : ''}${on ? ' is-active' : ''}`;
             return `<button type="button" class="${klass}" data-apool-role="${escHtml(role)}" `
@@ -4655,9 +4745,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 `所屬 ${rows.length} 個池子 · 可能抽到 ${union.size} 種增幅`
                     + (blocked.size ? `（已扣除 ${blocked.size} 種伺服器不給的）` : '')
                     + (addedIds.length ? `，含 ${addedIds.length} 種池子未公開的新增增幅` : ''),
-                `${rows.length} pools · up to ${union.size} augments`
-                    + (blocked.size ? ` (${blocked.size} the server withholds removed)` : '')
-                    + (addedIds.length ? `, incl. ${addedIds.length} added augments with unknown pools` : '')))}</p></div></div>`
+                phrase`${rows.length} pools · up to ${union.size} augments`
+                    + (blocked.size ? phrase` (${blocked.size} the server withholds removed)` : '')
+                    + (addedIds.length ? phrase`, incl. ${addedIds.length} added augments with unknown pools` : '')))}</p></div></div>`
             + `<p class="apool-footnote">${escHtml(pickLang("權重越高，越容易抽到該池；數值不是機率。點選池子查看增幅。", "Higher weights favor a pool; values are not probabilities. Select a pool to see its augments."))}</p>`
             + `<div class="apool-scale" aria-hidden="true"><span class="apool-scale-label">${escHtml(pickLang('池子與權重', 'Pool and weight'))}</span>`
             + `<span class="apool-scale-track">${ticks}</span></div>`
@@ -4683,7 +4773,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         return `<button type="button" class="apool-pool${on ? ' is-active' : ''}" data-apool-pool="${escHtml(p.id)}"${apoolHueAttr(p)} aria-expanded="${on}">`
             + `<span class="apool-pool-name">${escHtml(apoolLabel(p))}${apoolTag(p)}</span>`
             + `<span class="apool-pool-meta">${escHtml(pickLang(
-                `${p.augs.length} 增幅 · ${p.champs} 英雄`, `${p.augs.length} augments · ${p.champs} champs`))}</span>`
+                `${p.augs.length} 增幅 · ${p.champs} 英雄`, phrase`${p.augs.length} augments · ${p.champs} champs`))}</span>`
             + `</button>`;
     }
     function apoolMatrixHtml(list) {
@@ -4698,7 +4788,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 return `<td><button type="button" class="apool-cell${on ? ' is-active' : ''}" data-apool-pool="${escHtml(p.id)}"${apoolHueAttr(p)} `
                     + `aria-expanded="${on}" aria-label="${escHtml(apoolLabel(p))}">`
                     + `<span class="apool-cell-n">${p.champs}</span>`
-                    + `<span class="apool-cell-s">${escHtml(pickLang(`英雄 · ${p.augs.length} 增幅`, `champs · ${p.augs.length} aug.`))}</span>`
+                    + `<span class="apool-cell-s">${escHtml(pickLang(`英雄 · ${p.augs.length} 增幅`, phrase`champs · ${p.augs.length} aug.`))}</span>`
                     + `</button></td>`;
             }).join('') + `</tr>`).join('');
         return `<div class="apool-matrix-wrap"><table class="apool-matrix"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
@@ -4718,9 +4808,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 : pickLang('沒有英雄引用這個池子。', 'No champion references this pool.'))}</p>`;
         return `<div class="apool-pool-detail">`
             + `<div class="apool-pool-detail-head"><h4${apoolHueAttr(p)}>${escHtml(apoolLabel(p))}${apoolTag(p)}</h4></div>`
-            + `<h5>${escHtml(pickLang(`包含的增幅（${p.augs.length}）`, `Augments (${p.augs.length})`))}</h5>`
+            + `<h5>${escHtml(pickLang(`包含的增幅（${p.augs.length}）`, phrase`Augments (${p.augs.length})`))}</h5>`
             + apoolAugListHtml(p)
-            + `<h5>${escHtml(pickLang(`所屬英雄（${members.length}），依權重分組`, `Champions (${members.length}) by weight`))}</h5>`
+            + `<h5>${escHtml(pickLang(`所屬英雄（${members.length}），依權重分組`, phrase`Champions (${members.length}) by weight`))}</h5>`
             + memberHtml
             + `</div>`;
     }
@@ -4753,7 +4843,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             + `<summary class="apool-family-head"><span class="apool-family-title">${escHtml(pickLang('池子公開後新增', 'Added since'))}<span class="apool-family-count">${ids.length}</span></span>`
             + `<span class="apool-family-desc">${escHtml(pickLang(
                 `${d.patch} 版之後才出現的增幅，不屬於任何公開池子；依 ${patch} 版對局列出，權重未知。`,
-                `Augments that appeared after patch ${d.patch} and belong to no published pool; listed from patch ${patch} matches, weights unknown.`))}</span></summary>`
+                phrase`Augments that appeared after patch ${d.patch} and belong to no published pool; listed from patch ${patch} matches, weights unknown.`))}</span></summary>`
             + `<div class="apool-family-body">${apoolAugListHtml({augs: ids})}</div></details>`;
     }
     function apoolDiffHtml(d) {
@@ -4786,7 +4876,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         });
         if (!items.length) return '';
         return `<section class="apool-section"><h3 class="apool-h">${escHtml(pickLang(
-                `本版改動（${df.prev_version} → ${d.patch}）`, `Changes this patch (${df.prev_version} → ${d.patch})`))}</h3>`
+                `本版改動（${df.prev_version} → ${d.patch}）`, phrase`Changes this patch (${df.prev_version} → ${d.patch})`))}</h3>`
             + `<ul class="apool-diff">${items.join('')}</ul></section>`;
     }
     // Set by build_augment_pools.py when newer patches ship empty pool files.
@@ -4795,7 +4885,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!since) return '';
         return `<p class="apool-frozen">${escHtml(pickLang(
             `Riot 從 ${since} 版起不再把增幅池和權重放進遊戲檔，改由伺服器決定，所以這頁停在最後一份公開資料（${d.patch} 版）。之後的改動無法從遊戲檔得知，實際抽到的增幅可能已經不同。`,
-            `From patch ${since}, Riot no longer ships augment pools or weights in the game files; the server decides them. This page stays on the last published data (patch ${d.patch}). Later changes cannot be read from the game files, so what you are actually offered may differ.`))}</p>`
+            phrase`From patch ${since}, Riot no longer ships augment pools or weights in the game files; the server decides them. This page stays on the last published data (patch ${d.patch}). Later changes cannot be read from the game files, so what you are actually offered may differ.`))}</p>`
             + apoolObservedNoteHtml(d);
     }
     // Present when the frozen pools were re-checked against newer matches.
@@ -4806,7 +4896,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const dead = (obs.dead || []).length, added = Object.keys(obs.added || {}).length;
         return `<p class="apool-frozen">${escHtml(pickLang(
             `已用 ${patch} 版對局校正：移除 ${dead} 個已不再出現的增幅，另列 ${added} 個之後新增的增幅（只知道哪些英雄拿得到，不知道權重）。`,
-            `Checked against patch ${patch} matches: ${dead} augments that no longer appear are removed, and ${added} augments added since are listed (who can get them is known, their weight is not).`))}</p>`;
+            phrase`Checked against patch ${patch} matches: ${dead} augments that no longer appear are removed, and ${added} augments added since are listed (who can get them is known, their weight is not).`))}</p>`;
     }
     function apoolNotesHtml(d, champion = false) {
         // All interpolated data is escaped before adding emphasis.
@@ -4816,7 +4906,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const obs = d.observed;
         const notes = [[pickLang('資料版本', 'Data version'),
             `CommunityDragon ${strong(d.patch || '')}` + (since ? text('；', '; ')
-                + strong(pickLang(`${since} 起池表不再公開`, `pool tables unavailable since ${since}`)) + text('。', '.') : '')]];
+                + strong(pickLang(`${since} 起池表不再公開`, phrase`pool tables unavailable since ${since}`)) + text('。', '.') : '')]];
         if (!champion) notes.push([pickLang('權重', 'Weight'), text(
             '未標權重＝100；越高通常越常發放，精確抽選公式未公開。',
             'Unspecified weight = 100. Higher weights usually mean more grants; the exact draw formula is unpublished.')]);
@@ -4837,8 +4927,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
         notes.push([pickLang('清單限制', 'List limits'), text(obs
             ? '樣本不足的搭配仍保留，冷門英雄的清單可能偏多。'
             : '尚未比對實際對局，伺服器可能另有限制，清單可能偏多。', obs
-            ? 'Pairs with too few samples remain; rarely played champions may have longer lists.'
-            : 'Not yet checked against matches. Server restrictions may make these lists too long.')]);
+            ? phrase('Pairs with too few samples remain; rarely played champions may have longer lists.')
+            : phrase('Not yet checked against matches. Server restrictions may make these lists too long.'))]);
         notes.push([pickLang('排除池', 'Excluded pool'),
             strong(pickLang('只擋隨機發放', 'Random grants only'))
                 + text('，不影響自選。', '; normal selection is unaffected.')]);
@@ -4964,7 +5054,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         // page load.  Re-entering the tab used to rebuild hundreds of cards
         // inside the tab-switch task; when nothing changed, just re-apply the
         // cheap class-toggle filters instead.
-        const renderKey = currentLang + ':' + (NAMES_ZH_CN ? 1 : 0);
+        const renderKey = (locale?.id || currentLang) + ':' + (NAMES_ZH_CN ? 1 : 0);
         if (host.getAttribute('data-render-key') === renderKey && host.firstChild) {
             buildAugTierFilters();
             applyAugTierFilters();
@@ -5340,7 +5430,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 return `<li><button type="button" class="quick-augment has-item-tip" data-aug-id="${escHtml(String(row.id))}" aria-label="${escHtml(`${name} · ${pct(row.wr)}`)}"><span class="quick-augment-icon">${aug.icon ? `<img src="${escHtml(aug.icon)}" alt="" loading="lazy">` : ''}</span><span class="quick-augment-name">${escHtml(name)}</span><b class="wr-${wrToneTier(row)}">${pct(row.wr)}</b>${itemTipSource(buildAugTipHtml(row, false))}</button></li>`;
             }).join('')}</ol>${rows.length ? '' : missing}</section>`;
         }).join('');
-        return `<div class="quick-loadout"><section class="quick-build"><h3>${escHtml(pickLang(complete ? '推薦出裝' : '推薦核心', complete ? 'Recommended build' : 'Recommended core'))}</h3>${choices}<div class="quick-build-line"><div class="quick-items">${items.map(item => quickOverviewItem(item, coreIds.has(Number(item.id)))).join('') || missing}</div>${rate}</div></section><div class="quick-utilities"><section><h3>${escHtml(pickLang('鞋子', 'Boots'))}</h3><div class="quick-items">${boot ? quickOverviewItem(boot) : missing}</div></section><section><h3>${escHtml(pickLang('召喚師技能', 'Summoner spells'))}</h3><div class="quick-items">${(spell?.items || []).map(item => quickOverviewItem(item)).join('') || missing}</div></section></div></div><div class="quick-augments">${augments}</div>`;
+        return `<div class="quick-loadout"><section class="quick-build"><h3>${escHtml(pickLang(complete ? '推薦出裝' : '推薦核心', complete ? phrase('Recommended build') : phrase('Recommended core')))}</h3>${choices}<div class="quick-build-line"><div class="quick-items">${items.map(item => quickOverviewItem(item, coreIds.has(Number(item.id)))).join('') || missing}</div>${rate}</div></section><div class="quick-utilities"><section><h3>${escHtml(pickLang('鞋子', 'Boots'))}</h3><div class="quick-items">${boot ? quickOverviewItem(boot) : missing}</div></section><section><h3>${escHtml(pickLang('召喚師技能', 'Summoner spells'))}</h3><div class="quick-items">${(spell?.items || []).map(item => quickOverviewItem(item)).join('') || missing}</div></section></div></div><div class="quick-augments">${augments}</div>`;
     }
     function buildQuickOverviewPanel(cid, info) {
         return `<div class="champ-overview" data-overview-cid="${escHtml(String(cid))}"><div class="quick-overview">${buildQuickOverview(cid, info)}</div></div>`;
@@ -5496,7 +5586,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const liftValue = Number(entry.lift ?? entry.res ?? 0);
             const titleForItemCard = copy.itemBuildCardTitle || ((itemName, wr, pick, lift, games) => (
                 currentLang === 'en'
-                    ? `${itemName} · WR ${wr} · pick ${pick} · lift ${lift} · ${games} games`
+                    ? phrase`${itemName} · WR ${wr} · pick ${pick} · lift ${lift} · ${games} games`
                     : `${itemName} · WR ${wr} · 選取率 ${pick} · 勝率 ${lift} · ${games} 場`
             ));
             const matchText = entrySearchText(entry);
@@ -5944,7 +6034,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const railExtraClass = opts.extraClass ? ` ${opts.extraClass}` : '';
             const tipFn = copy.itemBuildCardTitle || ((itemName, wr, pick, lift, games) => (
                 currentLang === 'en'
-                    ? `${itemName} · WR ${wr} · pick ${pick} · lift ${lift} · ${games} games`
+                    ? phrase`${itemName} · WR ${wr} · pick ${pick} · lift ${lift} · ${games} games`
                     : `${itemName} · WR ${wr} · 選取率 ${pick} · 勝率 ${lift} · ${games} 場`
             ));
             const items = rows.slice(0, railLimit).map((entry, idx) => {
@@ -6033,7 +6123,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             `;
         };
         const mainTabLabels = currentLang === 'en'
-            ? { overview: 'Overview', compare: 'Compare', items: 'Items', augments: 'Augments', pools: 'Augment pools', compfit: 'Other' }
+            ? { overview: phrase('Overview'), compare: phrase('Compare'), items: phrase('Items'), augments: phrase('Augments'), pools: phrase('Augment pools'), compfit: phrase('Other') }
             : { overview: zhUi('概覽'), compare: zhUi('比較'), items: zhUi('裝備'), augments: zhUi('增幅'), pools: zhUi('增幅池'), compfit: zhUi('其他') };
         const bootItemTitle = pickLang('推薦鞋子', 'Recommended Boots');
         const bootItemMeta = pickLang('勝率 · 選取率', 'WR · pick');
@@ -6372,32 +6462,32 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (Math.abs(mixValue) >= 0.004) {
             const addsAD = Number(row.afterAdShare || 0) > Number(row.beforeAdShare || 0);
             if (mixValue > 0) {
-                if (currentLang === 'en') return addsAD ? `adds AD ${signed(value)}` : `adds AP ${signed(value)}`;
+                if (currentLang === 'en') return addsAD ? phrase`adds AD ${signed(value)}` : phrase`adds AP ${signed(value)}`;
                 return addsAD ? `補AD ${signed(value)}` : `補AP ${signed(value)}`;
             }
-            if (currentLang === 'en') return `damage skew ${signed(value)}`;
+            if (currentLang === 'en') return phrase`damage skew ${signed(value)}`;
             return `傷害偏科 ${signed(value)}`;
         }
         if (value > 0.001) {
             if (row.beforeFrontGroup !== row.afterFrontGroup && row.afterFrontGroup !== '0 front') {
-                return pickLang(`補前排 ${signed(value)}`, `adds frontline ${signed(value)}`);
+                return pickLang(`補前排 ${signed(value)}`, phrase`adds frontline ${signed(value)}`);
             }
             if (row.beforePokeGroup === 'poke lack' && row.afterPokeGroup === 'poke ok') {
-                return pickLang(`補Poke ${signed(value)}`, `adds poke ${signed(value)}`);
+                return pickLang(`補Poke ${signed(value)}`, phrase`adds poke ${signed(value)}`);
             }
             if (row.beforeWaveGroup === 'wave lack' && row.afterWaveGroup === 'wave ok') {
-                return pickLang(`補清兵 ${signed(value)}`, `adds waveclear ${signed(value)}`);
+                return pickLang(`補清兵 ${signed(value)}`, phrase`adds waveclear ${signed(value)}`);
             }
             if (row.beforeEngageGroup === 'engage lack' && row.afterEngageGroup === 'engage ok') {
-                return pickLang(`補開戰 ${signed(value)}`, `adds engage ${signed(value)}`);
+                return pickLang(`補開戰 ${signed(value)}`, phrase`adds engage ${signed(value)}`);
             }
             if (row.beforeAllLacksGroup !== row.afterAllLacksGroup) {
-                return pickLang(`補陣容 ${signed(value)}`, `rounds team ${signed(value)}`);
+                return pickLang(`補陣容 ${signed(value)}`, phrase`rounds team ${signed(value)}`);
             }
         }
         if (abs < 0.001) return pickLang('陣容中性', 'team neutral');
-        if (value > 0) return pickLang(`陣容加分 ${signed(value)}`, `team +${(value * 100).toFixed(1)}%`);
-        return pickLang(`陣容扣分 ${signed(value)}`, `team ${(value * 100).toFixed(1)}%`);
+        if (value > 0) return pickLang(`陣容加分 ${signed(value)}`, phrase`team +${(value * 100).toFixed(1)}%`);
+        return pickLang(`陣容扣分 ${signed(value)}`, phrase`team ${(value * 100).toFixed(1)}%`);
     }
 
     function recMetaHtml(row, name) {
@@ -6410,7 +6500,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const pairClass = row.pairFitScore >= 0 ? 'good' : 'bad';
         const compClass = row.compositionContribution > 0.001 ? 'good' : (row.compositionContribution < -0.001 ? 'bad' : 'muted');
         const pairLabel = currentLang === 'en'
-            ? `pair ${signed(row.pairFitScore)}`
+            ? phrase`pair ${signed(row.pairFitScore)}`
             : `搭配 ${signed(row.pairFitScore)}`;
         return `
             <span class="rec-titleline">
@@ -7121,7 +7211,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const host = document.getElementById('draft-champ-list');
         if (!host) return;
         // Keep decoded portraits and keyboard focus when returning to the same roster.
-        const key = JSON.stringify([currentLang, !!NAMES_ZH_CN, draftQuery, draftRole, teamPicks, enemyPicks]);
+        const key = JSON.stringify([locale?.id || currentLang, !!NAMES_ZH_CN, draftQuery, draftRole, teamPicks, enemyPicks]);
         if (host.firstChild && host.dataset.renderKey === key) return;
         host.dataset.renderKey = key;
         const copy = tr();
@@ -7178,7 +7268,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!host) return;
         // Rebuild when language changes (labels are zh/en); only skip when
         // same locale already painted — still refresh active state.
-        const langKey = currentLang || 'zh';
+        const langKey = locale?.id || currentLang || 'zh';
         if (host.dataset.ready === '1' && host.dataset.lang === langKey) {
             host.querySelectorAll('.chip').forEach(c => {
                 c.classList.toggle('active', (c.getAttribute('data-draft-role') || '') === draftRole);
@@ -7578,7 +7668,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         };
         if (state === 'rate' && Number.isInteger(playerHistoryUi.retryAfter)) {
             messages.rate = currentLang === 'en'
-                ? `${copy.rate} (${playerHistoryUi.retryAfter}s)`
+                ? phrase`${copy.rate} (${playerHistoryUi.retryAfter}s)`
                 : `${copy.rate}${t2s(`（${playerHistoryUi.retryAfter} 秒後再試）`)}`;
         }
         if (state === 'ready' && playerHistoryUi.result) {
@@ -9637,7 +9727,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const meta = augCatMeta().labels;
         const row = meta[cats[0]];
         if (!row) return '';
-        return currentLang === 'en' ? (row.en || '') : zhUi(row.zh || row.en || '');
+        return currentLang === 'en' ? phrase(row.en || '') : zhUi(row.zh || row.en || '');
     }
 
     /**
@@ -9694,35 +9784,35 @@ const feedbackFab = document.querySelector('.feedback-fab');
         // than a 3,942-game one with no way to see why.
         const estimate = o.estimate || null;
         const slotNumber = Number(o.round == null ? augDraft.round : o.round) + 1;
-        const slotLabel = currentLang === 'en' ? `Pick ${slotNumber}` : zhUi(`第 ${slotNumber} 手`);
+        const slotLabel = currentLang === 'en' ? phrase`Pick ${slotNumber}` : zhUi(`第 ${slotNumber} 手`);
         const dataLabel = estimate && estimate.slotFallback
-            ? (currentLang === 'en' ? 'All picks' : zhUi('全順位'))
+            ? (currentLang === 'en' ? phrase('All picks') : zhUi('全順位'))
             : slotLabel;
         const comboText = estimate
             ? (estimate.comboKind === 'model-pending'
-                ? (currentLang === 'en' ? 'Pending' : zhUi('待接入'))
+                ? (currentLang === 'en' ? phrase('Pending') : zhUi('待接入'))
                 : `${estimate.combo >= 0 ? '+' : ''}${(Number(estimate.combo) * 100).toFixed(1)}%`)
             : '';
         const liftHtml = o.reveal && estimate
             ? `<span class="aug-draft-stats">`
                 + `<span class="aug-draft-stat">`
-                + `<span class="aug-draft-stat-label">${escHtml(dataLabel + (currentLang === 'en' ? ' observed' : zhUi('實戰')))}</span>`
+                + `<span class="aug-draft-stat-label">${escHtml(dataLabel + (currentLang === 'en' ? phrase(' observed') : zhUi('實戰')))}</span>`
                 + `<b class="aug-draft-wr">${escHtml(pct(estimate.slotRawWr))}</b></span>`
                 + `<span class="aug-draft-stat">`
-                + `<span class="aug-draft-stat-label">${escHtml(currentLang === 'en' ? 'Sample' : zhUi('樣本'))}</span>`
+                + `<span class="aug-draft-stat-label">${escHtml(currentLang === 'en' ? phrase('Sample') : zhUi('樣本'))}</span>`
                 + `<b class="aug-draft-pick">${escHtml(Number(estimate.slotGames || 0).toLocaleString())}</b></span>`
                 + `<span class="aug-draft-stat">`
-                + `<span class="aug-draft-stat-label">${escHtml(currentLang === 'en' ? 'Sample-adjusted' : zhUi('樣本校正'))}</span>`
+                + `<span class="aug-draft-stat-label">${escHtml(currentLang === 'en' ? phrase('Sample-adjusted') : zhUi('樣本校正'))}</span>`
                 + `<b class="aug-draft-pick">${escHtml(pct(estimate.slotWr))}</b></span>`
                 + `<span class="aug-draft-stat">`
-                + `<span class="aug-draft-stat-label">${escHtml(currentLang === 'en' ? 'Sequence model' : zhUi('搭配模型'))}</span>`
+                + `<span class="aug-draft-stat-label">${escHtml(currentLang === 'en' ? phrase('Sequence model') : zhUi('搭配模型'))}</span>`
                 + `<b class="aug-draft-combo ${estimate.combo > 0 ? 'is-good' : estimate.combo < 0 ? 'is-bad' : ''}">`
                 + `${escHtml(comboText)}</b></span>`
                 + `</span>`
             : '';
         const projectedHtml = Number.isFinite(o.projectedWr)
             ? `<span class="aug-draft-projected">`
-                + `<span class="aug-draft-projected-label">${escHtml(dataLabel + (currentLang === 'en' ? ' adjusted estimate' : zhUi('順位校正')))}</span>`
+                + `<span class="aug-draft-projected-label">${escHtml(dataLabel + (currentLang === 'en' ? phrase(' adjusted estimate') : zhUi('順位校正')))}</span>`
                 + `<b class="aug-draft-projected-value">${escHtml(pct(o.projectedWr))}</b>`
                 + `</span>`
             : '';
@@ -10565,6 +10655,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }).join('');
     }
 
+    const originalSearch = new WeakMap();
     function updateChampCardCopy() {
         document.querySelectorAll('.champ').forEach(champ => {
             const cid = champ.getAttribute('data-cid');
@@ -10578,6 +10669,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const raw = champ.getAttribute('data-raw-wr') || '';
             const nameEl = champ.querySelector('.name');
             if (nameEl) nameEl.textContent = name;
+            if (!originalSearch.has(champ)) originalSearch.set(champ, champ.dataset.championSearch || '');
+            champ.dataset.championSearch = [originalSearch.get(champ), name].join(' ');
             champ.setAttribute('title', tr().champCardTitle(name, wr, games, raw));
             champ.setAttribute('aria-label', tr().champCardAria(name, alias, tier, wr));
         });
@@ -10590,14 +10683,14 @@ const feedbackFab = document.querySelector('.feedback-fab');
             : PATCH_LABEL;
         if (currentLang === 'en') {
             return {
-                button: 'Patch changes',
+                button: phrase('Patch changes'),
                 kicker: range,
-                title: 'What moved this patch',
-                close: 'Close patch changes',
-                tabs: { heroes: 'Heroes', augments: 'Augments', items: 'Items' },
-                noData: 'No baseline patch data is available for this build.',
-                augmentNote: 'Only augments with enough sample in both patches are shown.',
-                itemNote: 'Core items only; boots and augment-gated rewards are excluded.',
+                title: phrase('What moved this patch'),
+                close: phrase('Close patch changes'),
+                tabs: { heroes: phrase('Heroes'), augments: phrase('Augments'), items: phrase('Items') },
+                noData: phrase('No baseline patch data is available for this build.'),
+                augmentNote: phrase('Only augments with enough sample in both patches are shown.'),
+                itemNote: phrase('Core items only; boots and augment-gated rewards are excluded.'),
             };
         }
         const zhLabels = {
@@ -10614,13 +10707,16 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
 
     function fmtInt(n) {
-        return Number(n || 0).toLocaleString(currentLang === 'en' ? 'en-US' : (currentLang === 'zh-CN' ? 'zh-CN' : 'zh-TW'));
+        return Number(n || 0).toLocaleString(currentLang === 'en' ? (locale?.id || 'en-US') : (currentLang === 'zh-CN' ? 'zh-CN' : 'zh-TW'));
     }
 
-    function localizedEntityName(entity) {
+    function localizedEntityName(entity, group) {
         if (!entity) return '';
         if (currentLang === 'en') {
-            return entity.name_en || entity.alias || entity.name || entity.id || '';
+            const game = locale?.game;
+            if (game && entity.items?.length) return entity.items.map(itemDisplayName).filter(Boolean).join(' + ');
+            return game?.[group]?.[entity.id]
+                || entity.name_en || entity.alias || entity.name || entity.id || '';
         }
         if (currentLang === 'zh-CN') {
             const id = entity.id != null ? String(entity.id) : '';
@@ -10648,7 +10744,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const entries = (rows || []).filter(r => up ? r.delta > 0 : r.delta < 0)
             .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 10);
         const picks = entries.map(row => {
-            const name = localizedEntityName(row);
+            const group = activeUpdateTab === 'heroes' ? 'champs' : activeUpdateTab === 'augments' ? 'augs' : 'items';
+            const name = localizedEntityName(row, group);
             const detail = escHtml(`${name}　${pct(row.baseline_wr)} → ${pct(row.current_wr)} (${signed(row.delta)})`);
             const hero = activeUpdateTab === 'heroes';
             const aug = activeUpdateTab === 'augments';
@@ -10768,7 +10865,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const loc = s => (currentLang === 'zh-CN' ? t2s(s) : s);
         const cards = notes.map(entry => {
             const aug = entry.id && DATA.augs ? DATA.augs[entry.id] : null;
-            const name = currentLang === 'en' && entry.en ? entry.en : (aug ? augName(aug, entry.id) : loc(entry.zh));
+            const name = locale?.game.augs[entry.id] || (currentLang === 'en' && entry.en
+                ? phrase(entry.en) : (aug ? augName(aug, entry.id) : loc(entry.zh)));
             const iconSrc = (aug && aug.icon) || entry.icon || '';
             const icon = iconSrc
                 ? `<img class="item-tip-icon" src="${escHtml(iconSrc)}" alt="" loading="lazy">`
@@ -10780,10 +10878,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const lines = entry.changes.map(change => {
                 const [labelZh, labelEn] = change;
                 const en = currentLang === 'en';
-                const label = en ? labelEn : loc(labelZh);
+                const label = en ? phrase(labelEn) : loc(labelZh);
                 // Official English values when given; numeric-only rows share zh.
-                const before = en && change.length > 5 ? change[5] : change[2];
-                const after = en && change.length > 6 ? change[6] : change[3];
+                const before = en && change.length > 5 ? phrase(change[5]) : change[2];
+                const after = en && change.length > 6 ? phrase(change[6]) : change[3];
                 const body = before === null
                     ? `<span class="patch-note-new">${escHtml(pickLang('新增', 'New'))}</span><span class="patch-note-after">${formatDescriptionInlineHtml(loc(after))}</span>`
                     : (before ? `<span class="patch-note-before">${formatDescriptionInlineHtml(loc(before))}</span><span class="patch-note-arrow" aria-hidden="true">→</span>` : '')
@@ -10986,7 +11084,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
     function renderColumnList() {
         columnArticle = null;
-        document.title = BASE_TITLE;
+        document.title = localizedTitle();
         if (_scatterRO) { _scatterRO.disconnect(); _scatterRO = null; }
         const host = document.getElementById('column-host');
         if (!host) return;
@@ -11122,10 +11220,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
         const en = currentLang === 'en';
         const q = en
-            ? { tr: 'Snowball + late', tl: 'Late game', br: 'Snowball', bl: 'Neither' }
+            ? { tr: phrase('Snowball + late'), tl: phrase('Late game'), br: phrase('Snowball'), bl: phrase('Neither') }
             : { tr: zhUi('滾雪球強 · 後期強'), tl: zhUi('後期強'), br: zhUi('滾雪球強'), bl: zhUi('兩者皆弱') };
-        const xTitle = en ? 'Snowball  →' : zhUi('滾雪球能力  →');
-        const yTitle = en ? 'Late game  →' : zhUi('後期能力  →');
+        const xTitle = en ? phrase('Snowball  →') : zhUi('滾雪球能力  →');
+        const yTitle = en ? phrase('Late game  →') : zhUi('後期能力  →');
         let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">`;
         s += `<defs><clipPath id="sc-panel"><rect x="${M.l}" y="${M.t}" width="${PW}" height="${PH}" rx="12"/></clipPath></defs>`;
         s += `<rect x="${M.l}" y="${M.t}" width="${PW}" height="${PH}" rx="12" fill="var(--surface-sunken)" stroke="var(--border)"/>`;
@@ -11152,7 +11250,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         rows.forEach((r, i) => {
             const ring = scatterWrColor(r.wr);
             const tip = en
-                ? `${r.name}  ·  late ${signed(r.sy)}  ·  snowball ${r.sx.toFixed(2)}  ·  WR ${pct(r.wr)}  ·  ${r.g} games`
+                ? phrase`${r.name}  ·  late ${signed(r.sy)}  ·  snowball ${r.sx.toFixed(2)}  ·  WR ${pct(r.wr)}  ·  ${r.g} games`
                 : zhUi(`${r.name}  ·  後期 ${signed(r.sy)}  ·  滾雪球 ${r.sx.toFixed(2)}  ·  勝率 ${pct(r.wr)}  ·  ${r.g}場`);
             imgs += `<img class="sc-dot" src="${escHtml(r.img)}" alt="" loading="lazy" title="${escHtml(tip)}" `
                 + `style="left:${pos[i][0].toFixed(1)}px;top:${pos[i][1].toFixed(1)}px;width:${ICON}px;height:${ICON}px;--ring:${ring}">`;
@@ -11222,7 +11320,16 @@ const feedbackFab = document.querySelector('.feedback-fab');
     //   /champions/<slug>  one champion's page (slug = lowercased alias)
     // Legacy '#view' hashes (and old /settings) migrate once
     // on load so old links still open the right panel.
+    function localizedHref(path) {
+        if (!locale || !path.startsWith('/') || path.startsWith('//')) return path;
+        const url = new URL(path, location.origin);
+        url.searchParams.set('lang', locale.id);
+        return url.pathname + url.search + url.hash;
+    }
     function pathForRoute(view, sub) {
+        return localizedHref(routePath(view, sub));
+    }
+    function routePath(view, sub) {
         const prefix = langMeta(currentLang).prefix;
         if (view === 'destiny') return prefix + '/augments/weapon-of-destiny/';
         if (view === 'wrapped') return '/wrapped/';
@@ -11294,11 +11401,15 @@ const feedbackFab = document.querySelector('.feedback-fab');
         // menu changes copy in place and must never rewrite the hidden route to
         // the public Home path.
         if (historyMode === 'none' || PLAYER_HISTORY_ROUTE) return;
-        const wantPath = pathForRoute(view, sub);
+        const wantPath = routePath(view, sub);
         const needPath = location.pathname !== wantPath;
         const needClearHash = Boolean(location.hash);
-        if (!needPath && !needClearHash) return;
-        const url = wantPath + (location.search || '');
+        const target = new URL(location.href);
+        target.pathname = wantPath;
+        if (locale) target.searchParams.set('lang', locale.id);
+        else if (historyMode !== 'none' && !(bootLanguage && !languageRequest)) target.searchParams.delete('lang');
+        if (!needPath && !needClearHash && target.search === location.search) return;
+        const url = wantPath + target.search;
         try {
             if (historyMode === 'push' && needPath) history.pushState(null, '', url);
             else history.replaceState(null, '', url);
@@ -11311,7 +11422,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         // URL is source of truth for language on navigation / popstate.
         // (Boot may soft-apply a saved en preference on bare `/` only.)
         // Explicit locale prefix wins; bare path = traditional zh.
-        const wantLang = urlLang ? normalizeLang(urlLang) : 'zh';
+        const wantLang = locale || requestedLanguage() ? 'en' : (urlLang ? normalizeLang(urlLang) : 'zh');
         if (wantLang !== currentLang) {
             applyLanguage(wantLang, 'none');
         }
@@ -11404,8 +11515,8 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const lang = currentLang;
         if (!destinyLoads.has(lang)) {
             const root = location.origin + '/augments/weapon-of-destiny/';
-            const version = 'defe03377260';
-            const url = location.origin + pathForRoute('destiny') + 'view.json?v='
+            const version = 'c9c4af559298';
+            const url = location.origin + routePath('destiny') + 'view.json?v='
                 + version + '-' + encodeURIComponent(DATA.detailVersion || '');
             const pending = Promise.all([import(root + 'view.js?v=' + version),
                 fetch(url, { priority: 'low' }).then(response => {
@@ -11421,20 +11532,20 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
     async function showDestiny() {
         const host = document.getElementById('view-destiny');
-        const lang = currentLang;
+        const lang = locale?.id || currentLang;
         document.title = document.getElementById('nav-destiny').textContent + ' · arammeta';
         if (host.dataset.lang === lang) return;
         host.textContent = pickLang('載入中…', 'Loading…');
         delete host.dataset.lang;
         try {
             const [module, layout] = await loadDestiny();
-            if (currentLang !== lang || !host.classList.contains('is-active') || host.dataset.lang === lang) return;
+            if ((locale?.id || currentLang) !== lang || !host.classList.contains('is-active') || host.dataset.lang === lang) return;
             module.mount(host, layout, destinyState, {
-                searchMatchesText, searchHasExactToken, setActiveView, placeAd: placeDestinyAd,
+                locale, searchMatchesText, searchHasExactToken, setActiveView, placeAd: placeDestinyAd,
             });
             host.dataset.lang = lang;
         } catch (error) {
-            if (currentLang !== lang) return;
+            if ((locale?.id || currentLang) !== lang) return;
             console.warn('Destiny view unavailable', error);
             const link = document.createElement('a');
             link.href = pathForRoute('destiny');
@@ -11491,7 +11602,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             } else if (name === 'destiny') {
                 showDestiny();
             } else if (name !== 'champ' && !activeFeature) {
-                document.title = BASE_TITLE;
+                document.title = localizedTitle();
             }
             syncRouteIntro();
             syncFooterAd(name);
@@ -11538,16 +11649,18 @@ const feedbackFab = document.querySelector('.feedback-fab');
     }
 
     function syncLangMenu() {
-        const meta = langMeta(currentLang);
+        const meta = locale
+            ? { id: locale.id, label: document.querySelector(`.lang-menu-list [data-lang="${locale.id}"]`)?.textContent }
+            : langMeta(currentLang);
         const toggle = document.getElementById('lang-toggle');
         const toggleLabel = document.getElementById('lang-toggle-label');
         if (toggle) {
-            toggle.title = 'Language';
-            toggle.setAttribute('aria-label', 'Language / 語言: ' + meta.label);
+            toggle.title = phrase('Language');
+            toggle.setAttribute('aria-label', (locale ? toggle.title : 'Language / 語言') + ': ' + meta.label);
         }
         if (toggleLabel) toggleLabel.textContent = 'Language';
         document.querySelectorAll('.lang-menu-list [data-lang]').forEach(btn => {
-            const on = btn.getAttribute('data-lang') === currentLang;
+            const on = btn.getAttribute('data-lang') === meta.id;
             btn.classList.toggle('is-active', on);
             if (on) btn.setAttribute('aria-current', 'true');
             else btn.removeAttribute('aria-current');
@@ -11584,22 +11697,33 @@ const feedbackFab = document.querySelector('.feedback-fab');
             || primary.startsWith('zh-hans')
         ) return 'zh-CN';
         if (primary.startsWith('zh')) return null;
+        const code = primary.split('-')[0];
+        const match = code === 'pt' ? 'pt-BR' : code;
+        if (Object.hasOwn(__BUILD.locales || {}, match)) return match;
         return 'en';
     }
     function maybeShowLangSuggestBanner() {
         const suggested = detectSuggestedLang();
         if (!suggested || document.getElementById('lang-suggest-banner') || !document.body) return;
         const isCn = suggested === 'zh-CN';
+        const offer = {
+            ja: ['日本語で表示しますか？', '日本語に切り替え', '閉じる'],
+            'pt-BR': ['Ver em português?', 'Usar português', 'Fechar'],
+            vi: ['Xem bằng tiếng Việt?', 'Dùng tiếng Việt', 'Đóng'],
+            ko: ['한국어로 보시겠어요?', '한국어로 전환', '닫기'],
+            es: ['¿Ver en español?', 'Usar español', 'Cerrar'],
+            fr: ['Afficher en français ?', 'Passer au français', 'Fermer'],
+        }[suggested];
         const banner = document.createElement('aside');
         banner.id = 'lang-suggest-banner';
         banner.className = 'lang-suggest-banner';
         banner.setAttribute('role', 'region');
         banner.setAttribute('aria-label', 'Language suggestion');
-        banner.setAttribute('lang', isCn ? 'zh-Hans' : 'en');
+        banner.setAttribute('lang', isCn ? 'zh-Hans' : suggested);
 
         const text = document.createElement('span');
         text.className = 'lang-suggest-text';
-        text.textContent = isCn ? '切换到简体中文版？' : 'View arammeta in English?';
+        text.textContent = offer ? offer[0] : isCn ? '切换到简体中文版？' : 'View arammeta in English?';
 
         const actions = document.createElement('div');
         actions.className = 'lang-suggest-actions';
@@ -11607,10 +11731,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const switchBtn = document.createElement('button');
         switchBtn.type = 'button';
         switchBtn.className = 'lang-suggest-btn';
-        switchBtn.textContent = isCn ? '切换为简体中文' : 'Switch to English';
+        switchBtn.textContent = offer ? offer[1] : isCn ? '切换为简体中文' : 'Switch to English';
         switchBtn.addEventListener('click', () => {
             dismissLangSuggestBanner(false);
-            applyLanguage(suggested);
+            chooseLanguage(suggested);
             trackEvent('lang_suggest_accept', { language: suggested });
         });
 
@@ -11618,7 +11742,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         closeBtn.type = 'button';
         closeBtn.className = 'lang-suggest-close';
         closeBtn.textContent = '×';
-        closeBtn.setAttribute('aria-label', isCn ? '关闭' : 'Dismiss');
+        closeBtn.setAttribute('aria-label', offer ? offer[2] : isCn ? '关闭' : 'Dismiss');
         closeBtn.addEventListener('click', () => {
             dismissLangSuggestBanner(true);
             trackEvent('lang_suggest_dismiss', { language: suggested });
@@ -11636,8 +11760,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
         currentLang = normalizeLang(nextLang);
         _trZhCN = null;  // rebuild simplified COPY proxy after lang change / names load
         const copy = tr();
-        document.documentElement.lang = langMeta(currentLang).htmlLang;
-        try { localStorage.setItem(LANG_KEY, currentLang); } catch {}
+        document.documentElement.lang = locale?.id || langMeta(currentLang).htmlLang;
+        try {
+            if (!bootLanguage || locale || historyMode !== 'none') localStorage.setItem(LANG_KEY, locale?.id || currentLang);
+        } catch {}
 
         // Brand wordmark is structured HTML (aram + meta) shared in both langs;
         // only rewrite when headers diverge from the Latin mark.
@@ -11663,7 +11789,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
             const label = chip.querySelector('.chip-label');
             const target = label || chip;
             const text = currentLang === 'en'
-                ? (chip.getAttribute('data-label-en') || target.textContent || '')
+                ? phrase(chip.getAttribute('data-label-en') || target.textContent || '')
                 : zhUi(chip.getAttribute('data-label-zh') || target.textContent || '');
             target.textContent = text;
             if (label) {
@@ -11688,13 +11814,17 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (sideClose) sideClose.setAttribute('aria-label', copy.closeRecs);
         syncLangMenu();
         syncThemeToggleLabels();
+        document.querySelectorAll('.view > h1.sr-only:not([data-i18n-zh])').forEach(el => {
+            el.dataset.originalHeading ??= el.textContent;
+            el.textContent = locale ? phrase(el.dataset.originalHeading) : el.dataset.originalHeading;
+        });
         if (typeof syncHeaderSearchLabels === 'function') syncHeaderSearchLabels();
 
         // Static chrome strings (nav tabs, augment placeholder) carry their
         // own zh/en text via data-i18n-* attributes; zh-CN falls back to t2s(zh).
         document.querySelectorAll('[data-i18n-zh]').forEach(el => {
             let val;
-            if (currentLang === 'en') val = el.getAttribute('data-i18n-en');
+            if (currentLang === 'en') val = phrase((locale && el.dataset.localeKey) || el.getAttribute('data-i18n-en'));
             else if (currentLang === 'zh-CN') {
                 val = el.getAttribute('data-i18n-zh-cn')
                     || t2s(el.getAttribute('data-i18n-zh') || '');
@@ -11704,13 +11834,17 @@ const feedbackFab = document.querySelector('.feedback-fab');
         document.querySelectorAll('[data-href-zh]').forEach(el => {
             const suffix = currentLang === 'en' ? 'en' : (currentLang === 'zh-CN' ? 'zh-cn' : 'zh');
             const href = el.getAttribute(`data-href-${suffix}`);
-            if (href) el.setAttribute('href', href);
+            if (href) el.setAttribute('href', localizedHref(href));
         });
+        for (const link of document.querySelectorAll('#nav-wrapped, footer a[href^="/wrapped/"]')) {
+            link.setAttribute('href', pathForRoute('wrapped'));
+            if (link.id === 'nav-wrapped') link.textContent = pickLang('年度回顧', 'Year in review');
+        }
         const modeSummary = document.querySelector('#mode-menu > summary');
         if (modeSummary) {
             const suffix = currentLang === 'en' ? 'en' : (currentLang === 'zh-CN' ? 'zh-cn' : 'zh');
             const aria = modeSummary.getAttribute(`data-aria-${suffix}`);
-            if (aria) modeSummary.setAttribute('aria-label', aria);
+            if (aria) modeSummary.setAttribute('aria-label', phrase(aria));
         }
         if (document.getElementById('view-column')
                 && document.getElementById('view-column').classList.contains('is-active')) {
@@ -11756,6 +11890,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
                 : (view === 'augments' ? augmentsSub() : (view === 'champ' ? champPageSlugNow : ''));
             syncUrlToRoute(view, sub, historyMode);
             if (view === 'augments') document.title = augmentsPageTitle();
+            else if (view !== 'champ' && view !== 'column') document.title = localizedTitle();
             if (view === 'destiny') showDestiny();
             if (view === 'wrapped') syncFeature(view);
         }
@@ -11791,8 +11926,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function renderChampionCards() {
         const list = document.getElementById('view-home');
         if (!list || list.getAttribute('data-view') !== 'champions') return;
-        if (championCardsLang === currentLang) return;
-        championCardsLang = currentLang;
+        const code = locale?.id || currentLang;
+        if (championCardsLang === code) return;
+        championCardsLang = code;
         const totalMatches = Number(String(TOTAL_GAMES || '').replace(/[^\d]/g, '')) || 0;
         const cores = __BUILD.championCores || {};
         const wrLabel = escHtml(pickLang('勝率', 'Win rate'));
@@ -11895,7 +12031,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         const home = list.getAttribute('data-view') === 'home';
         list.setAttribute('data-champion-layout', championLayout);
         const expandMode = home;
-        const title = pickLang(home ? '英雄快速查詢' : '英雄列表', home ? 'Quick champion lookup' : 'Champions');
+        const title = pickLang(home ? '英雄快速查詢' : '英雄列表', home ? phrase('Quick champion lookup') : phrase('Champions'));
         list.setAttribute('role', home ? 'region' : 'tabpanel');
         list.setAttribute('aria-label', title);
         if (home) list.removeAttribute('aria-labelledby');
@@ -12207,11 +12343,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
     function buildInlineAd(extraClass, slotId) {
         const aside = document.createElement('aside');
         aside.className = `site-ad-slot ${extraClass == null ? 'site-ad-slot--inline' : extraClass}`.trim();
-        aside.setAttribute('aria-label', 'Advertisement');
+        aside.setAttribute('aria-label', pickLang('廣告', 'Advertisement'));
         aside.setAttribute('data-nosnippet', '');
         const label = document.createElement('span');
         label.className = 'site-ad-label';
-        label.textContent = currentLang === 'en' ? 'Advertisement' : (currentLang === 'zh-CN' ? '广告' : '廣告');
+        label.textContent = currentLang === 'en' ? phrase('Advertisement') : (currentLang === 'zh-CN' ? '广告' : '廣告');
         const ins = document.createElement('ins');
         ins.className = 'adsbygoogle';
         ins.style.display = 'block';
@@ -12416,7 +12552,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!cid) {
             // Bare /champions/ or an unknown slug: search-first landing, not an error wall.
             document.title = currentLang === 'en'
-                ? 'ARAM Mayhem Champion Tier List & Win Rates · arammeta'
+                ? phrase('ARAM Mayhem Champion Tier List & Win Rates · arammeta')
                 : (currentLang === 'zh-CN'
                     ? '海克斯大乱斗英雄胜率排行 · arammeta'
                     : 'ARAM 大亂鬥英雄勝率排行 · arammeta');
@@ -12428,7 +12564,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
         const info = DATA.champs[cid];
         document.title = currentLang === 'en'
-            ? `${champName(info, cid)} ARAM Mayhem Augments & Build · arammeta`
+            ? phrase`${champName(info, cid)} ARAM Mayhem Augments & Build · arammeta`
             : (currentLang === 'zh-CN'
                 ? `${champName(info, cid)} 大乱斗海克斯与出装 · arammeta`
                 : `${champName(info, cid)} 海克斯大亂鬥增幅與出裝 · arammeta`);
@@ -12755,9 +12891,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
         }
         const langPick = ev.target.closest('.lang-menu-list [data-lang]');
         if (langPick) {
-            const nextLang = normalizeLang(langPick.getAttribute('data-lang'));
+            const nextLang = langPick.dataset.lang;
             dismissLangSuggestBanner(false);
-            applyLanguage(nextLang);
+            chooseLanguage(nextLang);
             trackEvent('language_toggle', { language: nextLang });
             return;
         }
@@ -13188,7 +13324,9 @@ const feedbackFab = document.querySelector('.feedback-fab');
     // that rewrites to the last chosen non-zh locale.
     {
         const boot = parseRoute();
-        if (boot.urlLang) {
+        if (bootLanguage) {
+            currentLang = 'en';
+        } else if (boot.urlLang) {
             currentLang = normalizeLang(boot.urlLang);
         } else if (pendingBootLang) {
             currentLang = normalizeLang(pendingBootLang);
@@ -13282,7 +13420,10 @@ const feedbackFab = document.querySelector('.feedback-fab');
         document.fonts.ready.then(() => { syncHeaderHeight(); moveTabIndicator(); });
     }
     // Browser Back/Forward for path routes (and any leftover hash→path migration).
-    window.addEventListener('popstate', () => routeFromLocation(false, 'none'));
+    window.addEventListener('popstate', () => {
+        if ((locale?.id || null) !== requestedLanguage()) return location.reload();
+        routeFromLocation(false, 'none');
+    });
     // Old shared links still use #column/id — migrate if hash changes mid-session.
     window.addEventListener('hashchange', () => {
         if (location.hash) routeFromLocation(false, 'replace');
@@ -13491,7 +13632,7 @@ const feedbackFab = document.querySelector('.feedback-fab');
         if (!cards.length) {
             const empty = document.createElement('p');
             empty.className = 'header-role-empty';
-            empty.textContent = currentLang === 'en' ? 'No matching champions' : (currentLang === 'zh-CN' ? t2s('沒有符合的英雄') : '沒有符合的英雄');
+            empty.textContent = currentLang === 'en' ? phrase('No matching champions') : (currentLang === 'zh-CN' ? t2s('沒有符合的英雄') : '沒有符合的英雄');
             grid.replaceChildren(empty);
         }
         grid.hidden = false;
@@ -13552,11 +13693,11 @@ const feedbackFab = document.querySelector('.feedback-fab');
     var headerSearchReady = false;
     function syncHeaderSearchLabels() {
         if (!headerSearchReady || !headerSearch) return;
-        const pick = (zh, en) => currentLang === 'en' ? en : (currentLang === 'zh-CN' ? t2s(zh) : zh);
+        const pick = pickLang;
         headerSearch.querySelectorAll('[data-role-seg]').forEach(seg => {
             const role = seg.getAttribute('data-role-seg');
             const zh = role ? (ROLE_LABELS.zh?.[role] || role) : '全部';
-            const en = role ? (ROLE_LABELS.en?.[role] || role) : 'All';
+            const en = role ? (ROLE_LABELS.en?.[role] || role) : phrase('All');
             const label = pick(zh, en);
             seg.setAttribute('title', label);
             seg.setAttribute('aria-label', label);

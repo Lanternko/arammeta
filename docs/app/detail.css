@@ -107,8 +107,8 @@
   background: currentColor;
 }
 
-.d-tab:lang(en) { display: flex; }
-.d-tab:lang(en) button { flex: 1 1 auto; }
+.d-tab:is(:lang(en),:lang(ja),:lang(pt-BR),:lang(vi),:lang(ko),:lang(es),:lang(fr)) { display: flex; }
+.d-tab:is(:lang(en),:lang(ja),:lang(pt-BR),:lang(vi),:lang(ko),:lang(es),:lang(fr)) button { flex: 1 1 auto; font-size: .925rem; }
 
 .d-guide {
   margin-inline: var(--d-pad);
@@ -198,7 +198,7 @@
 .d-spells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .d-spell-rate { text-align: center; }
 .d-spell-rate strong { font-size: 1.5rem; line-height: 46px; }
-.d-augments .d-pieces:lang(en) { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
+.d-augments .d-pieces:is(:lang(en),:lang(ja),:lang(pt-BR),:lang(vi),:lang(ko),:lang(es),:lang(fr)) { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
 
 .d-augments { margin-top: 18px; border-top: 1px solid var(--line); }
 .d-aug-icon {
@@ -403,7 +403,7 @@
   .d-identity { gap: 8px; }
   .d-rarity button { font-size: .875rem; }
   .d-sort button[aria-pressed="true"]::after { content: none; }
-  .d-tab:lang(en) button, .d-utilities h3, .d-paths > * { font-size: .875rem; }
+  .d-tab:is(:lang(en),:lang(ja),:lang(pt-BR),:lang(vi),:lang(ko),:lang(es),:lang(fr)) button, .d-utilities h3, .d-paths > * { font-size: .8125rem; }
   .d-paths small { font-size: .8125rem; }
 }
 

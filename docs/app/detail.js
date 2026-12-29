@@ -31,26 +31,26 @@
 
   function render(root, kind, id, ui) {
     id = String(id);
-    const { data, cn, lang, t, name, simplify, img, esc, pct, icon } = ui;
+    const { data, cn, lang, tr, name, spellName, gameString, simplify, img, esc, pct, icon } = ui;
     const champion = kind === 'champ';
     const entry = (champion ? data.champs : data.augs)[id];
-    const win = t('勝率', '胜率', 'Win rate');
-    const pick = t('選用率', '选用率', 'Pick rate');
-    const delta = t('勝率差', '胜率差', 'Lift');
+    const win = tr('common.wr', '勝率', '胜率', 'Win rate');
+    const pick = tr('common.pick', '選用率', '选用率', 'Pick rate');
+    const delta = tr('common.lift', '勝率差', '胜率差', 'Lift');
     const rarity = {
-      all: t('全部', '全部', 'All'),
-      kSilver: t('銀色', '银色', 'Silver'),
-      kGold: t('金色', '金色', 'Gold'),
-      kPrismatic: t('稜彩', '棱彩', 'Prismatic'),
+      all: tr('common.all', '全部', '全部', 'All'),
+      kSilver: tr('rarity.kSilver', '銀色', '银色', 'Silver'),
+      kGold: tr('rarity.kGold', '金色', '金色', 'Gold'),
+      kPrismatic: tr('rarity.kPrismatic', '稜彩', '棱彩', 'Prismatic'),
     };
     const tabs = champion ? {
-      overview: t('概覽', '概览', 'Overview'),
-      items: t('出裝', '出装', 'Items'),
-      augments: t('增幅', '强化符文', 'Augments'),
-      allies: t('隊友', '队友', 'Allies'),
+      overview: tr('detail.overview', '概覽', '概览', 'Overview'),
+      items: tr('detail.items', '出裝', '出装', 'Items'),
+      augments: tr('detail.augments', '增幅', '强化符文', 'Augments'),
+      allies: tr('detail.allies', '隊友', '队友', 'Allies'),
     } : {
-      best: t('最佳搭配', '最佳搭配', 'Best matches'),
-      popular: t('最常選用', '最常选用', 'Most picked'),
+      best: tr('detail.bestMatches', '最佳搭配', '最佳搭配', 'Best matches'),
+      popular: tr('detail.mostPicked', '最常選用', '最常选用', 'Most picked'),
     };
     const state = { tab: Object.keys(tabs)[0], rarity: 'all', sort: 'rank' };
     // An in-place edition refresh retains the open tab and its filters.
@@ -60,20 +60,23 @@
     let detail;
     const itemName = item => name('item', item);
     const number = x => Number.isFinite(x) ? pct(x) : '—';
-    const empty = '<p class="d-empty">' + t('暫無資料', '暂无数据', 'No data yet') + '</p>';
+    const empty = '<p class="d-empty">' + esc(tr('common.noData', '暫無資料', '暂无数据', 'No data yet')) + '</p>';
 
     function description() {
       const traditional = entry.desc_zh || entry.desc || '';
-      const raw = t(traditional, entry.desc_cn || cn?.augs?.[id]?.d || simplify(traditional), entry.desc_en || traditional);
+      const raw = lang === 'tw' ? traditional
+        : lang === 'cn' ? (entry.desc_cn || cn?.augs?.[id]?.d || simplify(traditional))
+        : lang === 'en' ? (entry.desc_en || traditional)
+        : (gameString('augDescriptions', id) || entry.desc_en || traditional);
       const text = raw
-        .replace(/\{\{\s*spellname\s*\}\}/gi, t('技能', '技能', 'ability'))
-        .replace(/\{\{\s*item_keyword_onhit\s*\}\}/gi, t('攻擊特效', '攻击特效', 'on-hit'))
+        .replace(/\{\{\s*spellname\s*\}\}/gi, tr('detail.ability', '技能', '技能', 'ability'))
+        .replace(/\{\{\s*item_keyword_onhit\s*\}\}/gi, tr('detail.onHit', '攻擊特效', '攻击特效', 'on-hit'))
         .replace(/\[(數值|数值)\]/g, 'X')
         .replace(/\s+([。，、！？.,!?])/g, '$1');
-      return lang === 'en' ? text : text
+      return (lang === 'tw' || lang === 'cn') ? text
         .replace(/([\u3400-\u9fff])([A-Za-z0-9+])/g, '$1 $2')
         .replace(/([A-Za-z0-9%])([\u3400-\u9fff])/g, '$1 $2')
-        .replace(/。\s+/g, '。');
+        .replace(/。\s+/g, '。') : text;
     }
 
     function controls(key, choices, label) {
@@ -99,7 +102,7 @@
         '<div class="d-wr">' + win + '<strong>' + number(entry.wr) + '</strong></div>' +
       '</div>' +
       (champion ? '' : '<p class="d-description">' + esc(description()) + '</p>') +
-      controls('tab', tabs, t('詳情', '详情', 'Details')) +
+      controls('tab', tabs, esc(tr('detail.details', '詳情', '详情', 'Details'))) +
       '<div class="d-status" role="status"></div><div class="d-panel"></div>';
     root.replaceChildren(page);
     const panel = page.querySelector('.d-panel');
@@ -143,24 +146,27 @@
         rows = (groups[state.rarity] || []).slice();
       }
       if (state.sort !== 'rank') rows.sort((a, b) => b[state.sort] - a[state.sort]);
-      return controls('rarity', rarity, t('稀有度', '稀有度', 'Rarity')) +
-        controls('sort', { rank: t('推薦', '推荐', 'Best'), pick, wr: win }, t('排序', '排序', 'Sort by')) +
+      return controls('rarity', rarity, esc(tr('detail.rarity', '稀有度', '稀有度', 'Rarity'))) +
+        controls('sort', { rank: tr('detail.sortBest', '推薦', '推荐', 'Best'), pick, wr: win }, esc(tr('detail.sortBy', '排序', '排序', 'Sort by'))) +
         (rows.length
           ? rows.map(row => linkRow('aug', row, false)).join('') : empty);
     }
 
     function itemInfo(item) {
       const meta = data.itemLut[item] || {};
-      const desc = t(meta.dz, cn?.itemDescs?.[item] || meta.dc || simplify(meta.dz), meta.de);
+      const desc = lang === 'tw' ? meta.dz
+        : lang === 'cn' ? (cn?.itemDescs?.[item] || meta.dc || simplify(meta.dz))
+        : lang === 'en' ? meta.de
+        : (gameString('itemDescriptions', item) || meta.de || '');
       return '<div class="d-info"><b>' + esc(itemName(item)) + '</b>' +
-        (meta.p ? '<span>' + esc(String(meta.p)) + ' ' + t('金幣', '金币', 'gold') + '</span>' : '') +
+        (meta.p ? '<span>' + esc(String(meta.p)) + ' ' + esc(tr('common.gold', '金幣', '金币', 'gold')) + '</span>' : '') +
         (desc ? '<p>' + esc(desc.trim()) + '</p>' : '') + '</div>';
     }
 
     function overviewItem(item, core = false) {
       const label = esc(itemName(item.id));
       return `<button type="button" data-item="${esc(item.id)}" aria-expanded="false"
-        ${core ? `aria-label="${label} · ${t('核心', '核心', 'Core')}"` : ''}>
+        ${core ? `aria-label="${label} · ${esc(tr('detail.core', '核心', '核心', 'Core'))}"` : ''}>
         ${img('item', item.id, 48)}<span>${label}</span></button>`;
     }
 
@@ -174,11 +180,11 @@
         core.items.every(item => completion.some(i => i.id === item.id)) &&
         completion.some(item => item.id === boot.id);
       const items = complete ? completion.filter(item => item.id !== boot.id) : core.items;
-      const title = complete ? t('推薦出裝', '推荐出装', 'Recommended build') : t('推薦核心', '推荐核心', 'Recommended core');
+      const title = complete ? tr('detail.recBuild', '推薦出裝', '推荐出装', 'Recommended build') : tr('detail.recCore', '推薦核心', '推荐核心', 'Recommended core');
       const equipment = boot && !items.some(item => item.id === boot.id) ? [...items, boot] : items;
       const pair = detail.spells?.top?.[0];
       const spells = (pair?.items || []).map(spell =>
-        `<span>${img('spell', spell.id, 46)}${esc(t(spell.name_zh, simplify(spell.name_zh), spell.name_en))}</span>`
+        `<span>${img('spell', spell.id, 46)}${esc(spellName(spell))}</span>`
       ).join('');
       const spellRate = pair?.g > 0 && Number.isFinite(pair.wr) ?
         `<div class="d-spell-rate"><h3>${win}</h3><strong>${number(pair.wr)}</strong></div>` : '';
@@ -187,13 +193,13 @@
           <div class="d-pieces">${equipment.map(item => overviewItem(item, ids.has(item.id))).join('')}</div>
           <div class="d-note"></div></div>` : ''}
         <div class="d-kit d-utilities">
-            <div><h3>${t('召喚師技能', '召唤师技能', 'Summoner spells')}</h3><div class="d-spells">${spells || '—'}</div></div>
+            <div><h3>${esc(tr('detail.spells', '召喚師技能', '召唤师技能', 'Summoner spells'))}</h3><div class="d-spells">${spells || '—'}</div></div>
             ${spellRate}
         </div>`;
     }
 
     function overview() {
-      const title = t('出裝方向', '出装方向', 'Build paths');
+      const title = tr('detail.buildPaths', '出裝方向', '出装方向', 'Build paths');
       // Mirror the website: rank on the displayed core estimate, never
       // on the much smaller sample of players who finished the full build.
       const routes = (detail.itemClusters?.groups || []).map(group => ({
@@ -207,8 +213,8 @@
         const names = group.core.map(item => itemName(item.id)).join(' + ');
         const label = esc(`${names} · ${win} ${number(core.wr)} · ${pick} ${number(group.pick)}`);
         const body = `<span>${group.core.map(item => img('item', item.id, 32)).join('')}</span>
-          <b>${t('勝率', '胜率', 'WR')} ${number(core.wr)}</b>
-          <small>${t('選用率', '选用率', 'Pick')} ${number(group.pick)}</small>`;
+          <b>${esc(tr('common.wrShort', '勝率', '胜率', 'WR'))} ${number(core.wr)}</b>
+          <small>${esc(tr('common.pickShort', '選用率', '选用率', 'Pick'))} ${number(group.pick)}</small>`;
         return routes.length > 1 ?
           `<button type="button" data-control="route" data-value="${esc(key)}" aria-label="${label}" aria-pressed="${key === state.route}">${body}</button>` :
           `<div role="group" aria-label="${label}">${body}</div>`;
@@ -244,8 +250,8 @@
     function itemRow(row, item = row.items[0], badge = '') {
       const label = esc(itemName(item.id)) + (badge ? '<small>' + badge + '</small>' : '');
       const lift = Number.isFinite(row.lift) ? '<p class="d-item-lift">' +
-        t('相較英雄平均勝率', '相比英雄平均胜率', 'Win rate vs. champion average') + ' ' +
-        (row.lift > 0 ? '+' : '') + (row.lift * 100).toFixed(1) + t(' 個百分點', ' 个百分点', ' pp') + '</p>' : '';
+        esc(tr('detail.vsChampAvg', '相較英雄平均勝率', '相比英雄平均胜率', 'Win rate vs. champion average')) + ' ' +
+        (row.lift > 0 ? '+' : '') + (row.lift * 100).toFixed(1) + esc(tr('common.pp', ' 個百分點', ' 个百分点', ' pp')) + '</p>' : '';
       return '<details><summary class="d-row"><span class="d-identity">' +
         img('item', item.id, row.items ? 40 : 34) + '<span>' + label + '</span></span>' +
         stats(row, false) + icon('chevron', 16) + '</summary>' + lift + itemInfo(item.id) + '</details>';
@@ -285,26 +291,26 @@
         }
       }
       const lanes = {
-        popular: t('最常出', '最常出', 'Most picked'),
-        winrate: t('高勝率', '高胜率', 'High win rate'),
-        combined: t('綜合', '综合', 'Balanced'),
+        popular: tr('detail.lanePopular', '最常出', '最常出', 'Most picked'),
+        winrate: tr('detail.laneWinrate', '高勝率', '高胜率', 'High win rate'),
+        combined: tr('detail.laneCombined', '綜合', '综合', 'Balanced'),
       };
       const options = (title, rows) => rows.length ? headings(title, pick) +
         rows.map(({ option, item }) => itemRow(option, item, item === option ? lanes[option.lane] : '')).join('') : '';
-      const content = options(t('後續裝備', '后续装备', 'Follow-ups'), direct) +
-        options(t('三件搭配', '三件搭配', 'Item trios'), other) +
-        (direct.length || other.length ? '<p>' + t(
+      const content = options(esc(tr('detail.followUps', '後續裝備', '后续装备', 'Follow-ups')), direct) +
+        options(esc(tr('detail.trios', '三件搭配', '三件搭配', 'Item trios')), other) +
+        (direct.length || other.length ? '<p>' + esc(tr('detail.followNote',
           '選用率以這名英雄的對局為分母。勝率為該路線三件搭配的平滑估計，裝備不分先後。',
           '选用率以这名英雄的对局为分母。胜率为该路线三件搭配的平滑估计，装备不分先后。',
           'Pick rate is a share of all games on this champion. Win rate is smoothed for each trio on its build path. Order may vary.'
-        ) + '</p>' : tail.length || example ? '<p>' + t(
+        )) + '</p>' : tail.length || example ? '<p>' + esc(tr('detail.exampleOnly',
           '目前只有配裝範例，尚無三件搭配勝率。', '目前只有配装示例，暂无三件搭配胜率。', 'Examples only. No win rates for these trios yet.'
-        ) + '</p>' : '') +
-        (tail.length ? itemStrip(t('其他常見搭配', '其他常见搭配', 'Also common'), tail) : '') +
-        (example ? itemStrip(t('配裝實例', '配装实例', 'Example build'), example) : '');
-      return '<div class="d-follow">' + (content || '<p>' + t(
+        )) + '</p>' : '') +
+        (tail.length ? itemStrip(esc(tr('detail.alsoCommon', '其他常見搭配', '其他常见搭配', 'Also common')), tail) : '') +
+        (example ? itemStrip(esc(tr('detail.exampleBuild', '配裝實例', '配装实例', 'Example build')), example) : '');
+      return '<div class="d-follow">' + (content || '<p>' + esc(tr('detail.noFollowUp',
         '這兩件尚無後續搭配資料。', '这两件暂无后续搭配数据。', 'No follow-up data for this pair yet.'
-      ) + '</p>') + '</div>';
+      )) + '</p>') + '</div>';
     }
 
     function pairRow(row, groups) {
@@ -320,22 +326,22 @@
 
     function spellRow(row) {
       const labels = row.items.map(spell => `<span class="d-identity">${img('spell', spell.id, 32)}
-        <span>${esc(t(spell.name_zh, simplify(spell.name_zh), spell.name_en))}</span></span>`).join('');
+        <span>${esc(spellName(spell))}</span></span>`).join('');
       return `<div class="d-row d-spell-pair"><span class="d-build">${labels}</span>${stats(row, false)}</div>`;
     }
 
     function equipment() {
       const routes = (detail.itemClusters?.groups || []).filter(group => group.core?.length === 2);
       const groups = [
-        [t('前兩件', '前两件', 'First two'), firstTwo(detail.items?.top || []), row => pairRow(row, routes)],
-        [t('核心比較', '核心比较', 'Compare'), routes, group => pairRow(group, [group]), t(
+        [esc(tr('detail.firstTwo', '前兩件', '前两件', 'First two')), firstTwo(detail.items?.top || []), row => pairRow(row, routes)],
+        [esc(tr('detail.compare', '核心比較', '核心比较', 'Compare')), routes, group => pairRow(group, [group]), esc(tr('detail.compareNote',
           '前兩件依裝備欄順序統計，這裡按推估的起手核心分組。',
           '前两件按装备栏顺序统计，这里按推测的起手核心分组。',
           'First two uses inventory slots. Compare groups builds by their likely opening items.'
-        )],
-        [t('鞋子', '鞋子', 'Boots'), (detail.boots?.top || []).slice(0, 4)],
-        [t('召喚師技能', '召唤师技能', 'Summoner spells'), (detail.spells?.top || []).slice(0, 5), spellRow],
-        [t('單件裝備', '单件装备', 'Single items'), detail.singleItems?.top || []],
+        ))],
+        [esc(tr('detail.boots', '鞋子', '鞋子', 'Boots')), (detail.boots?.top || []).slice(0, 4)],
+        [esc(tr('detail.spells', '召喚師技能', '召唤师技能', 'Summoner spells')), (detail.spells?.top || []).slice(0, 5), spellRow],
+        [esc(tr('detail.singleItems', '單件裝備', '单件装备', 'Single items')), detail.singleItems?.top || []],
       ];
       return groups.map(([title, rows, renderRow = itemRow, note]) =>
         rows.length ? headings(title, pick) + (note ? '<p class="d-compare-note">' + note + '</p>' : '') +
@@ -349,14 +355,14 @@
       const list = group => group.map(row => linkRow('champ', row, true)).join('');
       const top = rows.slice(0, 6);
       const bottom = rows.slice(top.length).slice(-6).reverse();
-      return headings(t('默契最佳', '默契最佳', 'Best synergies'), delta) + list(top) +
-        (bottom.length ? headings(t('默契較低', '默契较低', 'Weak synergies'), delta) + list(bottom) : '');
+      return headings(esc(tr('detail.bestSynergies', '默契最佳', '默契最佳', 'Best synergies')), delta) + list(top) +
+        (bottom.length ? headings(esc(tr('detail.weakSynergies', '默契較低', '默契较低', 'Weak synergies')), delta) + list(bottom) : '');
     }
 
     function champions() {
       const best = state.tab === 'best';
       const rows = detail.slice().sort(best ? (a, b) => b.score - a.score || b.g - a.g : byPick);
-      return rows.length ? headings(t('英雄', '英雄', 'Champion'), best ? delta : pick) +
+      return rows.length ? headings(esc(tr('detail.champion', '英雄', '英雄', 'Champion')), best ? delta : pick) +
         rows.slice(0, 8).map(row => linkRow('champ', row, best)).join('') : empty;
     }
 
@@ -414,7 +420,7 @@
     });
 
     async function load() {
-      status.textContent = t('載入中…', '加载中…', 'Loading…');
+      status.textContent = tr('common.loading', '載入中…', '加载中…', 'Loading…');
       try {
         const path = champion ? id : 'by-augment/' + id;
         detail = await ui.shard('./api/champions/' + path + '.json', payload => {
@@ -423,12 +429,12 @@
         });
       } catch (error) {
         if (error instanceof ui.EditionChanged) {
-          status.innerHTML = '<p>' + t('資料版本不同，請更新後再查看。', '数据版本不同，请更新后再查看。', 'This page needs updated data.') + '</p>' +
-            (!ui.reloadBundled ? '<button type="button" data-do="refresh">' + t('更新資料', '更新数据', 'Refresh data') :
-              '<button type="button" data-do="reload">' + t('更新並重新載入', '更新并重新加载', 'Update and reload')) + '</button>';
+          status.innerHTML = '<p>' + esc(tr('detail.editionMismatch', '資料版本不同，請更新後再查看。', '数据版本不同，请更新后再查看。', 'This page needs updated data.')) + '</p>' +
+            (!ui.reloadBundled ? '<button type="button" data-do="refresh">' + esc(tr('settings.refreshData', '更新資料', '更新数据', 'Refresh data')) :
+              '<button type="button" data-do="reload">' + esc(tr('settings.reloadApp', '更新並重新載入', '更新并重新加载', 'Update and reload'))) + '</button>';
         } else {
           status.innerHTML = '<button type="button" data-retry>' +
-            t('載入失敗，點此重試', '加载失败，点此重试', 'Couldn’t load details. Retry') + '</button>';
+            esc(tr('detail.retry', '載入失敗，點此重試', '加载失败，点此重试', 'Couldn’t load details. Retry')) + '</button>';
         }
         return;
       }

@@ -5,6 +5,7 @@
     const __BUILD = window.__ARAM_BUILD__;
     const IS_EMBED = false;
     const root = document.documentElement;
+    const locale = null; // Extra locales hand off to the full app.
     const currentLang = root.lang === 'en' ? 'en' : root.lang === 'zh-Hans' ? 'zh-CN' : 'zh';
     const NAMES_ZH_CN = config.names;
     const DATA = { champs: {}, patchChanges: config.patchChanges };
@@ -199,14 +200,30 @@
         return currentLang === 'zh-CN' ? t2s(s) : s;
     }
     // Pick EN vs ZH (auto-converts ZH → simplified when needed).
+    function phrase(source, ...values) {
+        if (typeof source === 'string') {
+            if (!locale) return source;
+            if (Object.hasOwn(locale.phrases, source)) return locale.phrases[source];
+            const dynamic = /^(Patch|Updated) (.+)$/.exec(source);
+            if (dynamic) {
+                const pattern = locale.phrases[dynamic[1] + ' {0}'];
+                if (pattern) return pattern.replace('{0}', () => dynamic[2]);
+            }
+            return source;
+        }
+        if (!Array.isArray(source)) return source;
+        const key = source.reduce((line, part, i) => line + '{' + (i - 1) + '}' + part);
+        return (locale?.phrases[key] ?? key).replace(/\{(\d+)\}/g, (_, i) => values[i]);
+    }
     function pickLang(zh, en) {
-        return currentLang === 'en' ? en : zhUi(zh);
+        return currentLang === 'en' ? phrase(en) : zhUi(zh);
     }
     function langMeta(lang) {
         const id = normalizeLang(lang || currentLang);
         return LANG_OPTIONS.find(o => o.id === id) || LANG_OPTIONS[0];
     }
     function tr() {
+        if (locale) return locale.copy;
         if (currentLang === 'en') return COPY.en;
         if (currentLang === 'zh-CN') {
             if (!_trZhCN) _trZhCN = localizeZhCN(COPY.zh);
@@ -218,14 +235,14 @@
     function roleLabel(role) {
         const labels = ROLE_LABELS.zh || {};
         const enLabels = ROLE_LABELS.en || {};
-        if (currentLang === 'en') return enLabels[role] || role;
+        if (currentLang === 'en') return phrase(enLabels[role] || role);
         return zhUi(labels[role] || role);
     }
 
     function styleLabel(info) {
         if (!info) return '';
         return currentLang === 'en'
-            ? (info.styleNameEn || info.styleName || '')
+            ? phrase(info.styleNameEn || info.styleName || '')
             : (info.styleNameZh || info.styleName || info.styleNameEn || '');
     }
 
@@ -383,7 +400,7 @@
         if (!cid || !DATA || !DATA.champs || !DATA.champs[cid]) return '';
         const name = champName(DATA.champs[cid], cid);
         if (!name) return '';
-        if (currentLang === 'en') return `Search · ${name}`;
+        if (currentLang === 'en') return phrase`Search · ${name}`;
         if (currentLang === 'zh-CN') return `搜索 · ${name}`;
         return `搜尋 · ${name}`;
     }
@@ -459,7 +476,7 @@
         const scopeHint = document.getElementById('search-scope-hint');
         const accept = document.getElementById('accept-search-hint');
         const name = searchEl && displayedSearchHint(searchEl);
-        const action = currentLang === 'en' ? 'When empty, press Enter to search for ' :
+        const action = currentLang === 'en' ? phrase('When empty, press Enter to search for ') :
             currentLang === 'zh-CN' ? '留空按 Enter 搜索' : '留空按 Enter 搜尋';
         if (accept) {
             accept.hidden = !name;
@@ -492,12 +509,12 @@
             draftSearch.setAttribute('aria-label', copy.draftSearchAria);
         }
         const draftModes = document.querySelector('.draft-mode-tabs');
-        if (draftModes) draftModes.setAttribute('aria-label', currentLang === 'en' ? 'Draft views' : zhUi('選角模式'));
+        if (draftModes) draftModes.setAttribute('aria-label', currentLang === 'en' ? phrase('Draft views') : zhUi('選角模式'));
     }
 
     function champName(info, cid) {
         if (!info) return '';
-        if (currentLang === 'en') return info.name_en || info.alias || info.name || '';
+        if (currentLang === 'en') return locale?.game.champs[cid ?? info.id ?? info.champion_id] || info.name_en || info.alias || info.name || '';
         if (currentLang === 'zh-CN') {
             const id = cid != null ? String(cid)
                 : (info.id != null ? String(info.id)
@@ -515,7 +532,8 @@
         text = text.toLocaleLowerCase();
         try { text = text.normalize('NFD'); } catch {}
         return text
-            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/[\u0300-\u036f]/g, '').normalize('NFC')
             .replace(/[\u200b-\u200d\ufeff]/g, '');
     }
 
@@ -530,12 +548,12 @@
     }
 
     function compactSearchText(value) {
-        return normalizeSearchText(value).replace(/[^a-z0-9\u3400-\u9fff]+/g, '');
+        return normalizeSearchText(value).replace(/[^\p{L}\p{N}\p{M}]+/gu, '');
     }
 
     function searchTokens(value) {
         return normalizeSearchText(value)
-            .replace(/[^a-z0-9\u3400-\u9fff]+/g, ' ')
+            .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
             .split(/\s+/)
             .filter(Boolean);
     }
@@ -671,16 +689,18 @@
     }
 
     function syncLangMenu() {
-        const meta = langMeta(currentLang);
+        const meta = locale
+            ? { id: locale.id, label: document.querySelector(`.lang-menu-list [data-lang="${locale.id}"]`)?.textContent }
+            : langMeta(currentLang);
         const toggle = document.getElementById('lang-toggle');
         const toggleLabel = document.getElementById('lang-toggle-label');
         if (toggle) {
-            toggle.title = 'Language';
-            toggle.setAttribute('aria-label', 'Language / 語言: ' + meta.label);
+            toggle.title = phrase('Language');
+            toggle.setAttribute('aria-label', (locale ? toggle.title : 'Language / 語言') + ': ' + meta.label);
         }
         if (toggleLabel) toggleLabel.textContent = 'Language';
         document.querySelectorAll('.lang-menu-list [data-lang]').forEach(btn => {
-            const on = btn.getAttribute('data-lang') === currentLang;
+            const on = btn.getAttribute('data-lang') === meta.id;
             btn.classList.toggle('is-active', on);
             if (on) btn.setAttribute('aria-current', 'true');
             else btn.removeAttribute('aria-current');
@@ -717,22 +737,33 @@
             || primary.startsWith('zh-hans')
         ) return 'zh-CN';
         if (primary.startsWith('zh')) return null;
+        const code = primary.split('-')[0];
+        const match = code === 'pt' ? 'pt-BR' : code;
+        if (Object.hasOwn(__BUILD.locales || {}, match)) return match;
         return 'en';
     }
     function maybeShowLangSuggestBanner() {
         const suggested = detectSuggestedLang();
         if (!suggested || document.getElementById('lang-suggest-banner') || !document.body) return;
         const isCn = suggested === 'zh-CN';
+        const offer = {
+            ja: ['日本語で表示しますか？', '日本語に切り替え', '閉じる'],
+            'pt-BR': ['Ver em português?', 'Usar português', 'Fechar'],
+            vi: ['Xem bằng tiếng Việt?', 'Dùng tiếng Việt', 'Đóng'],
+            ko: ['한국어로 보시겠어요?', '한국어로 전환', '닫기'],
+            es: ['¿Ver en español?', 'Usar español', 'Cerrar'],
+            fr: ['Afficher en français ?', 'Passer au français', 'Fermer'],
+        }[suggested];
         const banner = document.createElement('aside');
         banner.id = 'lang-suggest-banner';
         banner.className = 'lang-suggest-banner';
         banner.setAttribute('role', 'region');
         banner.setAttribute('aria-label', 'Language suggestion');
-        banner.setAttribute('lang', isCn ? 'zh-Hans' : 'en');
+        banner.setAttribute('lang', isCn ? 'zh-Hans' : suggested);
 
         const text = document.createElement('span');
         text.className = 'lang-suggest-text';
-        text.textContent = isCn ? '切换到简体中文版？' : 'View arammeta in English?';
+        text.textContent = offer ? offer[0] : isCn ? '切换到简体中文版？' : 'View arammeta in English?';
 
         const actions = document.createElement('div');
         actions.className = 'lang-suggest-actions';
@@ -740,10 +771,10 @@
         const switchBtn = document.createElement('button');
         switchBtn.type = 'button';
         switchBtn.className = 'lang-suggest-btn';
-        switchBtn.textContent = isCn ? '切换为简体中文' : 'Switch to English';
+        switchBtn.textContent = offer ? offer[1] : isCn ? '切换为简体中文' : 'Switch to English';
         switchBtn.addEventListener('click', () => {
             dismissLangSuggestBanner(false);
-            applyLanguage(suggested);
+            chooseLanguage(suggested);
             trackEvent('lang_suggest_accept', { language: suggested });
         });
 
@@ -751,7 +782,7 @@
         closeBtn.type = 'button';
         closeBtn.className = 'lang-suggest-close';
         closeBtn.textContent = '×';
-        closeBtn.setAttribute('aria-label', isCn ? '关闭' : 'Dismiss');
+        closeBtn.setAttribute('aria-label', offer ? offer[2] : isCn ? '关闭' : 'Dismiss');
         closeBtn.addEventListener('click', () => {
             dismissLangSuggestBanner(true);
             trackEvent('lang_suggest_dismiss', { language: suggested });
@@ -827,11 +858,11 @@
     function buildInlineAd(extraClass, slotId) {
         const aside = document.createElement('aside');
         aside.className = `site-ad-slot ${extraClass == null ? 'site-ad-slot--inline' : extraClass}`.trim();
-        aside.setAttribute('aria-label', 'Advertisement');
+        aside.setAttribute('aria-label', pickLang('廣告', 'Advertisement'));
         aside.setAttribute('data-nosnippet', '');
         const label = document.createElement('span');
         label.className = 'site-ad-label';
-        label.textContent = currentLang === 'en' ? 'Advertisement' : (currentLang === 'zh-CN' ? '广告' : '廣告');
+        label.textContent = currentLang === 'en' ? phrase('Advertisement') : (currentLang === 'zh-CN' ? '广告' : '廣告');
         const ins = document.createElement('ins');
         ins.className = 'adsbygoogle';
         ins.style.display = 'block';
@@ -1122,7 +1153,7 @@
         if (!cards.length) {
             const empty = document.createElement('p');
             empty.className = 'header-role-empty';
-            empty.textContent = currentLang === 'en' ? 'No matching champions' : (currentLang === 'zh-CN' ? t2s('沒有符合的英雄') : '沒有符合的英雄');
+            empty.textContent = currentLang === 'en' ? phrase('No matching champions') : (currentLang === 'zh-CN' ? t2s('沒有符合的英雄') : '沒有符合的英雄');
             grid.replaceChildren(empty);
         }
         grid.hidden = false;
@@ -1183,11 +1214,11 @@
     var headerSearchReady = false;
     function syncHeaderSearchLabels() {
         if (!headerSearchReady || !headerSearch) return;
-        const pick = (zh, en) => currentLang === 'en' ? en : (currentLang === 'zh-CN' ? t2s(zh) : zh);
+        const pick = pickLang;
         headerSearch.querySelectorAll('[data-role-seg]').forEach(seg => {
             const role = seg.getAttribute('data-role-seg');
             const zh = role ? (ROLE_LABELS.zh?.[role] || role) : '全部';
-            const en = role ? (ROLE_LABELS.en?.[role] || role) : 'All';
+            const en = role ? (ROLE_LABELS.en?.[role] || role) : phrase('All');
             const label = pick(zh, en);
             seg.setAttribute('title', label);
             seg.setAttribute('aria-label', label);
@@ -1318,11 +1349,16 @@
     try { pendingRoute = Boolean(sessionStorage.getItem('aram-spa-path')); } catch {}
     const hadSavedLang = Boolean(savedLang);
     const localePath = lang => lang === 'en' ? '/en/' : lang === 'zh-CN' ? '/zh-cn/' : '/';
+    const chooseLanguage = lang => applyLanguage(lang);
     function applyLanguage(lang) {
         try { localStorage.setItem(LANG_KEY, lang); } catch {}
         langMenu.open = false;
-        if (lang !== currentLang) location.assign(localePath(lang)
-            + (initialView === 'champions' ? 'champions/' : '') + location.search);
+        const extra = Object.hasOwn(__BUILD.locales || {}, lang);
+        const url = new URL(localePath(extra ? 'en' : lang) + (initialView === 'champions' ? 'champions/' : ''), location.origin);
+        url.search = location.search;
+        if (extra) url.searchParams.set('lang', lang);
+        else url.searchParams.delete('lang');
+        if (lang !== currentLang) location.assign(url);
     }
 
     // Native lazy loading often starts another 1,250–2,500px of images. Keep
@@ -1540,7 +1576,11 @@
     const route = () => startApp(home, () => {}, null);
     on(window, 'hashchange', route);
     on(window, 'popstate', route);
-    if (pendingRoute || location.hash) return route();
+    let preferred = new URLSearchParams(location.search).get('lang');
+    if (!preferred && location.pathname === '/') {
+        try { preferred = localStorage.getItem(LANG_KEY); } catch {}
+    }
+    if (pendingRoute || location.hash || Object.hasOwn(__BUILD.locales || {}, preferred)) return route();
     if (currentLang !== 'zh') {
         try { localStorage.setItem(LANG_KEY, currentLang); } catch {}
     }

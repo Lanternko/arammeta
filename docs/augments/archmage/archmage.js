@@ -7,14 +7,35 @@ const normalize = text => text.toLowerCase().replace(/[\s.'’\-·]/g, '');
 const number = n => Number(n.toFixed(2));
 const secs = n => n > 0 && n < .005 ? '&lt;0.01s' : number(n) + 's';
 
-export function mount(host, data) {
+const EXTRA_LANGS = new Set(['ja', 'pt-BR', 'vi', 'ko', 'es', 'fr']);
+
+export function mount(host, data, locale = null) {
     const { champions, version } = data;
-    const lang = document.documentElement.lang;
-    const t = (tw, cn, en) => lang === 'en' ? en : lang === 'zh-Hans' ? cn : tw;
+    const phrases = locale?.phrases || null;
+    const gameChamps = locale?.game?.champs || null;
+    const lang = locale?.id || document.documentElement.lang;
+    const t = (tw, cn, en) => {
+        if (phrases) return phrases['archmage.' + en] || phrases[en] || en;
+        return lang === 'en' ? en : lang === 'zh-Hans' ? cn : tw;
+    };
+    const tf = (tw, cn, en, vars) => {
+        let text = t(tw, cn, en);
+        if (vars) for (const [k, v] of Object.entries(vars)) text = text.replaceAll(`{${k}}`, String(v));
+        return text;
+    };
+    const displayName = id => (gameChamps && gameChamps[id]) || champions[id].name;
+    if (phrases) {
+        document.title = t('大法師模擬器｜海克斯大亂鬥技能急速計算', '大法师模拟器｜海克斯大乱斗技能急速计算', 'Archmage Haste Calculator for ARAM Mayhem') + ' | arammeta';
+        const desc = document.querySelector('meta[name="description"]');
+        if (desc) desc.setAttribute('content', t('選擇英雄、技能等級與技能急速，試算大法師每次返還幾秒冷卻，比較各組技能互刷還缺多少急速。', '选择英雄、技能等级与技能急速，计算大法师每次返还几秒冷却，比较各组技能互刷还差多少急速。', 'How much ability haste do you need to loop two spells with Archmage? Pick a champion and compare cooldown refunds and skill ranks in ARAM Mayhem.'));
+    }
     const $ = selector => host.querySelector(selector);
-    const list = Object.entries(champions).map(([id, c]) => ({
-        id, name: c.name, icon: c.icon, tags: c.tags, index: normalize(c.name + ' ' + c.search),
-    })).sort((a, b) => a.name.localeCompare(b.name, lang));
+    const list = Object.entries(champions).map(([id, c]) => {
+        const name = (gameChamps && gameChamps[id]) || c.name;
+        return {
+            id, name, icon: c.icon, tags: c.tags, index: normalize(name + ' ' + c.name + ' ' + c.search),
+        };
+    }).sort((a, b) => a.name.localeCompare(b.name, lang));
     const initial = new URLSearchParams(location.search).get('champ');
     const fallback = Object.hasOwn(champions, '22') ? '22' : list[0]?.id;
     if (!fallback) {
@@ -40,7 +61,7 @@ export function mount(host, data) {
     const extra = t('額外急速', '额外急速', 'Extra haste');
     const copyLabel = t('複製試算連結', '复制试算链接', 'Copy setup link');
     const input = (id, label, value = 0, max = 9999) =>
-        `<input id="am-${id}" type="number" min="0" max="${max}" step="any" inputmode="decimal" aria-label="${label}" value="${value}">`;
+        `<input id="am-${id}" type="number" min="0" max="${max}" step="any" inputmode="decimal" aria-label="${esc(label)}" value="${value}">`;
     const textPair = ([i, j]) => `${keys[i]} ↔ ${keys[j]}`;
 
     host.innerHTML = `
@@ -113,6 +134,8 @@ export function mount(host, data) {
     const setupHash = () => '#setup=' + [selected, ...ranks, ...fields.map(read)].join(',');
     share.addEventListener('click', async () => {
         const url = new URL(location.pathname, location.origin);
+        const langParam = new URLSearchParams(location.search).get('lang');
+        if (langParam && EXTRA_LANGS.has(langParam)) url.searchParams.set('lang', langParam);
         url.searchParams.set('champ', currentId);
         url.hash = setupHash();
         history.replaceState(null, '', url);
@@ -177,14 +200,14 @@ export function mount(host, data) {
             return;
         }
         const status = answer.ready ? t('達到互刷門檻', '达到互刷门槛', 'Loop threshold met') :
-            t(`還差 ${answer.missing} 技能急速`, `还差 ${answer.missing} 技能急速`, `${answer.missing} more haste needed`);
-        title.innerHTML = `<h2>${label}</h2><strong class="${answer.ready ? 'am-ready' : ''}">${status}</strong>
-            <span>${threshold} <b>${answer.required}</b></span>`;
+            tf(`還差 {n} 技能急速`, `还差 {n} 技能急速`, `{n} more haste needed`, { n: answer.missing });
+        title.innerHTML = `<h2>${label}</h2><strong class="${answer.ready ? 'am-ready' : ''}">${esc(status)}</strong>
+            <span>${esc(threshold)} <b>${answer.required}</b></span>`;
         const hints = [t('假設每次隨機返還都給搭配的另一招。', '假设每次随机返还都给配对的另一个技能。', 'Assumes each random refund goes to the paired spell.')];
         if (pair.some(k => spells[k].kind === 'charge')) hints.push(t('充能技按每層回充時間計算。', '充能技能按每层回充时间计算。', 'Charge spells use the recharge time per charge.'));
         if (rewind && pair.includes(1)) hints.push(t('已計入極靈 W 額外減少的 10 秒冷卻。', '已计入基兰 W 额外减少的 10 秒冷却。', 'Includes 10s of additional cooldown reduction from Rewind.'));
         else if (pair.some(k => spells[k].kind === 'special')) hints.push(t('含特殊技能，只試算基礎冷卻。', '含特殊技能，只计算基础冷却。', 'Special spell mechanics excluded.'));
-        if (time) hints.push(t(`每輪另扣 ${time} 秒。`, `每轮另扣 ${time} 秒。`, `Includes ${time}s per cycle.`));
+        if (time) hints.push(tf(`每輪另扣 {n} 秒。`, `每轮另扣 {n} 秒。`, `Includes {n}s per cycle.`, { n: time }));
         const row = (k, other, side) => {
             const covered = Math.min(100, 100 * (side.refund + time) / side.cd);
             return `<div class="am-cycle">
@@ -243,9 +266,10 @@ export function mount(host, data) {
                 $('.am-advanced').open = inputs.slice(1, 4).some(Boolean) || inputs[5] > 0;
             }
         }
-        $('#am-choose').innerHTML = `<img src="${esc(champ.icon)}" alt=""><span>${esc(champ.name)}</span>
+        const name = displayName(id);
+        $('#am-choose').innerHTML = `<img src="${esc(champ.icon)}" alt=""><span>${esc(name)}</span>
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="5.8"/><path d="m12 12 5.5 5.5"/></svg>`;
-        $('#am-choose').setAttribute('aria-label', champion + ' · ' + champ.name);
+        $('#am-choose').setAttribute('aria-label', champion + ' · ' + name);
         const kinds = {
             special: t('特殊', '特殊', 'Special'),
             charge: t('充能', '充能', 'Charge'),

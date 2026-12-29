@@ -1,5 +1,5 @@
 // Only take over a downward pull that started at the top of the active list.
-window.attachRefresh = function({phone,panel,refresh,ios,t,ready}) {
+window.attachRefresh = function({phone,panel,refresh,ios,tr,ready}) {
   const badge = phone.querySelector('#pull');
   const label = badge.querySelector('span');
   let start, pending=false, suppressTapUntil=0;
@@ -18,7 +18,7 @@ window.attachRefresh = function({phone,panel,refresh,ios,t,ready}) {
     badge.hidden=false;
     badge.classList.toggle('armed',armed);
     badge.style.setProperty('--amount',Math.min(1,distance/84));
-    label.textContent=armed?t('放開更新','松开更新','Release to refresh'):t('下拉更新','下拉更新','Pull to refresh');
+    label.textContent=armed?tr('refresh.release','放開更新','松开更新','Release to refresh'):tr('refresh.pull','下拉更新','下拉更新','Pull to refresh');
   }
   // WebKit can send a click at the original touch point after a slow pull.
   // A fresh touch, even immediately after release, is always intentional.
@@ -60,7 +60,7 @@ window.attachRefresh = function({phone,panel,refresh,ios,t,ready}) {
     start=null;
     pending=true;
     if (document.activeElement?.matches('input')) document.activeElement.blur();
-    label.textContent=t('更新中…','更新中…','Refreshing…');
+    label.textContent=tr('refresh.refreshing','更新中…','更新中…','Refreshing…');
     badge.className='updating';
     try { await refresh(); }
     finally { pending=false;reset(); }

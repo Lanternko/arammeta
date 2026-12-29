@@ -16,10 +16,53 @@ function pct(x) {
     return (x < 0 ? '-' : '') + rounded.toFixed(1) + '%';
 }
 
+const ROLE_KEYS = {
+    '': 'All',
+    Assassin: 'Assassin',
+    Fighter: 'Fighter',
+    Mage: 'Mage',
+    Marksman: 'Marksman',
+    Support: 'Support',
+    Tank: 'Tank',
+};
+const LEDE_KEY = 'We estimate one first item per game from the leftmost eligible Legendary at game end. Moving items can affect this estimate. Win-rate difference is measured in percentage points against the champion’s overall win rate this patch.';
+const DISCLAIMER_KEY = "This site isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing League of Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc. League of Legends © Riot Games, Inc.";
+
 export function mount(host, view, state, {
-    searchMatchesText, searchHasExactToken, setActiveView, placeAd,
+    searchMatchesText, searchHasExactToken, setActiveView, placeAd, locale = null,
 }) {
-    const { labels: l, items, champs, icons, prefix } = view;
+    const phrases = locale?.phrases || null;
+    const gameChamps = locale?.game?.champs || null;
+    const gameItems = locale?.game?.items || null;
+    const gameAugs = locale?.game?.augs || null;
+    const tr = text => {
+        if (!phrases || text == null || text === '') return text;
+        const val = phrases['destiny.' + text] || phrases[text];
+        return typeof val === 'string' && val.length ? val : text;
+    };
+    const { icons, prefix } = view;
+    const l = phrases ? Object.fromEntries(Object.entries(view.labels).map(([k, v]) => {
+        if (k === 'count' && v === '{n}') {
+            const translated = tr('{n} champions');
+            return [k, translated === '{n} champions' ? v : translated];
+        }
+        return [k, tr(v)];
+    })) : view.labels;
+    const items = gameItems ? Object.fromEntries(Object.entries(view.items).map(([id, name]) =>
+        [id, gameItems[id] || name]
+    )) : view.items;
+    const champs = gameChamps ? Object.fromEntries(Object.entries(view.champs).map(([id, c]) => {
+        const name = gameChamps[id] || c.n;
+        const keys = name && name !== c.n ? `${c.k || ''} ${name}` : c.k;
+        return [id, { ...c, n: name, k: keys }];
+    })) : view.champs;
+    const withLang = href => {
+        if (!locale?.id || !href) return href;
+        const url = new URL(href, location.origin);
+        if (setActiveView && !url.search) return href;
+        url.searchParams.set('lang', locale.id);
+        return url.pathname + url.search + url.hash;
+    };
     if (view.layout) host.innerHTML = view.layout;
     const get = selector => host.querySelector(selector);
     const all = selector => [...host.querySelectorAll(selector)];
@@ -27,6 +70,157 @@ export function mount(host, view, state, {
         const name = esc(items[id]);
         return `<span class="dw-ico" style="--s:${size}px"><img width="${size}" height="${size}" src="${esc(view.itemIcons?.[id] || icons + id + '.png')}" alt="${name}" title="${name}"></span>`;
     };
+
+    if (locale) {
+        const itemIdBySrc = new Map();
+        const itemIdByName = new Map();
+        for (const [id, name] of Object.entries(view.items)) {
+            itemIdBySrc.set(icons + id + '.png', id);
+            if (view.itemIcons?.[id]) itemIdBySrc.set(view.itemIcons[id], id);
+            if (!itemIdByName.has(name)) itemIdByName.set(name, id);
+        }
+        const resolveItemId = img => {
+            if (!img) return '';
+            const src = img.getAttribute('src') || '';
+            if (itemIdBySrc.has(src)) return itemIdBySrc.get(src);
+            const match = src.match(/\/(\d+)\.(?:png|webp)(?:\?|$)/);
+            if (match && Object.hasOwn(items, match[1])) return match[1];
+            return itemIdByName.get(img.getAttribute('title') || img.getAttribute('alt') || '') || '';
+        };
+        const setImgItem = img => {
+            const id = resolveItemId(img);
+            if (!id || !items[id]) return '';
+            img.alt = items[id];
+            img.title = items[id];
+            return id;
+        };
+        const setTrailingText = (el, key) => {
+            if (el?.lastChild?.nodeType === 3) el.lastChild.nodeValue = tr(key);
+        };
+        const h1 = get('.dw-head h1');
+        if (h1) h1.textContent = gameAugs?.['3081'] || tr('Weapon of Destiny');
+        const overallLabel = get('.dw-overall small');
+        if (overallLabel) overallLabel.textContent = tr('win rate');
+        const searchEl = get('.dw-search');
+        if (searchEl) {
+            searchEl.placeholder = l.search;
+            searchEl.setAttribute('aria-label', l.search);
+        }
+        const roleBar = get('.role-seg-bar');
+        if (roleBar) roleBar.setAttribute('aria-label', tr('Filter by role'));
+        for (const btn of all('.dw-toolbar .role-seg')) {
+            const key = ROLE_KEYS[btn.dataset.role || ''];
+            if (!key) continue;
+            const label = tr(key);
+            btn.title = label;
+            btn.setAttribute('aria-label', label);
+            const chipLabel = btn.querySelector('.chip-label');
+            if (chipLabel) chipLabel.textContent = label;
+        }
+        const tabRec = get('#dw-tab-rec');
+        if (tabRec) tabRec.textContent = tr('Recommended items');
+        const tabTrap = get('#dw-tab-trap');
+        if (tabTrap) tabTrap.textContent = tr('Common traps');
+        const helpBtn = get('.dw-help > button');
+        if (helpBtn) helpBtn.setAttribute('aria-label', tr('What this shows'));
+        const tipRec = get('#dw-tip-rec');
+        if (tipRec) {
+            const b = tipRec.querySelector(':scope > b');
+            if (b) b.textContent = tr('Which champions each item suits');
+            setTrailingText(tipRec.querySelector('.dw-tip-key p'), 'above this champion’s usual');
+            const note = tipRec.querySelector('.dw-tip-note');
+            if (note) note.textContent = tr(LEDE_KEY);
+        }
+        const tipTrap = get('#dw-tip-trap');
+        if (tipTrap) {
+            const b = tipTrap.querySelector(':scope > b');
+            if (b) b.textContent = tr('Most popular first item, below the usual win rate');
+            const ps = tipTrap.querySelectorAll('.dw-tip-key p');
+            setTrailingText(ps[0], 'win rate');
+            setTrailingText(ps[1], 'pick rate');
+            const note = tipTrap.querySelector('.dw-tip-note');
+            if (note) note.textContent = tr(LEDE_KEY);
+            setImgItem(tipTrap.querySelector('.dw-ico img'));
+        }
+        const emptyEl = get('.dw-empty');
+        if (emptyEl) emptyEl.textContent = tr('No champion found');
+        for (const group of all('.dw-group')) {
+            const id = setImgItem(group.querySelector('.dw-group-label .dw-ico img'));
+            const title = group.querySelector('.dw-group-label h2');
+            if (title) title.textContent = id && items[id] ? items[id] : tr('No clear pick');
+        }
+        for (const tile of all('.dw-board .dw-tile')) {
+            const c = champs[tile.dataset.c];
+            if (!c) continue;
+            tile.title = c.n;
+            const img = tile.querySelector('img');
+            if (img) img.alt = c.n;
+            if (!setActiveView && tile.tagName === 'A') {
+                tile.setAttribute('href', withLang(tile.getAttribute('href')));
+            }
+        }
+        for (const head of all('.dw-trap-head')) {
+            const spans = head.querySelectorAll('span');
+            if (spans[0]) spans[0].textContent = tr('Most picked');
+            if (spans[1]) spans[1].textContent = tr('Pick');
+        }
+        for (const trap of all('.dw-trap')) {
+            const c = champs[trap.dataset.c];
+            if (c) {
+                const nameEl = trap.querySelector(':scope > b');
+                if (nameEl) nameEl.textContent = c.n;
+            }
+            for (const img of trap.querySelectorAll('.dw-pair .dw-ico img')) setImgItem(img);
+            if (!setActiveView && trap.tagName === 'A') {
+                trap.setAttribute('href', withLang(trap.getAttribute('href')));
+            }
+        }
+        const trapNone = get('.dw-trap-none');
+        if (trapNone) trapNone.textContent = tr('No common traps for this class');
+        const rounds = get('.dw-rounds');
+        if (rounds) {
+            const roundsTitle = tr('Win rate by round picked');
+            const h2 = rounds.querySelector('h2');
+            if (h2) h2.textContent = roundsTitle;
+            const svg = rounds.querySelector('svg');
+            if (svg) {
+                svg.setAttribute('aria-label', roundsTitle);
+                for (const text of svg.querySelectorAll('text')) {
+                    const m = text.textContent.match(/^Round (\d+)$/);
+                    if (m) text.textContent = tr('Round {n}').replace('{n}', m[1]);
+                }
+            }
+        }
+        const related = get('.dw-related');
+        if (related) {
+            const relTitle = tr('Related Guides');
+            related.setAttribute('aria-label', relTitle);
+            const h2 = related.querySelector('h2');
+            if (h2) h2.textContent = relTitle;
+            const nav = related.querySelector('nav');
+            if (nav) nav.setAttribute('aria-label', relTitle);
+            for (const a of related.querySelectorAll('a[href]')) {
+                a.textContent = tr(a.textContent.trim());
+                if (!setActiveView) a.setAttribute('href', withLang(a.getAttribute('href')));
+            }
+        }
+        const disclaimer = get('.dw-foot .disclaimer');
+        if (disclaimer) disclaimer.textContent = tr(DISCLAIMER_KEY);
+        if (!setActiveView) {
+            const patchMatch = document.title.match(/Patch ([\d.]+)/);
+            const titleKey = patchMatch
+                ? 'Weapon of Destiny Recommended Items — ARAM Mayhem Patch {patch}'
+                : 'Weapon of Destiny Recommended Items — ARAM Mayhem';
+            document.title = (patchMatch ? tr(titleKey).replace('{patch}', patchMatch[1]) : tr(titleKey)) + ' · arammeta';
+            const metaDesc = document.querySelector('meta[name="description"]');
+            if (metaDesc) {
+                const descKey = patchMatch
+                    ? 'Compare recommended first items by champion for Weapon of Destiny in ARAM Mayhem Patch {patch}: observed win-rate lift, round timing, and traps.'
+                    : 'Compare recommended first items by champion for Weapon of Destiny in ARAM Mayhem: observed win-rate lift, round timing, and common traps.';
+                metaDesc.setAttribute('content', patchMatch ? tr(descKey).replace('{patch}', patchMatch[1]) : tr(descKey));
+            }
+        }
+    }
 
     function sheet(cid, tag, close) {
         const c = champs[cid];

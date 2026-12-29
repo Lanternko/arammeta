@@ -25,6 +25,12 @@
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{min-height:100%;background:var(--bg);color:var(--ink)}
 body{font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html:lang(ja) body,html:lang(ja) form input,html:lang(ja) form button,html:lang(ja) .actions button,html:lang(ja) .toast,html:lang(ja) .save-sheet-row button,html:lang(ja) .wcard{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans TC",system-ui,sans-serif}
+html:lang(ko) body,html:lang(ko) form input,html:lang(ko) form button,html:lang(ko) .actions button,html:lang(ko) .toast,html:lang(ko) .save-sheet-row button,html:lang(ko) .wcard{font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans TC",system-ui,sans-serif}
+html:lang(pt-BR) body,html:lang(pt-BR) form input,html:lang(pt-BR) form button,html:lang(pt-BR) .actions button,html:lang(pt-BR) .toast,html:lang(pt-BR) .save-sheet-row button,html:lang(pt-BR) .wcard,
+html:lang(vi) body,html:lang(vi) form input,html:lang(vi) form button,html:lang(vi) .actions button,html:lang(vi) .toast,html:lang(vi) .save-sheet-row button,html:lang(vi) .wcard,
+html:lang(es) body,html:lang(es) form input,html:lang(es) form button,html:lang(es) .actions button,html:lang(es) .toast,html:lang(es) .save-sheet-row button,html:lang(es) .wcard,
+html:lang(fr) body,html:lang(fr) form input,html:lang(fr) form button,html:lang(fr) .actions button,html:lang(fr) .toast,html:lang(fr) .save-sheet-row button,html:lang(fr) .wcard{font-family:Inter,"Noto Sans","Noto Sans TC",system-ui,sans-serif}
 canvas#waves{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .bg-grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>")}
@@ -46,8 +52,9 @@ canvas#waves{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-eve
 main{position:relative;z-index:1;min-height:calc(100dvh - 56px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:clamp(110px,26vh,280px) !important;
   text-align:center;padding:0 20px 28px}
 .year{display:block;font-family:Inter,sans-serif;font-weight:900;font-size:clamp(72px,13vw,168px);line-height:.95;letter-spacing:-.04em;color:var(--brand-hi);animation:land-rise .55s cubic-bezier(.16,1,.3,1) .04s both}
-.hero-title{display:block;margin-top:8px;font-weight:900;font-size:clamp(36px,6.4vw,84px);line-height:1.08;letter-spacing:.01em;animation:land-rise .55s cubic-bezier(.16,1,.3,1) .11s both}
-.intro{width:min(640px,100%);margin-top:16px;font-size:15px;line-height:1.6;text-wrap:balance;color:var(--mute);animation:land-rise .55s cubic-bezier(.16,1,.3,1) .15s both}
+.hero-title{display:block;margin-top:8px;font-weight:900;font-size:clamp(36px,6.4vw,84px);line-height:1.08;letter-spacing:.01em;overflow-wrap:anywhere;text-wrap:balance;animation:land-rise .55s cubic-bezier(.16,1,.3,1) .11s both}
+html[data-lang] .hero-title{font-size:clamp(30px,5.2vw,68px);line-height:1.12;letter-spacing:-.01em}
+.intro{width:min(640px,100%);margin-top:16px;font-size:15px;line-height:1.6;text-wrap:balance;overflow-wrap:anywhere;color:var(--mute);animation:land-rise .55s cubic-bezier(.16,1,.3,1) .15s both}
 form{position:relative;margin-top:24px;width:min(640px,100%);display:flex;align-items:center;gap:8px;padding:8px;
   border-radius:999px;background:rgba(18,16,26,.88);border:1px solid var(--line);
   transition:border-color .3s var(--ease),box-shadow .3s var(--ease),background-color .3s var(--ease);
@@ -73,9 +80,9 @@ form.busy button{flex-grow:1;background:transparent;color:var(--brand-hi);cursor
 form.busy button span{animation:btn-breathe 1.4s ease-in-out .45s infinite}
 @keyframes btn-breathe{0%,100%{opacity:1}50%{opacity:.55}}
 form button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
-.note{margin-top:auto;padding-top:24px;font-size:13px;line-height:1.55;color:var(--mute);opacity:.72;animation:land-rise .55s cubic-bezier(.16,1,.3,1) .26s both}
-.msg{min-height:24px;margin-top:18px;font-size:15px;color:var(--mute)}
-.msg-hints{margin-top:12px;width:min(520px,100%);padding:14px 18px;border-radius:14px;background:rgba(18,16,26,.65);border:1px solid var(--line);text-align:left;font-size:13.5px;line-height:1.65;color:var(--mute);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:land-rise .35s cubic-bezier(.16,1,.3,1) both}
+.note{margin-top:auto;padding-top:24px;max-width:min(680px,100%);font-size:13px;line-height:1.55;text-wrap:balance;overflow-wrap:anywhere;color:var(--mute);opacity:.72;animation:land-rise .55s cubic-bezier(.16,1,.3,1) .26s both}
+.msg{min-height:24px;max-width:min(640px,100%);margin-top:18px;font-size:15px;line-height:1.5;text-wrap:balance;overflow-wrap:anywhere;color:var(--mute)}
+.msg-hints{margin-top:12px;width:min(520px,100%);padding:14px 18px;border-radius:14px;background:rgba(18,16,26,.65);border:1px solid var(--line);text-align:left;font-size:13.5px;line-height:1.65;overflow-wrap:anywhere;color:var(--mute);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:land-rise .35s cubic-bezier(.16,1,.3,1) both}
 .msg-hints[hidden]{display:none}
 .msg-hints ul{padding-left:18px;display:flex;flex-direction:column;gap:4px}
 
@@ -108,49 +115,58 @@ form button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
   background:rgba(0,0,0,.45);color:#fff;font:400 26px/40px Inter,sans-serif}
 .close:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .actions{position:relative;width:min(100%,460px);padding:0 16px;display:flex;align-items:center;justify-content:center;gap:10px;z-index:4}
-.actions button{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 22px;border-radius:999px;
-  border:1px solid rgba(255,255,255,.32);background:transparent;color:var(--ink);font:700 17px/1 "Noto Sans TC",sans-serif;cursor:pointer;
+.actions button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;height:auto;padding:10px 22px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.32);background:transparent;color:var(--ink);font:700 17px/1.2 "Noto Sans TC",sans-serif;cursor:pointer;
   transition:background .15s var(--ease),border-color .15s var(--ease),transform .15s var(--ease);white-space:nowrap}
+html[data-lang] .actions button{white-space:normal;text-align:center}
 .actions button:hover:not(:disabled){background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.46)}
 .actions button:active:not(:disabled){transform:scale(.97)}
 .actions button:disabled{opacity:.65;cursor:wait}
 .actions button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .actions button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.actions button.icon{width:54px;padding:0}
-.actions button.wide{flex:1}
-.share-menu{position:absolute;right:16px;bottom:calc(100% + 10px);min-width:210px;padding:6px;border-radius:18px;
+.actions button.icon{width:54px;height:54px;padding:0;flex:none}
+.actions button.wide{flex:1;min-width:0}
+.share-menu{position:absolute;right:16px;bottom:calc(100% + 10px);min-width:210px;max-width:calc(100vw - 32px);padding:6px;border-radius:18px;
   background:rgba(18,16,26,.96);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.6);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;flex-direction:column;gap:2px;z-index:6}
 .share-menu.open{display:flex}
-.share-menu button{width:100%;height:44px;padding:0 14px;border:0;border-radius:12px;justify-content:flex-start;
+.share-menu button{width:100%;min-height:44px;height:auto;padding:10px 14px;border:0;border-radius:12px;justify-content:flex-start;text-align:left;white-space:normal;line-height:1.25;
   background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
 .share-menu button:hover,.share-menu button:focus-visible{background:rgba(192,132,252,.16)}
 .share-menu button[hidden]{display:none}
-.toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-8px);z-index:13;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;
+.toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-8px);z-index:13;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;text-align:center;overflow-wrap:anywhere;
   background:rgba(11,11,16,.9);border:1px solid rgba(255,255,255,.22);color:var(--ink);font:600 14px/1.3 "Noto Sans TC",sans-serif;
   pointer-events:none;opacity:0;transition:opacity .25s var(--ease),transform .25s var(--ease)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .save-sheet{position:fixed;inset:0;z-index:15;background:rgba(6,5,10,.95);display:flex;align-items:center;justify-content:center;padding:16px}
 .save-sheet[hidden]{display:none}
 .save-sheet-box{width:min(420px,100%);max-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:12px}
-#sheetTip{margin:0;color:var(--ink);font-size:14px;line-height:1.55;text-align:center}
+#sheetTip{margin:0;color:var(--ink);font-size:14px;line-height:1.55;text-align:center;overflow-wrap:anywhere}
 #sheetImg{max-height:calc(100dvh - 156px);max-width:100%;width:auto;aspect-ratio:9/16;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .save-sheet-row{width:100%;display:flex;gap:10px}
-.save-sheet-row button{flex:1;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:transparent;color:var(--ink);font:700 15px/1 "Noto Sans TC",sans-serif;cursor:pointer}
+.save-sheet-row button{flex:1;min-height:48px;height:auto;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:transparent;color:var(--ink);font:700 15px/1.25 "Noto Sans TC",sans-serif;white-space:normal;text-align:center;cursor:pointer}
 .save-sheet-row button.primary{border:0;background:var(--brand);color:#140a20;font-weight:900}
 .save-sheet-row button[hidden]{display:none}
 #export-host{position:fixed;left:-99999px;top:0;width:1080px;height:1920px;overflow:hidden;pointer-events:none;z-index:-1}
 @media (max-width:560px){
   .hero-title{font-size:8.2vw}
+  html[data-lang] .hero-title{font-size:clamp(26px,7.2vw,40px)}
   form{margin-top:20px;padding:6px;gap:6px}
   form input{height:48px;padding:0 6px 0 16px;font-size:17px}
-  form button{height:48px;padding:0 18px;font-size:15px}
+  form button{height:48px;padding:0 18px;font-size:15px;max-width:44%;overflow:hidden;text-overflow:ellipsis}
+  form.busy button{max-width:100%}
+  .actions{padding:0 12px;gap:8px}
+  .actions button{min-height:48px;padding:8px 14px;font-size:15px}
+  .actions button.icon{width:48px;height:48px;padding:0}
   .note{font-size:clamp(11px,3.2vw,13px);display:flex;flex-direction:column;align-items:center;gap:2px}
   .note .sep{display:none}
   .story{padding:8px 0 12px;gap:10px}
   .stage{height:min(calc(100dvh - 84px),calc(100vw*16/9));max-width:100vw;border-radius:0}
   .bars{right:62px}
   .close{top:6px;right:10px}
+}
+@media (max-width:360px){
+  form button{padding:0 12px;font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){.slide,.toast,form button,form input,.cd-bar{transition:none}.year,.hero-title,.intro,form,.note,.msg-hints{animation:none!important}form button span{animation:none!important}.stage.loading::after{animation:none}}
 
@@ -393,6 +409,21 @@ form button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 /* 本命代表戰的英雄圖改用真元素：html-to-image 存圖時不會打包 ::before 的背景圖 */
 .wcard .review.has-rart::before{content:none}
 .wcard .review > .rart{position:absolute;inset:0;z-index:0;background:var(--art) 70% 20%/cover;filter:brightness(1.24) contrast(1.06) saturate(1.08)}
+html[data-lang] .wcard .brandrow{font-size:26px;letter-spacing:.03em}
+html[data-lang] .wcard .k{font-size:24px}
+html[data-lang] .wcard .kick{font-size:36px}
+html[data-lang] .wcard .rstats .k{font-size:21px}
+html[data-lang] .wcard .chead{font-size:21px}
+html[data-lang] .wcard .cn{font-size:30px}
+html[data-lang] .wcard .combo .lab{font-size:24px}
+html[data-lang] .wcard .rbadge b{font-size:20px;letter-spacing:.03em;margin-right:-.03em}
+html[data-lang] .wcard .p1 .rel{font-size:21px;padding:4px 12px}
+html[data-lang] .wcard .tgrid .k{font-size:24px;line-height:1.25}
+html[data-lang] .wcard .tgrid .v{font-size:56px;overflow-wrap:anywhere}
+html[data-lang] .wcard .sides .row .v{font-size:54px}
+html[data-lang] .wcard .sides .row .v:first-child{font-size:44px;white-space:nowrap}
+html[data-lang] .wcard .agrid .cell .s{overflow-wrap:anywhere}
+html[data-lang] .wcard .hgrid .best .v{font-size:42px}
 </style>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;483cb89af9ee4d1da31ce69cee310b49&quot;}'></script>
 </head>
@@ -438,7 +469,7 @@ form button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
   </div>
   <div class="actions" id="actions">
     <button type="button" class="icon" id="save-btn" aria-label="下載這張圖" title="下載這張圖"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg></button>
-    <button type="button" class="wide" id="copy-btn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10.5v10.5H9zM5.5 15V4.5H15"/></svg>複製</button>
+    <button type="button" class="wide" id="copy-btn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10.5v10.5H9zM5.5 15V4.5H15"/></svg><span id="copy-label">複製</span></button>
     <div class="share-menu" id="share-menu" role="menu" aria-label="複製選項">
       <button type="button" role="menuitem" id="share-copy-img">複製圖片</button>
       <button type="button" role="menuitem" id="share-copy-link">複製連結</button>
@@ -490,6 +521,339 @@ function absolutize(text) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = id => document.getElementById(id);
   const q = $("q"), msg = $("msg"), goBtn = $("go");
+
+  /* ---------- 在地化（?lang= allowlist，預設維持繁中後備） ---------- */
+  const ALLOWED_LOCALES = Object.freeze({ ja: true, "pt-BR": true, vi: true, ko: true, es: true, fr: true });
+  const rawLang = new URLSearchParams(location.search).get("lang");
+  const langCode = rawLang && Object.hasOwn(ALLOWED_LOCALES, rawLang) ? rawLang : null;
+  let locale = null;
+  const t = (key, fallback, vars) => {
+    const val = locale && locale.phrases && locale.phrases[key];
+    let text = (typeof val === "string" && val.trim()) ? val : fallback;
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) text = text.replaceAll("{" + k + "}", String(v));
+    }
+    return text;
+  };
+  const champName = (id, fallback) => {
+    const mapped = locale && locale.game && locale.game.champs && locale.game.champs[String(id)];
+    return mapped || fallback || "";
+  };
+  function replaceQuery(playerId) {
+    const params = new URLSearchParams();
+    if (langCode) params.set("lang", langCode);
+    if (playerId) params.set("p", playerId);
+    const qs = params.toString();
+    try { history.replaceState(null, "", qs ? (location.pathname + "?" + qs) : location.pathname); } catch {}
+  }
+  function setWithBold(el, template, vars) {
+    const parts = template.split(/(\{[a-z]+\})/);
+    el.textContent = "";
+    for (const part of parts) {
+      const m = /^\{([a-z]+)\}$/.exec(part);
+      if (m && Object.hasOwn(vars, m[1])) {
+        const b = document.createElement("b");
+        b.textContent = String(vars[m[1]]);
+        el.append(b);
+      } else if (part) {
+        el.append(part);
+      }
+    }
+  }
+  function localizeRoleText(zhRole) {
+    const map = {
+      "刺客": t("wrapped.cardRoleAssassin", "刺客"),
+      "戰士": t("wrapped.cardRoleFighter", "戰士"),
+      "法師": t("wrapped.cardRoleMage", "法師"),
+      "射手": t("wrapped.cardRoleMarksman", "射手"),
+      "輔助": t("wrapped.cardRoleSupport", "輔助"),
+      "坦克": t("wrapped.cardRoleTank", "坦克"),
+    };
+    return map[zhRole] || zhRole;
+  }
+  function localizeStaticPage() {
+    if (!locale) return;
+    document.documentElement.lang = langCode;
+    document.documentElement.dataset.lang = langCode;
+    document.title = t("wrapped.title", document.title);
+    const setMeta = (sel, val) => { const el = document.querySelector(sel); if (el) el.setAttribute("content", val); };
+    setMeta('meta[name="description"]', t("wrapped.description", "查詢台港澳伺服器的 2026 海克斯大亂鬥年度回顧，看看你的本命英雄、最常選的海克斯與年度勝率。"));
+    setMeta('meta[property="og:title"]', t("wrapped.title", "2026 大亂鬥年度回顧 | arammeta"));
+    setMeta('meta[property="og:description"]', t("wrapped.ogDescription", "回顧你今年的本命英雄和最喜歡的海克斯！"));
+    setMeta('meta[property="og:image:alt"]', t("wrapped.ogAlt", "2026 大亂鬥年度回顧"));
+
+    const wordmark = document.querySelector(".top .wm");
+    if (wordmark) wordmark.href = "/en/?lang=" + encodeURIComponent(langCode);
+    const nav = document.querySelector(".top nav");
+    if (nav) {
+      nav.setAttribute("aria-label", t("wrapped.navAria", "主要分頁"));
+      const navMap = {
+        "/champions/": t("wrapped.navChampions", "英雄"),
+        "/augments/": t("wrapped.navAugments", "增幅"),
+        "/augments/weapon-of-destiny/": t("wrapped.navDestiny", "命定武器"),
+        "/changes/": t("wrapped.navChanges", "改版資訊"),
+        "/wrapped/": t("wrapped.navWrapped", "年度回顧"),
+      };
+      nav.querySelectorAll("a[href]").forEach(a => {
+        const href = a.getAttribute("href");
+        if (Object.hasOwn(navMap, href)) {
+          a.textContent = navMap[href];
+          const path = href === "/wrapped/" ? href : "/en" + href;
+          a.setAttribute("href", path + "?lang=" + encodeURIComponent(langCode));
+        }
+      });
+    }
+    const heroTitle = document.querySelector(".hero-title");
+    if (heroTitle) heroTitle.textContent = t("wrapped.heroTitle", "大亂鬥年度回顧");
+    const intro = document.querySelector(".intro");
+    if (intro) intro.textContent = t("wrapped.intro", "查看你在海克斯大亂鬥的本命英雄、最常選的海克斯與年度勝率。");
+    const qLabel = document.querySelector('label[for="q"]');
+    if (qLabel) qLabel.textContent = t("wrapped.inputLabel", "召喚師名稱");
+    q.placeholder = t("wrapped.inputPlaceholder", "名字#TAG");
+
+    const noteSpans = document.querySelectorAll(".note > span");
+    if (noteSpans[0]) noteSpans[0].textContent = t("wrapped.noteServer", "僅限台港澳伺服器");
+    if (noteSpans[2]) noteSpans[2].textContent = t("wrapped.noteCoverage", "涵蓋 6 月起約 70% 的對局（非官方完整紀錄）");
+
+    const hintItems = document.querySelectorAll("#msg-hints li");
+    if (hintItems[0]) hintItems[0].textContent = t("wrapped.hintTag", "確認 #TAG 有打完整（非 #tw2 請自行輸入完整標籤）");
+    if (hintItems[1]) hintItems[1].textContent = t("wrapped.hintRegion", "僅收錄台港澳伺服器（TW2）的海克斯大亂鬥對局");
+    if (hintItems[2]) hintItems[2].textContent = t("wrapped.hintRename", "近期剛改名可試試輸入舊 ID；若 11 月後無對戰紀錄，資料庫目前可能尚未收錄");
+
+    $("story").setAttribute("aria-label", t("wrapped.storyAria", "年度回顧"));
+    $("prev").setAttribute("aria-label", t("wrapped.prevAria", "上一張"));
+    $("mid").setAttribute("aria-label", t("wrapped.midAria", "暫停／繼續"));
+    $("next").setAttribute("aria-label", t("wrapped.nextAria", "下一張"));
+    $("close").setAttribute("aria-label", t("wrapped.closeAria", "關閉"));
+    const saveText = t("wrapped.saveAria", "下載這張圖");
+    $("save-btn").setAttribute("aria-label", saveText);
+    $("save-btn").setAttribute("title", saveText);
+    $("copy-label").textContent = t("wrapped.copyBtn", "複製");
+    $("share-menu").setAttribute("aria-label", t("wrapped.shareMenuAria", "複製選項"));
+    $("share-copy-img").textContent = t("wrapped.shareCopyImg", "複製圖片");
+    $("share-copy-link").textContent = t("wrapped.shareCopyLink", "複製連結");
+    $("share-save-all").textContent = t("wrapped.shareSaveAll", "儲存所有圖片");
+    $("sheet").setAttribute("aria-label", t("wrapped.sheetAria", "儲存圖片"));
+    $("sheetImg").setAttribute("alt", t("wrapped.sheetImgAlt", "年度回顧卡片"));
+    $("sheetShare").textContent = t("wrapped.sheetShare", "分享或存到照片");
+    $("sheetClose").textContent = t("wrapped.sheetClose", "關閉");
+
+    if (busy) goLabel.textContent = t("wrapped.busy", "生成回顧中…");
+    else if (Date.now() >= cdUntil) goLabel.textContent = t("wrapped.submit", "查看");
+    if (showingCdMsg) msg.textContent = t("wrapped.msgCooldown", CD_BUSY_MSG);
+  }
+  function localizeCardNode(wcard, payload) {
+    if (!locale) return;
+    const swapExact = (sel, dict) => {
+      wcard.querySelectorAll(sel).forEach(el => {
+        const key = el.textContent.trim();
+        if (Object.hasOwn(dict, key)) el.textContent = dict[key];
+      });
+    };
+    const swapTextNodes = (el, dict) => {
+      for (const node of el.childNodes) {
+        if (node.nodeType === 3) {
+          const raw = node.nodeValue;
+          const trimmed = raw.trim();
+          if (Object.hasOwn(dict, trimmed)) {
+            node.nodeValue = raw.replace(trimmed, dict[trimmed]);
+          }
+        }
+      }
+    };
+    const unitGames = t("wrapped.cardGamesUnit", "場");
+    const unitTimes = t("wrapped.cardTimesUnit", "次");
+    const unitHours = t("wrapped.cardHoursUnit", "小時");
+    const unitMin = t("wrapped.cardMinUnit", "分");
+    const unitSec = t("wrapped.cardSecUnit", "秒");
+
+    swapExact(".totals .k", {
+      "總場次": t("wrapped.cardTotalGames", "總場次"),
+      "勝率": t("wrapped.cardWinRate", "勝率"),
+    });
+    swapExact(".p1 > .k", {
+      "最常玩的英雄": t("wrapped.cardMostPlayedChamps", "最常玩的英雄"),
+      "最常一起玩的隊友": t("wrapped.cardTopDuos", "最常一起玩的隊友"),
+    });
+    swapExact(".p1 .rel", {
+      "新朋友": t("wrapped.cardRelNew", "新朋友"),
+      "上分搭檔": t("wrapped.cardRelClimb", "上分搭檔"),
+      "快樂送分組": t("wrapped.cardRelFun", "快樂送分組"),
+      "形影不離": t("wrapped.cardRelInsep", "形影不離"),
+      "老戰友": t("wrapped.cardRelVet", "老戰友"),
+    });
+    wcard.querySelectorAll(".rbadge b").forEach(el => {
+      const txt = el.textContent.trim();
+      if (txt === "全能玩家") el.textContent = t("wrapped.cardBadgeAllrounder", txt);
+      else if (txt.startsWith("隱藏")) el.textContent = t("wrapped.cardBadgeHidden", txt, { role: localizeRoleText(txt.slice(2)) });
+      else if (txt.endsWith("玩家")) el.textContent = t("wrapped.cardBadgeRole", txt, { role: localizeRoleText(txt.slice(0, -2)) });
+    });
+    swapExact(".hero .kick", { "我的本命英雄": t("wrapped.cardMyMain", "我的本命英雄") });
+    if (payload && payload.champion_id != null) {
+      const heroTtl = wcard.querySelector(".hero .ttl");
+      if (heroTtl) heroTtl.textContent = champName(payload.champion_id, heroTtl.textContent);
+    }
+    swapExact(".rlab", { "本命代表戰": t("wrapped.cardSignatureGame", "本命代表戰") });
+    swapExact(".rmeta .res", { "勝利": t("wrapped.cardWin", "勝利"), "落敗": t("wrapped.cardLoss", "落敗") });
+    swapExact(".rbig .k", { "對英雄傷害": t("wrapped.cardDamageToChamps", "對英雄傷害") });
+    swapExact(".rstats .k", {
+      "承受傷害": t("wrapped.cardDamageTaken", "承受傷害"),
+      "補血": t("wrapped.cardHealing", "補血"),
+      "最大連殺": t("wrapped.cardMaxMulti", "最大連殺"),
+    });
+    swapExact(".rstats .v", {
+      "雙殺": t("wrapped.cardMulti2", "雙殺"),
+      "三殺": t("wrapped.cardMulti3", "三殺"),
+      "四殺": t("wrapped.cardMulti4", "四殺"),
+      "五殺": t("wrapped.cardMulti5", "五殺"),
+    });
+    swapExact(".hgrid .k", {
+      "最高輸出": t("wrapped.cardHighestDmg", "最高輸出"),
+      "最高承受傷害": t("wrapped.cardHighestTank", "最高承受傷害"),
+      "年度最高分": t("wrapped.cardHighestScore", "年度最高分"),
+    });
+    wcard.querySelectorAll(".score").forEach(el => {
+      swapTextNodes(el, { "評分": t("wrapped.cardScoreLabel", "評分") });
+      const tp = el.querySelector(".tp");
+      const m = tp && /^前\s*(\d+)%$/.exec(tp.textContent.trim());
+      if (m) tp.textContent = t("wrapped.cardTopPct", tp.textContent.trim(), { n: m[1] });
+    });
+    swapExact(".chead span", {
+      "職業": t("wrapped.cardClassCol", "職業"),
+      "場次": t("wrapped.cardGamesCol", "場次"),
+      "勝率": t("wrapped.cardWinRate", "勝率"),
+      "最常玩": t("wrapped.cardMostPlayedCol", "最常玩"),
+    });
+    wcard.querySelectorAll(".cn").forEach(el => {
+      swapTextNodes(el, {
+        "刺客": t("wrapped.cardRoleAssassin", "刺客"),
+        "戰士": t("wrapped.cardRoleFighter", "戰士"),
+        "法師": t("wrapped.cardRoleMage", "法師"),
+        "射手": t("wrapped.cardRoleMarksman", "射手"),
+        "輔助": t("wrapped.cardRoleSupport", "輔助"),
+        "坦克": t("wrapped.cardRoleTank", "坦克"),
+      });
+    });
+    swapExact(".aug .kick", { "我最常選的海克斯": t("wrapped.cardFavAug", "我最常選的海克斯") });
+    swapExact(".combo .lab", {
+      "不敗組合": t("wrapped.cardComboUnbeaten", "不敗組合"),
+      "最強組合": t("wrapped.cardComboBest", "最強組合"),
+      "別再選了": t("wrapped.cardComboWorst", "別再選了"),
+      "最強海克斯組合": t("wrapped.cardComboAugPair", "最強海克斯組合"),
+    });
+    swapExact(".trivia .kick", { "冷知識": t("wrapped.cardTrivia", "冷知識") });
+    swapExact(".trivia .big .k", { "你在大亂鬥花了": t("wrapped.cardHoursHeading", "你在大亂鬥花了") });
+    swapExact(".trivia .sides .k", { "紅藍方勝率": t("wrapped.cardSidesHeading", "紅藍方勝率") });
+    swapExact(".trivia .sides .blue", { "藍方": t("wrapped.cardBlueSide", "藍方") });
+    swapExact(".trivia .sides .red", { "紅方": t("wrapped.cardRedSide", "紅方") });
+    swapExact(".trivia .sides .note", {
+      "紅藍兩邊都強": t("wrapped.cardSideBoth", "紅藍兩邊都強"),
+      "你一到藍方就醒了": t("wrapped.cardSideBlue", "你一到藍方就醒了"),
+      "你紅方表現特別神": t("wrapped.cardSideRed", "你紅方表現特別神"),
+      "藍方勝率本來就比較高": t("wrapped.cardSideSame", "藍方勝率本來就比較高"),
+    });
+    swapExact(".tgrid .k", {
+      "五殺PENTA": t("wrapped.cardPentakills", "五殺PENTA"),
+      "五殺": t("wrapped.cardPentakills", "五殺"),
+      "四殺": t("wrapped.cardQuadras", "四殺"),
+      "最長的一場": t("wrapped.cardLongestGame", "最長的一場"),
+      "最常玩的日子": t("wrapped.cardBusiestDay", "最常玩的日子"),
+      "最常玩的時間": t("wrapped.cardBusiestHour", "最常玩的時間"),
+      "拿下第一滴血": t("wrapped.cardFirstBloods", "拿下第一滴血"),
+      "總擊殺": t("wrapped.cardTotalKills", "總擊殺"),
+    });
+    swapExact(".tgrid .s", {
+      "整隊被你一個人收掉": t("wrapped.cardPentaSub", "整隊被你一個人收掉"),
+      "差一隻就五殺": t("wrapped.cardQuadraSub", "差一隻就五殺"),
+      "開場就見血": t("wrapped.cardFirstBloodSub", "開場就見血"),
+    });
+    swapExact(".tgrid .v", {
+      "禮拜一": t("wrapped.cardDay0", "禮拜一"),
+      "禮拜二": t("wrapped.cardDay1", "禮拜二"),
+      "禮拜三": t("wrapped.cardDay2", "禮拜三"),
+      "禮拜四": t("wrapped.cardDay3", "禮拜四"),
+      "禮拜五": t("wrapped.cardDay4", "禮拜五"),
+      "禮拜六": t("wrapped.cardDay5", "禮拜六"),
+      "禮拜天": t("wrapped.cardDay6", "禮拜天"),
+    });
+    wcard.querySelectorAll(".totals .v small, .dg small, .cg .v small").forEach(el => {
+      if (el.textContent.trim() === "場") el.textContent = " " + unitGames;
+    });
+    wcard.querySelectorAll(".dw small").forEach(el => {
+      if (el.textContent.trim() === "勝率") el.textContent = t("wrapped.cardWinRate", "勝率") + " ";
+    });
+    wcard.querySelectorAll(".trivia .big .v small").forEach(el => {
+      if (el.textContent.trim() === "小時") el.textContent = " " + unitHours;
+    });
+    wcard.querySelectorAll(".tgrid .v small").forEach(el => {
+      const s = el.textContent.trim();
+      if (s === "次") el.textContent = " " + unitTimes;
+      else if (s === "分") el.textContent = " " + unitMin + " ";
+      else if (s === "秒") el.textContent = " " + unitSec;
+    });
+    wcard.querySelectorAll(".sides .row .v small").forEach(el => {
+      const m = /^%\s*·\s*([\d,]+)\s*場$/.exec(el.textContent.trim());
+      if (m) el.textContent = `% · ${m[1]} ${unitGames}`;
+    });
+    wcard.querySelectorAll(".tgrid .s").forEach(el => {
+      const txt = el.textContent.trim();
+      let m = /^([\d,]+)\s*場$/.exec(txt);
+      if (m) { el.textContent = `${m[1]} ${unitGames}`; return; }
+      m = /^陣亡\s*([\d,]+)\s*次$/.exec(txt);
+      if (m) el.textContent = t("wrapped.cardDeathsSub", txt, { n: m[1] });
+    });
+    wcard.querySelectorAll(".fi .c").forEach(el => {
+      const txt = el.textContent.trim();
+      let m = /^([\d,]+)\s*場$/.exec(txt);
+      if (m) { el.textContent = `${m[1]} ${unitGames}`; return; }
+      m = /^勝率\s*(\d+)%$/.exec(txt);
+      if (m) { el.textContent = `${t("wrapped.cardWinRate", "勝率")} ${m[1]}%`; return; }
+      m = /^([\d,]+)\s*場\s*·\s*勝率\s*(\d+)%$/.exec(txt);
+      if (m) el.textContent = t("wrapped.cardPlayedStat", txt, { g: m[1], wr: m[2] });
+    });
+    wcard.querySelectorAll(".agrid .s").forEach(el => {
+      const m = /^([\d,]+)\s*次\s*·\s*勝率\s*(\d+)%$/.exec(el.textContent.trim());
+      if (m) el.textContent = t("wrapped.cardPickedStat", el.textContent.trim(), { g: m[1], wr: m[2] });
+    });
+    wcard.querySelectorAll(".hero .fact").forEach(el => {
+      const m = /^玩了\s*([\d,]+)\s*場\s*·\s*勝率\s*(\d+)%$/.exec(el.textContent.trim());
+      if (m) setWithBold(el, t("wrapped.cardHeroFact", el.textContent.trim()), { g: m[1], wr: m[2] });
+    });
+    wcard.querySelectorAll(".aug .st").forEach(el => {
+      const m = /^選了\s*([\d,]+)\s*次\s*·\s*勝率\s*(\d+)%$/.exec(el.textContent.trim());
+      if (m) setWithBold(el, t("wrapped.cardAugFact", el.textContent.trim()), { g: m[1], wr: m[2] });
+    });
+    wcard.querySelectorAll(".more").forEach(el => {
+      const m = /^比\s*([\d.]+)%\s*的人還多$/.exec(el.textContent.trim());
+      if (m) setWithBold(el, t("wrapped.cardMoreThan", el.textContent.trim()), { p: m[1] });
+    });
+    wcard.querySelectorAll(".trivia .big .s").forEach(el => {
+      const txt = el.textContent.trim();
+      let m = /^等於\s*([\d,]+)\s*天不吃不睡$/.exec(txt);
+      if (m) { setWithBold(el, t("wrapped.cardHoursDays", txt), { n: m[1] }); return; }
+      m = /^夠看完\s*([\d,]+)\s*部電影$/.exec(txt);
+      if (m) setWithBold(el, t("wrapped.cardHoursMovies", txt), { n: m[1] });
+    });
+    wcard.querySelectorAll(".combo .s").forEach(el => {
+      const txt = el.textContent.trim();
+      let m = /^(\d+)\s*場全勝$/.exec(txt);
+      if (m) { el.textContent = t("wrapped.cardComboAllWin", txt, { n: m[1] }); return; }
+      m = /^(\d+)\s*場全敗$/.exec(txt);
+      if (m) { el.textContent = t("wrapped.cardComboAllLoss", txt, { n: m[1] }); return; }
+      m = /^(\d+)\s*場贏\s*(\d+)\s*場\s*[・·]\s*勝率\s*(\d+)%$/.exec(txt);
+      if (m) el.textContent = t("wrapped.cardComboRecord", txt, { n: m[1], w: m[2], wr: m[3] });
+    });
+  }
+  const localeReady = (langCode && location.origin && location.origin !== "null")
+    ? import(location.origin + "/assets/locales/" + langCode + ".js")
+      .then(mod => {
+        if (mod && typeof mod.default === "function") {
+          locale = mod.default();
+          localizeStaticPage();
+        }
+      })
+      .catch(err => { console.warn("Locale unavailable, falling back to zh-Hant:", err); })
+    : Promise.resolve();
 
   /* ---------- 背景：立體紙雕波紋（保留原 18 層色階 + 視差、投影、雙諧波與搜尋互動） ---------- */
   const cv = $("waves"), cx = cv.getContext("2d"), formEl = $("f");
@@ -575,7 +939,7 @@ function absolutize(text) {
   const hintsEl = $("msg-hints"), goLabel = goBtn.querySelector("span");
   const CD_UNTIL_KEY = "wrapped_cd_until", CD_TOTAL_KEY = "wrapped_cd_total";
   const CD_BUSY_MSG = "目前查詢人數較多，系統正在依序處理中，倒數結束後即可重試";
-  let busy = false, cdUntil = 0, cdTotal = 0, cdRaf = 0;
+  let busy = false, cdUntil = 0, cdTotal = 0, cdRaf = 0, showingCdMsg = false;
 
   function clearCdStorage() {
     try { sessionStorage.removeItem(CD_UNTIL_KEY); sessionStorage.removeItem(CD_TOTAL_KEY); } catch {}
@@ -588,9 +952,9 @@ function absolutize(text) {
     goBtn.style.setProperty("--cd-p", "0");
     if (!busy) {
       goBtn.disabled = false;
-      goLabel.textContent = "查看";
+      goLabel.textContent = t("wrapped.submit", "查看");
     }
-    if (clearBusyMsg && msg.textContent === CD_BUSY_MSG) msg.textContent = "";
+    if (clearBusyMsg && showingCdMsg) { msg.textContent = ""; showingCdMsg = false; }
   }
   function tickCooldown() {
     if (suspended) return;
@@ -598,7 +962,7 @@ function absolutize(text) {
     if (rem <= 0) { stopCooldown(true); return; }
     const frac = Math.max(0, Math.min(1, rem / (cdTotal || 30000)));
     goBtn.style.setProperty("--cd-p", frac.toFixed(4));
-    goLabel.textContent = `${Math.ceil(rem / 1000)}s 後重試`;
+    goLabel.textContent = t("wrapped.retryIn", "{s}s 後重試", { s: Math.ceil(rem / 1000) });
     if (reduce) cdRaf = setTimeout(tickCooldown, 200);
     else cdRaf = requestAnimationFrame(tickCooldown);
   }
@@ -611,7 +975,8 @@ function absolutize(text) {
       sessionStorage.setItem(CD_TOTAL_KEY, String(cdTotal));
     } catch {}
     hintsEl.hidden = true;
-    msg.textContent = CD_BUSY_MSG;
+    showingCdMsg = true;
+    msg.textContent = t("wrapped.msgCooldown", CD_BUSY_MSG);
     goBtn.disabled = true;
     goBtn.classList.add("cooldown");
     cancelAnimationFrame(cdRaf); clearTimeout(cdRaf);
@@ -627,21 +992,22 @@ function absolutize(text) {
   async function lookup(rawInput) {
     if (busy || Date.now() < cdUntil) return;
     const raw = cleanInput(rawInput);
-    if (!raw) { msg.textContent = ""; hintsEl.hidden = true; return; }
+    if (!raw) { msg.textContent = ""; showingCdMsg = false; hintsEl.hidden = true; return; }
     let query = raw;
     if (!raw.includes("#") || raw.endsWith("#")) {
       const base = raw.replace(/#+$/, "").trim();
-      if (!base) { msg.textContent = "請輸入正確的 Riot ID（例如 名字#tw2）"; hintsEl.hidden = true; return; }
+      if (!base) { showingCdMsg = false; msg.textContent = t("wrapped.msgInvalidId", "請輸入正確的 Riot ID（例如 名字#tw2）"); hintsEl.hidden = true; return; }
       query = base + "#tw2";
     }
     q.value = query;
     msg.textContent = "";
+    showingCdMsg = false;
     hintsEl.hidden = true;
     busy = true;
     goBtn.disabled = true;
     goBtn.setAttribute("aria-busy", "true");
     $("f").classList.add("busy");
-    goLabel.textContent = "生成回顧中…";
+    goLabel.textContent = t("wrapped.busy", "生成回顧中…");
     try {
       const resp = await fetch(`${API}/api/wrapped/player?q=${encodeURIComponent(query)}`);
       if (!resp.ok) {
@@ -653,29 +1019,32 @@ function absolutize(text) {
           return;
         }
         if (resp.status === 404) {
-          msg.textContent = "找不到這位玩家的年度回顧";
+          showingCdMsg = false;
+          msg.textContent = t("wrapped.msgNotFound", "找不到這位玩家的年度回顧");
           hintsEl.hidden = false;
           return;
         }
-        msg.textContent = (j && j.detail) || "查詢失敗，請稍後再試";
+        showingCdMsg = false;
+        msg.textContent = (j && j.detail) || t("wrapped.msgFailed", "查詢失敗，請稍後再試");
         return;
       }
       const payload = JSON.parse(absolutize(await resp.text()));
       open(payload);
     } catch {
-      msg.textContent = "連線失敗，請稍後再試";
+      showingCdMsg = false;
+      msg.textContent = t("wrapped.msgNetwork", "連線失敗，請稍後再試");
     } finally {
       busy = false;
       goBtn.removeAttribute("aria-busy");
       $("f").classList.remove("busy");
       if (Date.now() >= cdUntil) {
         goBtn.disabled = false;
-        goLabel.textContent = "查看";
+        goLabel.textContent = t("wrapped.submit", "查看");
       }
     }
   }
   q.addEventListener("input", () => {
-    if (Date.now() >= cdUntil) msg.textContent = "";
+    if (Date.now() >= cdUntil) { msg.textContent = ""; showingCdMsg = false; }
     hintsEl.hidden = true;
   });
   q.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 229) return; });
@@ -716,7 +1085,7 @@ function absolutize(text) {
     return `${safe}_${i + 1}_${cid}.png`;
   }
   function shareText() {
-    return SITE;
+    return langCode ? `${SITE}?lang=${encodeURIComponent(langCode)}` : SITE;
   }
   async function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -802,7 +1171,7 @@ function absolutize(text) {
   async function openSheet(file, tip) {
     sheetFile = file;
     sheetImg.src = await fileToDataUrl(file);
-    sheetTip.textContent = tip + (INAPP ? "（在 Threads、LINE、IG 裡開的網頁常常存不了，也可以從右上角選「用瀏覽器開啟」。）" : "");
+    sheetTip.textContent = tip + (INAPP ? t("wrapped.sheetInAppTip", "（在 Threads、LINE、IG 裡開的網頁常常存不了，也可以從右上角選「用瀏覽器開啟」。）") : "");
     sheetShare.hidden = !CAN_SHARE;
     sheetEl.hidden = false;
     hold("sheet", true);
@@ -853,10 +1222,12 @@ function absolutize(text) {
     wcard.innerHTML =
       '<div class="field"><div class="artbg"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="veil"></div><div class="grain"></div></div>' +
       '<div class="wrap">' +
-        `<div class="brandrow"><img class="emb" src="${payload.emblem_url}" crossorigin="anonymous"><span><b>2026</b> 大亂鬥年度回顧</span></div>` +
+        `<div class="brandrow"><img class="emb" src="${payload.emblem_url}" crossorigin="anonymous"><span><b>2026</b> </span></div>` +
         `<div class="card ${card.id}">${card.html}</div>` +
         '<div class="foot"><span class="bt"><span class="ba">aram</span><span class="bm">meta</span><span class="bd">.com/wrapped</span></span></div>' +
       '</div>';
+    wcard.querySelector(".brandrow span").append(t("wrapped.cardBrand", "大亂鬥年度回顧"));
+    localizeCardNode(wcard, payload);
     wcard.querySelectorAll(".review").forEach(r => {
       const art = document.createElement("div");
       art.className = "rart";
@@ -885,7 +1256,7 @@ function absolutize(text) {
     });
     story.classList.add("open"); document.body.style.overflow = "hidden";
     rescale();
-    try { history.replaceState(null, "", "?p=" + encodeURIComponent(payload.riot_id)); } catch {}
+    replaceQuery(payload.riot_id);
     stage.focus(); show(0);
   }
   function close() {
@@ -893,7 +1264,7 @@ function absolutize(text) {
     stage.classList.remove("loading");
     story.classList.remove("open"); holds.clear();
     document.body.style.overflow = ""; cancelAnimationFrame(timer);
-    try { history.replaceState(null, "", location.pathname); } catch {}
+    replaceQuery("");
     q.focus();
   }
   async function show(i) {
@@ -945,34 +1316,34 @@ function absolutize(text) {
   copyBtn.addEventListener("click", e => { e.stopPropagation(); toggleMenu(); });
   shareCopyImg.addEventListener("click", async () => {
     toggleMenu(false);
-    hold("busy", true); toast("正在產生圖片…", 5000);
+    hold("busy", true); toast(t("wrapped.toastGenerating", "正在產生圖片…"), 5000);
     let ok = false;
     try {
       if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== "undefined") {
         // 把 Promise 直接交給 ClipboardItem，Safari 才不會因 await 失去手勢授權
         await navigator.clipboard.write([new ClipboardItem({ "image/png": renderCardFile(idx) })]);
         ok = true;
-        toast("已複製圖片");
+        toast(t("wrapped.toastCopiedImg", "已複製圖片"));
       }
     } catch {}
     try {
       if (MOBILE && !(ok && IOS)) {
         const file = await renderCardFile(idx);
-        await openSheet(file, ok ? "已複製。貼不上的話，長按圖片，選「複製圖片」。" : "長按圖片，選「複製圖片」。");
+        await openSheet(file, ok ? t("wrapped.sheetCopyOkTip", "已複製。貼不上的話，長按圖片，選「複製圖片」。") : t("wrapped.sheetCopyTip", "長按圖片，選「複製圖片」。"));
       } else if (!ok) {
-        toast("此瀏覽器不支援複製圖片，請點下載");
+        toast(t("wrapped.toastCopyImgUnsupported", "此瀏覽器不支援複製圖片，請點下載"));
       }
     } catch {
-      toast("產生圖片失敗，請稍後再試");
+      toast(t("wrapped.toastGenerateFailed", "產生圖片失敗，請稍後再試"));
     } finally { hold("busy", false); }
   });
   shareCopyLink.addEventListener("click", async () => {
     toggleMenu(false);
-    toast(await copyText(shareText(cur)) ? "已複製連結" : "複製失敗，請長按網址列複製");
+    toast(await copyText(shareText(cur)) ? t("wrapped.toastCopiedLink", "已複製連結") : t("wrapped.toastCopyLinkFailed", "複製失敗，請長按網址列複製"));
   });
   shareSaveAll.addEventListener("click", async () => {
     toggleMenu(false);
-    hold("busy", true); toast(`正在產生 ${slides.length} 張圖片…`, 8000);
+    hold("busy", true); toast(t("wrapped.toastGeneratingAll", "正在產生 {n} 張圖片…", { n: slides.length }), 8000);
     try {
       const files = [];
       for (let i = 0; i < slides.length; i++) files.push(await renderCardFile(i));
@@ -982,32 +1353,32 @@ function absolutize(text) {
         downloadFile(files[i]);
         if (i + 1 < files.length) await new Promise(r => setTimeout(r, 250));
       }
-      toast(`已存 ${slides.length} 張到下載資料夾`);
+      toast(t("wrapped.toastSavedAll", "已存 {n} 張到下載資料夾", { n: slides.length }));
     } catch {
-      toast("產生圖片失敗，請稍後再試");
+      toast(t("wrapped.toastGenerateFailed", "產生圖片失敗，請稍後再試"));
     } finally { hold("busy", false); }
   });
   $("save-btn").addEventListener("click", async () => {
     toggleMenu(false);
-    hold("busy", true); toast("正在產生圖片…", 5000);
+    hold("busy", true); toast(t("wrapped.toastGenerating", "正在產生圖片…"), 5000);
     try {
       const file = await renderCardFile(idx);
       if (SHARE_FIRST) {
-        toast("選「儲存影像」就會存進照片");
+        toast(t("wrapped.toastIosSaveHint", "選「儲存影像」就會存進照片"));
         const shared = await tryShareFiles([file]);
         if (shared) return;
-        await openSheet(file, "長按圖片，選「加入照片」或「儲存影像」，或點下方「分享或存到照片」。");
+        await openSheet(file, t("wrapped.sheetSaveIosTip", "長按圖片，選「加入照片」或「儲存影像」，或點下方「分享或存到照片」。"));
         return;
       }
       if (!MOBILE) {
         downloadFile(file);
-        toast("已存這張到下載資料夾");
+        toast(t("wrapped.toastSavedOne", "已存這張到下載資料夾"));
         return;
       }
       if (!INAPP) downloadFile(file);
-      await openSheet(file, INAPP ? "長按圖片，選「加入照片」或「儲存圖片」。" : "沒有存進相簿的話，長按圖片，選「下載圖片」或「加入照片」。");
+      await openSheet(file, INAPP ? t("wrapped.sheetSaveInAppTip", "長按圖片，選「加入照片」或「儲存圖片」。") : t("wrapped.sheetSaveMobileTip", "沒有存進相簿的話，長按圖片，選「下載圖片」或「加入照片」。"));
     } catch {
-      toast("產生圖片失敗，請稍後再試");
+      toast(t("wrapped.toastGenerateFailed", "產生圖片失敗，請稍後再試"));
     } finally { hold("busy", false); }
   });
   document.addEventListener("click", e => {
@@ -1058,7 +1429,7 @@ function absolutize(text) {
     if (reduce) draw(0);
   }
   const pre = new URLSearchParams(location.search).get("p");
-  if (pre) lookup(pre);
+  if (pre) localeReady.finally(() => lookup(pre));
 })();
 </script>
 </body>

@@ -128,7 +128,7 @@ button.wd-trap-row {padding: 11px 0; min-height: 68px}
   .wd-item {gap: 6px}
 }
 @media (max-width: 389px) {
-  .wd:lang(en) .wd-person {align-items: flex-start; flex-direction: column; gap: 4px}
+  .wd:is(:lang(en),:lang(ja),:lang(pt-BR),:lang(vi),:lang(ko),:lang(es),:lang(fr)) .wd-person {align-items: flex-start; flex-direction: column; gap: 4px}
 }
 @media (max-height: 420px) {
   .wd .board-head {position: static}

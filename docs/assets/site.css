@@ -261,10 +261,14 @@
         .dw-page .dw-tip { overflow: auto; }
         .dw-page .dw-tip-key > div { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
     }
+    @media (max-width: 720px) {
+        .dw-tabbar .aug-mode-tabs > .dw-tab { padding-inline: 15px; font-size: 12px; white-space: normal; line-height: 1.25; min-width: 0; flex: 1 1 auto; letter-spacing: normal; text-wrap: balance; }
+        .dw-tabbar .dw-tab:first-child { padding-left: 9px; }
+        .dw-tabbar .dw-tab:last-child { padding-right: 9px; }
+        .dw-tabbar .aug-mode-tabs { min-width: 0; flex-shrink: 1; }
+    }
     @media (max-width: 380px) {
         .dw-page .dw-toolbar .role-chips { width: 100%; }
-        .dw-page .dw-tabbar .aug-mode-tabs > .dw-tab { padding-inline: 6px !important; font-size: 12px !important; white-space: normal; line-height: 1.2; min-width: 0; }
-        .dw-page .dw-tabbar .aug-mode-tabs { min-width: 0; flex-shrink: 1; }
         .dw-page .dw-overall { flex-direction: column; align-items: flex-end; gap: 0; }
         .dw-page .dw-small { grid-template-columns: minmax(0, 1fr); }
     }
@@ -4681,7 +4685,11 @@
         top: calc(100% + 6px);
         right: 0;
         z-index: 80;
-        min-width: 132px;
+        min-width: 180px;
+        max-height: min(70vh, 460px);
+        max-height: min(70dvh, 460px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 4px;
         /* Solid panel — never use undefined tokens like --surface-1 (was transparent). */
         background: var(--surface-raised, #1a1d21);
@@ -4695,6 +4703,8 @@
         opacity: 1;
     }
     .site-header .lang-menu-list [data-lang] {
+        min-height: 44px;
+        flex: none;
         appearance: none;
         border: 0;
         background: transparent;
@@ -6864,7 +6874,15 @@
        handler never sees it. ---- */
     .aug-mode-panel[hidden] { display: none !important; }
     .aug-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 18px; }
-    .aug-tools .aug-mode-tabs { margin: 0; }
+    .aug-tools .aug-mode-tabs { margin: 0; min-width: 0; max-width: 100%; }
+    @media (max-width: 480px) {
+        .aug-tools .aug-mode-tabs > .aug-mode-tab {
+            flex: 1 1 auto; min-width: 0; padding: 6px 16px;
+            font-size: 14px; line-height: 1.25; letter-spacing: normal;
+            white-space: normal; overflow-wrap: anywhere; text-wrap: balance;
+        }
+        .aug-tools .aug-mode-tabs > .aug-mode-tab:first-child { flex-shrink: 0; }
+    }
     .archmage-link { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; color: var(--accent); font: 600 14px/1.4 var(--font-ui); text-decoration: none; }
     .archmage-link::after { content: '→'; }
     .archmage-link:is(:hover, :focus-visible) { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
@@ -10769,7 +10787,10 @@ html:not(.nfx-off) .aug-rarity-bar .aug-rarity-chip.rarity-kPrismatic:focus-visi
 #aug-tier-host .board-aug .board-icon img { width:44px; height:44px; padding:0; margin:0; object-fit:contain; border-radius:6px; background:var(--augment-icon-surface) }
 #aug-tier-host .board-aug .aug-tile-wr { font:800 21px/1.12 Barlow,var(--font-ui); font-variant-numeric:tabular-nums }
 .board-name { font-size:13px; font-weight:700; line-height:1.35; overflow-wrap:anywhere }
-#aug-tier-host .board-aug .aug-tile-pick { margin-top:auto }
+#aug-tier-host .board-aug .aug-tile-pick {
+    margin-top:auto; white-space:normal; word-break:keep-all; text-wrap:balance; line-height:1.25;
+}
+#aug-tier-host .aug-tile-pick > span { white-space:nowrap }
 
 #aug-tier-host .aug-hot-badge { background:none; color:var(--accent); font-size:10px; left:2px; top:2px }
 @media(max-width:700px) {
