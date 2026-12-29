@@ -1,4 +1,16 @@
 {
+"archmage": {
+"hash": "11a5859105",
+"key": "548e7abc781cdf8e"
+},
+"archmage-en": {
+"hash": "413ce70d1d",
+"key": "d63ac6a9f3291822"
+},
+"archmage-zh-cn": {
+"hash": "ddf759ac44",
+"key": "46a8428bef3a64cc"
+},
 "augments": {
 "hash": "552d2d34cb",
 "key": "c672e93eccb79c0f"

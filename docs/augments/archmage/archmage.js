@@ -38,6 +38,7 @@ export function mount(host, data) {
     const ready = t('已達標', '已达标', 'Ready');
     const threshold = t('急速門檻', '急速门槛', 'Haste needed');
     const extra = t('額外急速', '额外急速', 'Extra haste');
+    const copyLabel = t('複製試算連結', '复制试算链接', 'Copy setup link');
     const input = (id, label, value = 0, max = 9999) =>
         `<input id="am-${id}" type="number" min="0" max="${max}" step="any" inputmode="decimal" aria-label="${label}" value="${value}">`;
     const textPair = ([i, j]) => `${keys[i]} ↔ ${keys[j]}`;
@@ -89,6 +90,8 @@ export function mount(host, data) {
                 <div id="am-answer" role="status"></div>
                 <div id="am-breakdown"></div>
                 <div class="am-advice"><span id="am-optimum"></span><button id="am-apply">${t('套用加點', '应用加点', 'Apply ranks')}</button></div>
+                <button id="am-share" aria-live="polite">${copyLabel}</button>
+                <input id="am-link" type="text" aria-label="${copyLabel}" readonly hidden>
             </section>
             <section class="am-comparison">
                 <div class="am-table-head"><h2>${t('技能配對', '技能配对', 'Spell pairs')}</h2><span>${threshold}</span><span>${t('還差', '还差', 'Missing')}</span></div>
@@ -105,6 +108,25 @@ export function mount(host, data) {
     const fields = ['haste', 'Q', 'W', 'E', 'ult', 'time'].map(id => $('#am-' + id));
     const pairButtons = Array.from(host.querySelectorAll('[data-pair]'));
     const read = field => Math.min(Number(field.max), Math.max(0, field.valueAsNumber || 0));
+    // Only the champion goes to the server. Ranks, spell pair and all six inputs stay in the fragment.
+    const share = $('#am-share'), link = $('#am-link');
+    const setupHash = () => '#setup=' + [selected, ...ranks, ...fields.map(read)].join(',');
+    share.addEventListener('click', async () => {
+        const url = new URL(location.pathname, location.origin);
+        url.searchParams.set('champ', currentId);
+        url.hash = setupHash();
+        history.replaceState(null, '', url);
+        try {
+            await navigator.clipboard.writeText(url.href);
+            if (location.href === url.href) share.textContent = t('已複製連結', '已复制链接', 'Link copied');
+        } catch {
+            if (location.href !== url.href) return;
+            link.value = url.href;
+            link.hidden = false;
+            link.focus();
+            link.select();
+        }
+    });
     const current = () => {
         const [general, q, w, e, r, time] = fields.map(read);
         const extras = [q, w, e, r];
@@ -118,6 +140,11 @@ export function mount(host, data) {
         return { results: pairs.map(pair => calc(pair)), best: calc(pairs[selected], true), general, extras, time };
     };
     function render() {
+        share.textContent = copyLabel;
+        link.hidden = true;
+        if (location.hash.startsWith('#setup=') && location.hash !== setupHash()) {
+            history.replaceState(null, '', location.pathname + location.search);
+        }
         const { results, best, general, extras, time } = current();
         const answer = results[selected];
         const pair = pairs[selected];
@@ -186,7 +213,7 @@ export function mount(host, data) {
         }
         render();
     }
-    function choose(id) {
+    function choose(id, setup = '') {
         const champ = champions[id];
         currentId = id;
         spells = champ.spells;
@@ -201,6 +228,20 @@ export function mount(host, data) {
             const { results } = current();
             const costs = results.map(r => r?.required ?? Infinity);
             selected = costs.indexOf(Math.min(...costs));
+        }
+        if (setup.startsWith('#setup=') && setup.length <= 200) {
+            const values = setup.slice(7).split(',').map(v => v === '' ? NaN : Number(v));
+            const pair = values[0], levels = values.slice(1, 5), inputs = values.slice(5);
+            if (Number.isInteger(pair) && pairs[pair] && current().results[pair]
+                && levels.every((n, i) => Number.isInteger(n) && (spells[i].cd.length
+                    ? n >= 1 && n <= spells[i].cd.length : n === 0))
+                && inputs.length === fields.length && inputs.every((n, i) =>
+                    Number.isFinite(n) && n >= 0 && n <= Number(fields[i].max))) {
+                selected = pair;
+                ranks = levels;
+                fields.forEach((field, i) => { field.value = inputs[i]; });
+                $('.am-advanced').open = inputs.slice(1, 4).some(Boolean) || inputs[5] > 0;
+            }
         }
         $('#am-choose').innerHTML = `<img src="${esc(champ.icon)}" alt=""><span>${esc(champ.name)}</span>
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="5.8"/><path d="m12 12 5.5 5.5"/></svg>`;
@@ -328,6 +369,7 @@ export function mount(host, data) {
         choose(id);
         const url = new URL(location.href);
         url.searchParams.set('champ', id);
+        url.hash = '';
         history.replaceState(null, '', url);
     });
     $('#am-reset').addEventListener('click', () => {
@@ -335,7 +377,16 @@ export function mount(host, data) {
         choose(fallback);
         const url = new URL(location.href);
         url.searchParams.delete('champ');
+        url.hash = '';
         history.replaceState(null, '', url);
     });
-    choose(Object.hasOwn(champions, initial) ? initial : fallback);
+    if (Object.hasOwn(champions, initial)) choose(initial, location.hash);
+    else choose(fallback);
+    // Opening another shared build of the same champion changes only the fragment.
+    window.addEventListener('hashchange', () => {
+        const id = new URLSearchParams(location.search).get('champ');
+        if (location.hash.startsWith('#setup=') && Object.hasOwn(champions, id)) {
+            choose(id, location.hash);
+        }
+    });
 }

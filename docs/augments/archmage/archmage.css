@@ -194,6 +194,13 @@ html:has(#am-menu[open]) { overflow: hidden; }
 .am-meter i { display: block; height: 100%; background: var(--wr-positive); }
 .am-advice { display: flex; gap: 8px; flex-wrap: wrap; min-height: 34px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--text-muted); }
 .am-advice b { color: var(--text); }
+#archmage #am-share {
+    margin-top: 10px; padding: 8px 12px; min-height: 40px;
+    font-size: 14px; font-weight: 600; color: var(--accent);
+    border: 1px solid var(--border-strong);
+}
+#archmage #am-share:hover { border-color: currentColor; }
+#archmage #am-link { display: block; margin-top: 8px; width: 100%; }
 #archmage #am-apply { padding: 6px 12px; margin-left: auto; font-weight: 600; }
 #archmage #am-apply:hover { background: var(--accent-soft); }
 .am-table-head, #am-pairs button { grid-template-columns: 1fr 1fr .8fr; }
