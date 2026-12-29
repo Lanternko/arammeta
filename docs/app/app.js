@@ -34,6 +34,7 @@
     home:'M3 10 12 2.8 21 10v10a1 1 0 0 1-1 1h-5.5v-7h-5v7H4a1 1 0 0 1-1-1Z',
     champ:'M12 2 3.5 6v5c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V6Z M8 9h8m-6 4h4',
     aug:'m12 2 9.5 10L12 22 2.5 12Z M12 8v8m-4-4h8',
+    destiny:'M20.8 3.2 19.5 9 9 18l-3-3L15 4.5Z M4.5 12.5l7 7 M3 21l4.5-4.5 M5 5V2m-1.5 1.5h3M19 18v4m-2-2h4',
     draft:'M15.5 21v-2.2a4.5 4.5 0 0 0-4.5-4.5H7a4.5 4.5 0 0 0-4.5 4.5V21M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M16 3.5a4 4 0 0 1 0 7.2M18 14.5q3.5 1 3.5 5V21',
     star:'m12 2 3.1 6.5 7.1 1-5.1 5 1.2 7L12 18l-6.3 3.5 1.2-7-5.1-5 7.1-1Z',
     search:'M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 1 0 0-15M16 16l5 5',
@@ -43,9 +44,11 @@
     external:'M7 17 18 6M7 6h11v11', sort:'M7 4v16m-4-4 4 4 4-4M17 20V4l-4 4m4-4 4 4',
   };
   const icon = (key, size = 22) => `<svg width="${size}" height="${size}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
-  const title = () => [t('首頁','首页','Home'),t('英雄','英雄','Champions'),t('增幅','强化','Augments'),t('組隊','组队','Draft'),t('收藏','收藏','Saved')];
+  const title = () => [t('首頁','首页','Home'),t('英雄','英雄','Champions'),t('增幅','强化','Augments'),t('命定武器','命定武器','Destiny'),t('收藏','收藏','Saved')];
   const searchText = () => t('搜尋英雄、增幅','搜索英雄、强化','Search');
   const closeText = () => t('關閉','关闭','Close');
+  const patchLabel=()=>t('版本更新','版本更新','Patch notes');
+  const patchNumber=()=>window.mobilePatch.displayPatch(data.patch_prefix);
   const wr = () => t('勝率','胜率','Win rate');
   const roles = () => ({
     Fighter:t('鬥士','战士','Fighter'), Mage:t('法師','法师','Mage'), Assassin:t('刺客','刺客','Assassin'),
@@ -220,13 +223,13 @@
   function topBar() {
     const text = title();
     toolbar.innerHTML = (active === 0 ? `<button data-tab="0" class="logo" aria-label="arammeta"></button>` :
-      `<h1>${text[active]}</h1>`) +
-      (active>0 && active<4 ? `<span class="patch">Mayhem · ${esc(data.patch_prefix)}</span>` :
+      `<h1>${active===3 && lang==='en' ? 'Weapon of Destiny' : text[active]}</h1>`) +
+      (active>0 && active<4 ? `<button class="patch" data-do="notes" aria-label="${patchLabel()} ${esc(patchNumber())}">${esc(patchNumber())} ${icon('chevron',14)}</button>` :
        `<button class="find" data-do="search" aria-label="${searchText()}">${icon('search',19)}<span>${searchText()}</span></button>`) + `
        <button class="square" data-do="settings" aria-label="${t('設定','设置','Settings')}">${icon('settings')}</button>`;
     nav.setAttribute('aria-label',t('主導覽','主导航','Main'));
     nav.innerHTML = text.map((label,i) => `<button data-tab="${i}" ${i===active?'aria-current="page"':''}>
-      ${icon(['home','champ','aug','draft','star'][i],24)}<span>${label}</span></button>`).join('');
+      ${icon(['home','champ','aug','destiny','star'][i],24)}<span>${label}</span></button>`).join('');
   }
   function home(root) {
     const shifts = data.patchChanges;
@@ -244,18 +247,21 @@
     const heroName = esc(name('champ',id));
     root.innerHTML = `<div class="home">
       <section class="spotlight">
+        <div class="hero-top">
         <button class="cover" data-do="open" ${attrs('champ',id)}>
           <img class="art" src="${asset(art)}" alt="" draggable="false">
-          <span class="eyebrow">${t(`${label}第 ${feature+1} 名`,`${label}第 ${feature+1} 名`,`${label} #${feature+1}`)}<i></i>${segment ? esc(shifts.baselinePatch)+' → ' : ''}${esc(data.patch_prefix)}</span>
+          <span class="eyebrow">${t(`${label}第 ${feature+1} 名`,`${label}第 ${feature+1} 名`,`${label} #${feature+1}`)}${segment?' · '+esc(window.mobilePatch.displayPatch(shifts.baselinePatch))+' → '+esc(patchNumber()):''}</span>
           <span class="hero-name">${heroName}</span>
-          <span class="hero-rate">${pct(hero.wr)} <small>${segment ? changeText(id) : wr()}</small></span>
+          <span class="hero-rate">${pct(hero.wr)}${segment ? `<small>${changeText(id)}</small>` : ''}</span>
           <span class="go">${t('英雄攻略','英雄攻略','Champion guide')} ${icon('arrow',18)}</span>
         </button>
+        <button class="patch-link" data-do="notes">${patchLabel()} ${esc(patchNumber())} ${icon('chevron',14)}</button>
+        </div>
         <div class="leaders">
           <div class="switcher">${labels.map((text,i)=>`<button data-segment="${i}" aria-pressed="${segment===i}" ${groups[i].length?'':'disabled'}>${text}</button>`).join('')}
             <button data-tab="1">${t('英雄榜','英雄榜','All')} ${icon('chevron',15)}</button></div>
           <div class="picks">${choices.map((key,i)=>`<button data-feature="${i}" ${attrs('champ',key)} aria-pressed="${key===id}" aria-label="${esc(name('champ',key))} ${segment ? changeText(key) : pct(data.champs[key].wr)}">
-            ${img('champ',key,40)}<b>${segment ? change(key) : pct(data.champs[key].wr)}</b></button>`).join('')}</div>
+            <span class="pick-face">${img('champ',key,48)}</span><b>${segment ? change(key) : pct(data.champs[key].wr)}</b></button>`).join('')}</div>
         </div>
       </section>
       <div class="section-title"><h2>${t('推薦增幅','推荐强化','Best augments')}</h2>
@@ -324,11 +330,13 @@
     return keys.map(key=>key.split(':')).filter(([k,id])=>entry(k,id)).map(([k,id])=>row(k,id)).join('');
   }
   function collection(root) {
-    root.innerHTML = `<div class="collection"><h2>${t('我的收藏','我的收藏','Favorites')}</h2>
+    root.innerHTML = `<div class="collection">
+      <button class="draft-link" data-do="draft">${icon('draft')}${t('組隊試算','组队试算','Draft team')}${icon('chevron',17)}</button>
+      <h2>${t('我的收藏','我的收藏','Favorites')}</h2>
       ${records([...saved]) || `<div class="empty">${icon('star',32)}${t('長按英雄或增幅，加入收藏','长按英雄或强化，加入收藏','Hold a champion or augment to save it')}<button data-tab="1">${t('瀏覽英雄','浏览英雄','Browse champions')} ${icon('arrow',18)}</button></div>`}
       ${recent.length ? `<h2>${t('最近看過','最近看过','Recent')}</h2>${records(recent)}`:''}</div>`;
   }
-  const views = [home,root=>board(root,'champ'),root=>board(root,'aug'),root=>Draft.render(root,ui()),collection];
+  const views = [home,root=>board(root,'champ'),root=>board(root,'aug'),root=>Destiny.render(root,ui()),collection];
   function prepare(n) {
     const page=pages.children[n];
     if (page.firstChild) return page;
@@ -395,27 +403,43 @@
   function animate(node, from, to) {
     if (!reduced.matches) node.animate([{transform:from},{transform:to}],{duration:190,easing:'cubic-bezier(.2,.8,.25,1)'});
   }
+  function renderLayer(node,key) {
+    const root=$('.details',node);
+    if (key==='notes:patch') {
+      window.mobilePatch.render(root,ui());
+    } else if (key==='draft:team') {
+      const content=document.createElement('div');
+      root.replaceChildren(content);
+      Draft.render(content,ui());
+    } else {
+      const [kind,id]=key.split(':');
+      Detail.render(root,kind,id,ui());
+    }
+  }
   function openDetail(kind,id) {
-    if (busy || !entry(kind,id)) return;
+    const tool=kind==='draft' || kind==='notes';
+    if (busy || (!tool && !entry(kind,id))) return;
     const key=kind+':'+id;
     const replace=panel.open;
     if (replace) hideSheet();
     if (layers.at(-1)?.key===key) {if(replace)history.back();return;}
     const node = document.createElement('section');
     node.className='layer';
-    const heading = kind==='champ'?t('英雄攻略','英雄攻略','Champion guide'):t('增幅詳情','强化详情','Augment details');
+    const heading = kind==='notes'?patchLabel()+' '+patchNumber():kind==='draft'?t('組隊試算','组队试算','Draft team'):kind==='champ'?t('英雄攻略','英雄攻略','Champion guide'):t('增幅詳情','强化详情','Augment details');
     node.innerHTML=`<header><button class="square" data-do="back" aria-label="${t('返回','返回','Back')}">${icon('back',24)}</button>
-      <h1>${heading}</h1><button class="square" data-star="${key}">${icon('star',23)}</button></header><div class="scroll details"></div>`;
+      <h1>${heading}</h1>${tool?'<span class="square"></span>':`<button class="square" data-star="${key}">${icon('star',23)}</button>`}</header><div class="scroll details"></div>`;
     const origin=document.activeElement;
     origin.blur();
     top().inert=true;
     stack.append(node);
     layers.push({key,node,origin});
     if (!replace) push();
-    recent=[key,...recent.filter(k=>k!==key)].slice(0,12);
-    save('recent',recent);
-    updateStars();
-    Detail.render($('.details',node),kind,id,ui());
+    if (!tool) {
+      recent=[key,...recent.filter(k=>k!==key)].slice(0,12);
+      save('recent',recent);
+      updateStars();
+    }
+    renderLayer(node,key);
     $('button',node).focus({preventScroll:true});
     animate(node,'translateX(26%)','none');
   }
@@ -473,6 +497,22 @@
   });
   history.replaceState({mobile:0},'');
   let updateAvailable=false;
+  let registration;
+  const idleHome=()=>!panel.open && !layers.length && active===0 && !busy;
+  function notifyUpdate() {
+    if (updateAvailable) return;
+    offerUpdate();
+    toast(t('新版已就緒，可從設定重新載入','新版已就绪，可从设置重新加载','Update ready. Reload from Settings.'));
+  }
+  function releaseReady(worker) {
+    if (!navigator.serviceWorker.controller || !worker) return;
+    if (idleHome()) worker.postMessage('activate-update');
+    else notifyUpdate();
+  }
+  function checkRelease() {
+    if (registration?.waiting) releaseReady(registration.waiting);
+    else if (registration && !registration.installing) registration.update().catch(()=>{});
+  }
   const reloadLabel=()=>t('更新並重新載入','更新并重新加载','Update and reload');
   function offerUpdate() {
     updateAvailable=true;
@@ -483,28 +523,21 @@
     const appleInstall=hosted && !ios && !navigator.standalone &&
       (/iPhone|iPad/.test(navigator.userAgent) || navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
     const options = (group,now,pairs) => `<div class="options">${pairs.map(([key,label])=>`<button data-${group}="${key}" aria-pressed="${now===key}">${label}</button>`).join('')}</div>`;
-    const hints = [
-      ...(live ? [[t('頂端下拉','顶部下拉','Pull down'),t('更新資料','更新数据','Refresh data')]] : []),
-      [t('左右滑','左右滑','Swipe left / right'),t('切換分頁','切换分页','Switch tabs')],
-      [t('長按','长按','Hold'),t('收藏英雄或增幅','收藏英雄或强化','Save a favorite')],
-      [t('首頁向右滑','首页向右滑','Swipe right on Home'),t('開啟設定','打开设置','Settings')],
-      [t('詳情向右滑','详情向右滑','Swipe right in details'),t('返回','返回','Back')],
-      [t('底部往上滑','底部上滑','Swipe up from tabs'),t('快速搜尋','快速搜索','Quick search')]
-    ];
     const links = [
-      ['changes/',t('版本變動','版本变动','Patch changes')],['wrapped/',t('個人戰績','个人战绩','My stats')],
+      ['wrapped/',t('個人戰績','个人战绩','My stats')],
       ['column/',t('攻略專欄','攻略专栏','Guides')],['',t('完整網站','完整网站','Full site')]
     ];
     const prefix = t('','zh-cn/','en/');
     return `<div class="settings">
+      <button class="draft-link notes-link" data-do="notes">${patchLabel()} ${esc(patchNumber())} ${icon('chevron',18)}</button>
       ${options('theme',theme,[['dark',t('深色','深色','Dark')],['light',t('淺色','浅色','Light')]])}
       ${options('lang',lang,[['tw','繁中'],['cn','简中'],['en','English']])}
       ${appleInstall?`<h3>${t('加入主畫面','添加到主屏幕','Add to Home Screen')}</h3>
         <p>${t('在 Safari 點「分享」→「加入主畫面」，開啟「打開為網頁 App」後點「加入」。','在 Safari 点“分享”→“添加到主屏幕”，开启“作为网页 App 打开”后点“添加”。','In Safari, tap Share → Add to Home Screen. Turn on Open as Web App, then tap Add.')}</p>`:''}
-      <h3>${t('手勢','手势','Gestures')}</h3>${hints.map(([a,b])=>`<p>${a}<span>${b}</span></p>`).join('')}
       <h3>${t('更多','更多','More')}</h3>
+      <button class="draft-link" data-do="draft">${t('組隊試算','组队试算','Draft team')}${icon('chevron',17)}</button>
       ${links.map(([path,label])=>`<a href="https://arammeta.com/${path==='wrapped/'?'':prefix}${path}" target="_blank" rel="noopener noreferrer">${label}${icon('external',18)}</a>`).join('')}
-      <p class="edition">Mayhem · ${esc(data.patch_prefix)}<span>${esc(data.detailVersion.slice(0,8).replace(/(\d{4})(\d{2})(\d{2})/,'$1/$2/$3'))}</span></p>
+      <p class="edition">Mayhem · ${esc(patchNumber())}<span>${esc(data.detailVersion.slice(0,8).replace(/(\d{4})(\d{2})(\d{2})/,'$1/$2/$3'))}</span></p>
       ${live?`<button data-do="refresh">${t('更新資料','更新数据','Refresh data')}</button>
         ${hosted?`<button data-do="reload" ${updateAvailable?'':'hidden'}>${reloadLabel()}</button>`:''}
         ${data!==window.bundled.data?`<button data-do="offline">${t('切回離線資料','切回离线数据','Use offline data')}</button>`:''}
@@ -516,31 +549,48 @@
     button.disabled=true;
     const status=panel.contains(button) && $('[role="status"]',panel);
     if (status) status.textContent=t('更新中…','更新中…','Updating…');
-    const reload=()=>location.reload();
+    let done=false;
+    const reload=()=>{
+      if (done) return;
+      done=true;
+      clearTimeout(timeout);
+      location.reload();
+    };
     const failed=()=>{
+      if (done) return;
+      if (initialController !== navigator.serviceWorker.controller) return reload();
+      done=true;
+      clearTimeout(timeout);
       navigator.serviceWorker.removeEventListener('controllerchange',reload);
       button.disabled=false;
       const msg=t('新版尚未就緒，請稍後重試','新版尚未就绪，请稍后重试','Update not ready. Try again shortly.');
       if (status) status.textContent=msg;
       else toast(msg);
     };
+    const timeout=setTimeout(failed,30000);
+    navigator.serviceWorker.addEventListener('controllerchange',reload,{once:true});
     try {
-      const registration=await navigator.serviceWorker.getRegistration();
-      if (!registration.waiting && !registration.installing) await registration.update();
-      const worker=registration.waiting || registration.installing;
-      if (!worker) return failed();
-      const timeout=setTimeout(failed,20000);
-      navigator.serviceWorker.addEventListener('controllerchange',reload,{once:true});
-      worker.addEventListener('statechange',()=>{
-        if (worker.state==='activated' || worker.state==='redundant') clearTimeout(timeout);
+      const reg=await navigator.serviceWorker.getRegistration();
+      if (!reg.waiting && !reg.installing) await reg.update();
+      if (initialController !== navigator.serviceWorker.controller) return reload();
+      const worker=reg.waiting || reg.installing;
+      if (!worker) {
+        if (reg.active?.state!=='activating') failed();
+        return;
+      }
+      const activate=()=>{
+        if (done) return;
+        if (worker.state==='installed') worker.postMessage('activate-update');
         if (worker.state==='redundant') failed();
-      });
-      worker.postMessage('activate-update');
+      };
+      worker.addEventListener('statechange',activate);
+      activate();
     } catch { failed(); }
   }
   let refreshing=false;
   async function refresh(button,auto=false) {
     if (refreshing) return;
+    if (!auto && button?.dataset.do!=='offline') checkRelease();
     if (!live) {
       toast(t('離線預覽，使用隨附資料','离线预览，使用随附数据','Offline preview · bundled data'));
       return;
@@ -565,7 +615,7 @@
           (!button && panel.open) || (auto && document.activeElement?.matches('input')) || busy) return;
       if ((!button || settings) && next.detailVersion===original.detailVersion) {
         session.checked=Date.now();
-        report(t('已是最新版本','已是最新版本','Up to date'));
+        report(t('資料已是最新','数据已是最新','Data is up to date'));
         return;
       }
       if (!next.draftModel || !next.patchChanges || typeof next.detailVersion!=='string' ||
@@ -585,10 +635,7 @@
       redraw();
       pages.children[active].scrollTop=scroll;
       if (settings) back();
-      else for (const {node,key} of layers) {
-        const [kind,id]=key.split(':');
-        Detail.render($('.details',node),kind,id,ui());
-      }
+      else for (const {node,key} of layers) renderLayer(node,key);
       if (!auto) toast(offline?t('已切回離線資料','已切回离线数据','Using offline data'):t('已更新','已更新','Updated'));
       if (!auto && ios) ios.postMessage({action:'haptic',style:'success'});
     } catch (error) {
@@ -708,7 +755,7 @@
       if (d.lang) {lang=d.lang;save('lang',lang);redraw();}
       if (d.theme) {theme=d.theme;save('theme',theme);setTheme();}
       fillSheet('settings');
-      $(d.lang?`[data-lang="${lang}"]`:`[data-theme="${theme}"]`,panel)?.focus();
+      if (e.detail===0) $(d.lang?`[data-lang="${lang}"]`:`[data-theme="${theme}"]`,panel)?.focus();
       return;
     }
     if (d.star) {if(panel.open)back();toggle(d.star);return;}
@@ -717,6 +764,8 @@
       case 'settings': case 'search':show(d.do);break;
       case 'back':back();break;
       case 'offline':case 'refresh':refresh(button);break;
+      case 'notes':openDetail('notes','patch');break;
+      case 'draft':openDetail('draft','team');break;
       case 'reload':reloadApp(button);break;
       case 'clear': {
         const input=$('input',button.parentNode);
@@ -755,16 +804,26 @@
     }
   });
   if (!android && location.protocol==='https:' && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').then(registration=>{
-      const watch=()=>{
-        const worker=registration.installing;
-        worker?.addEventListener('statechange',()=>{
-          if (worker.state==='installed' && navigator.serviceWorker.controller) offerUpdate();
+    let controller=navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      const previous=controller;
+      controller=navigator.serviceWorker.controller;
+      if (!previous || !controller) return;
+      if (idleHome()) return location.reload();
+      notifyUpdate();
+    });
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(value=>{
+      registration=value;
+      const observe=()=>{
+        const worker=value.installing;
+        if (worker) worker.addEventListener('statechange',()=>{
+          if (worker.state==='installed') releaseReady(worker);
         });
       };
-      if (registration.waiting) offerUpdate();
-      watch();
-      registration.addEventListener('updatefound',watch);
+      value.addEventListener('updatefound',observe);
+      observe();
+      releaseReady(value.waiting);
     }).catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if (!document.hidden) checkRelease();});
   }
 })();

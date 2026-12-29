@@ -1,0 +1,135 @@
+.wd {
+  --wd-gap: clamp(8px, 2.8vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+.wd .board-tools {gap: 8px}
+.wd .portrait.item {border-radius: 7px}
+.wd .wd-aug {border-radius: 12px}
+.wd .wd-aug img {background: var(--augment-icon-surface)}
+.wd .wd-switch {padding: 4px 0 0; gap: 12px}
+.wd .wd-switch button {flex: 1; gap: 6px; font-size: 15px; padding: 0}
+.wd-switch span {font-size: 13px; font-weight: 500}
+.wd-help {font-size: 13px; color: var(--muted)}
+.wd-help summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  list-style: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.wd-help summary::-webkit-details-marker {display: none}
+.wd-help summary svg {transform: rotate(90deg)}
+.wd-help[open] summary svg {transform: rotate(-90deg)}
+.wd-help p {padding: 0 0 16px; line-height: 1.65}
+
+.wd-heading, .wd-item, .wd-person, .wd-choice {display: flex; align-items: center; gap: 8px; min-width: 0}
+.wd-heading {gap: var(--wd-gap)}
+.wd-heading h2, .wd-heading div {flex: 1; min-width: 0; overflow-wrap: anywhere}
+.wd-heading h2 {font-size: 17px; letter-spacing: -.01em}
+.wd-heading small, .wd-person small, .wd-choice small, .wd-champ small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.wd-group {padding: 14px 0; border-top: 1px solid var(--line)}
+.wd-group:first-child {padding-top: 3px; border: 0}
+.wd-group .wd-heading {min-height: 36px; margin-bottom: 10px}
+.wd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  grid-auto-flow: row dense;
+  gap: 9px 2px;
+  margin-inline: -4px;
+}
+.wd-champ {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.wd-champ span {max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.wd-face {display: grid; border-radius: 50%; margin-bottom: 3px; line-height: 0}
+.wd-champ b {font-size: 15px; font-weight: 650}
+.wd-champ[aria-expanded=true] {background: var(--surface)}
+.wd-champ[aria-expanded=true] .wd-face {outline: 2px solid var(--accent)}
+.wd-champ:focus {outline: none}
+.wd-champ:focus-visible .wd-face {outline: 2px solid var(--accent); outline-offset: 2px}
+.wd-down {color: var(--negative)}
+.wd-up {color: var(--positive)}
+
+.wd-trap-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 14px 84px;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.wd-key {padding: 2px 0 10px}
+.wd-key span:not(:first-child) {text-align: center}
+button.wd-trap-row {padding: 11px 0; min-height: 68px}
+.wd-trap-row[aria-expanded=true] {border-color: var(--accent)}
+.wd-person {font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere}
+.wd-choice {gap: 5px; justify-content: center; text-align: right}
+.wd-choice b {font-size: 15px; font-weight: 650; color: var(--ink)}
+.wd-choice:last-child b, .wd-key span:last-child {color: var(--accent)}
+
+.wd-compare {
+  grid-column: 1 / -1;
+  min-width: 0;
+  background: var(--surface);
+  border-radius: 16px;
+  margin-bottom: 10px;
+  padding: 12px var(--wd-gap) 3px;
+}
+.wd-compare .wd-heading {padding: 0 2px 10px}
+.wd-compare .wd-heading h3 {font-size: 17px}
+.wd-compare .square {margin-right: -6px; color: var(--muted)}
+.wd-compare p {color: var(--muted); font-size: 14px; padding: 4px 0 12px}
+.wd-compare table {border-collapse: collapse; width: 100%; table-layout: fixed; text-align: right; font-size: 15px}
+.wd-compare th, .wd-compare td {padding: 10px 0; border-bottom: 1px solid var(--line); font-weight: 500}
+.wd-compare th:first-child {text-align: left}
+.wd-compare thead th {font-size: 13px; font-weight: 400; color: var(--muted); padding: 5px 0 7px}
+.wd-compare thead th:not(:first-child) {width: clamp(56px, 16vw, 70px)}
+.wd-compare td:last-child {font-weight: 700}
+.wd-item {overflow-wrap: anywhere; line-height: 1.35}
+.wd-item small {display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px}
+.wd-rec th, .wd-rec small {color: var(--accent)}
+.wd-rec img {outline: 1px solid var(--accent); outline-offset: 1px}
+.wd-next {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px var(--wd-gap);
+  font-size: 13px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wd-next b {grid-column: 1 / -1; color: var(--muted); font-weight: 500}
+.wd-guide {width: 100%; min-height: 48px; font-size: 15px; font-weight: 600; color: var(--accent)}
+
+@media (max-width: 359px) {
+  .wd .wd-switch {gap: 3px}
+  .wd .wd-switch button {font-size: 14px; gap: 4px}
+  .wd-trap-row {grid-template-columns: minmax(0, 1fr) 78px 14px 78px; gap: 4px}
+  .wd-choice {gap: 3px}
+  .wd-person {gap: 5px; font-size: 13px}
+  .wd-person img {width: 36px; height: 36px}
+  .wd-compare table {font-size: 14px}
+  .wd-item {gap: 6px}
+}
+@media (max-width: 389px) {
+  .wd:lang(en) .wd-person {align-items: flex-start; flex-direction: column; gap: 4px}
+}
+@media (max-height: 420px) {
+  .wd .board-head {position: static}
+}

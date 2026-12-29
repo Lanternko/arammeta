@@ -160,7 +160,7 @@
     function overviewItem(item, core = false) {
       const label = esc(itemName(item.id));
       return `<button type="button" data-item="${esc(item.id)}" aria-expanded="false"
-        ${core ? `class="d-core" aria-label="${label} · ${t('核心', '核心', 'Core')}"` : ''}>
+        ${core ? `aria-label="${label} · ${t('核心', '核心', 'Core')}"` : ''}>
         ${img('item', item.id, 48)}<span>${label}</span></button>`;
     }
 
@@ -175,25 +175,20 @@
         completion.some(item => item.id === boot.id);
       const items = complete ? completion.filter(item => item.id !== boot.id) : core.items;
       const title = complete ? t('推薦出裝', '推荐出装', 'Recommended build') : t('推薦核心', '推荐核心', 'Recommended core');
-      const count = t(`核心 ${ids.size} 件`, `核心 ${ids.size} 件`, `${ids.size}-item core`);
-      const spells = (detail.spells?.top?.[0]?.items || []).map(spell =>
-        `<span>${img('spell', spell.id, 26)}${esc(t(spell.name_zh, simplify(spell.name_zh), spell.name_en))}</span>`
+      const equipment = boot && !items.some(item => item.id === boot.id) ? [...items, boot] : items;
+      const pair = detail.spells?.top?.[0];
+      const spells = (pair?.items || []).map(spell =>
+        `<span>${img('spell', spell.id, 46)}${esc(t(spell.name_zh, simplify(spell.name_zh), spell.name_en))}</span>`
       ).join('');
-      const estimate = core.g > 0 && Number.isFinite(core.wr) ?
-        `<button type="button" class="d-estimate" aria-expanded="false">
-          <span>${t('預估勝率', '预估胜率', 'Est. win rate')}${icon('chevron', 15)}</span>
-          <strong>${number(core.wr)}</strong></button>` : '';
-      return `${items.length ? `<div class="d-kit">
-          <h3>${title}<small>${count}</small></h3>
-          <div class="d-pieces">${items.map(item => overviewItem(item, ids.has(item.id))).join('')}</div>
+      const spellRate = pair?.g > 0 && Number.isFinite(pair.wr) ?
+        `<div class="d-spell-rate"><h3>${win}</h3><strong>${number(pair.wr)}</strong></div>` : '';
+      return `${equipment.length ? `<div class="d-kit">
+          <h3>${title}</h3>
+          <div class="d-pieces">${equipment.map(item => overviewItem(item, ids.has(item.id))).join('')}</div>
           <div class="d-note"></div></div>` : ''}
-        <div class="d-kit">
-          <div class="d-utilities">
-            <div><h3>${t('鞋子', '鞋子', 'Boots')}</h3>${boot ? overviewItem(boot) : '—'}</div>
+        <div class="d-kit d-utilities">
             <div><h3>${t('召喚師技能', '召唤师技能', 'Summoner spells')}</h3><div class="d-spells">${spells || '—'}</div></div>
-            ${estimate}
-          </div>
-          <div class="d-note"></div>
+            ${spellRate}
         </div>`;
     }
 
@@ -243,32 +238,108 @@
       const note = kit.querySelector('.d-note');
       if (previous === button) return note.replaceChildren();
       button.setAttribute('aria-expanded', 'true');
-      note.innerHTML = button.dataset.item ? itemInfo(button.dataset.item) :
-        '<div class="d-info">' + t(
-          '依核心組合的歷史勝率平滑估計，不含後續裝備與鞋子。推薦搭配不代表實際購買順序。',
-          '依据核心组合的历史胜率平滑估计，不含后续装备与鞋子。推荐搭配不代表实际购买顺序。',
-          'Smoothed historical win rate for the core only. It excludes boots and later items. The suggested build does not show purchase order.'
-        ) + '</div>';
+      note.innerHTML = itemInfo(button.dataset.item);
     }
 
-    function itemRow(row) {
-      const items = row.items.map(item => item.id);
-      const labels = items.map(item => '<span class="d-identity">' +
-        img('item', String(item), items.length === 1 ? 40 : 32) +
-        '<span>' + esc(itemName(item)) + '</span></span>').join('');
-      return '<details><summary class="d-row"><span class="d-build">' + labels +
-        '</span>' + stats(row, false) + icon('chevron', 16) + '</summary>' +
-        items.map(itemInfo).join('') + '</details>';
+    function itemRow(row, item = row.items[0], badge = '') {
+      const label = esc(itemName(item.id)) + (badge ? '<small>' + badge + '</small>' : '');
+      const lift = Number.isFinite(row.lift) ? '<p class="d-item-lift">' +
+        t('相較英雄平均勝率', '相比英雄平均胜率', 'Win rate vs. champion average') + ' ' +
+        (row.lift > 0 ? '+' : '') + (row.lift * 100).toFixed(1) + t(' 個百分點', ' 个百分点', ' pp') + '</p>' : '';
+      return '<details><summary class="d-row"><span class="d-identity">' +
+        img('item', item.id, row.items ? 40 : 34) + '<span>' + label + '</span></span>' +
+        stats(row, false) + icon('chevron', 16) + '</summary>' + lift + itemInfo(item.id) + '</details>';
+    }
+
+    function itemStrip(title, items) {
+      return `<div class="d-kit d-extras"><h4>${title}</h4><div>
+        ${items.map(item => `<button type="button" data-item="${esc(item.id)}" aria-expanded="false"
+          aria-label="${esc(itemName(item.id))}">${img('item', item.id, 36)}</button>`).join('')}
+        </div><div class="d-note"></div></div>`;
+    }
+
+    // An option's stats belong to precisely core + option. When the selected
+    // pair contains the option, the missing core item completes that same trio.
+    // Neither the lane badge nor a purchase order carries over to that item.
+    function followUps(pair, groups) {
+      const ids = new Set(pair.map(item => item.id));
+      const chosen = item => ids.has(item.id);
+      const direct = [], other = [], tail = [];
+      let example;
+      for (const group of groups) {
+        const missing = group.core.filter(item => !chosen(item));
+        // The boot is estimated separately for the quick core. Only the
+        // non-boot chain is supported by completionGames as a single set.
+        if (group.completionGames > 0 && (!example || !missing.length)) {
+          const build = (group.completion || []).filter(item => item.id !== group.completionBoot);
+          if (build.length > 2 && pair.every(i => build.some(j => j.id === i.id))) example = build;
+        }
+        if (missing.length === 2) continue;
+        for (const option of group.options || []) {
+          if (!missing.length) direct.push({ option, item: option });
+          else if (chosen(option)) other.push({ option, item: missing[0] });
+        }
+        for (const item of group.tail || []) {
+          if (!missing.length) tail.push(item);
+          else if (chosen(item)) tail.push(missing[0]);
+        }
+      }
+      const lanes = {
+        popular: t('最常出', '最常出', 'Most picked'),
+        winrate: t('高勝率', '高胜率', 'High win rate'),
+        combined: t('綜合', '综合', 'Balanced'),
+      };
+      const options = (title, rows) => rows.length ? headings(title, pick) +
+        rows.map(({ option, item }) => itemRow(option, item, item === option ? lanes[option.lane] : '')).join('') : '';
+      const content = options(t('後續裝備', '后续装备', 'Follow-ups'), direct) +
+        options(t('三件搭配', '三件搭配', 'Item trios'), other) +
+        (direct.length || other.length ? '<p>' + t(
+          '選用率以這名英雄的對局為分母。勝率為該路線三件搭配的平滑估計，裝備不分先後。',
+          '选用率以这名英雄的对局为分母。胜率为该路线三件搭配的平滑估计，装备不分先后。',
+          'Pick rate is a share of all games on this champion. Win rate is smoothed for each trio on its build path. Order may vary.'
+        ) + '</p>' : tail.length || example ? '<p>' + t(
+          '目前只有配裝範例，尚無三件搭配勝率。', '目前只有配装示例，暂无三件搭配胜率。', 'Examples only. No win rates for these trios yet.'
+        ) + '</p>' : '') +
+        (tail.length ? itemStrip(t('其他常見搭配', '其他常见搭配', 'Also common'), tail) : '') +
+        (example ? itemStrip(t('配裝實例', '配装实例', 'Example build'), example) : '');
+      return '<div class="d-follow">' + (content || '<p>' + t(
+        '這兩件尚無後續搭配資料。', '这两件暂无后续搭配数据。', 'No follow-up data for this pair yet.'
+      ) + '</p>') + '</div>';
+    }
+
+    function pairRow(row, groups) {
+      const items = row.core || row.items;
+      const labels = items.map(item => `<span class="d-identity">
+        <button type="button" data-pair-item="${esc(item.id)}" aria-expanded="false"
+          aria-label="${esc(itemName(item.id))}">${img('item', item.id, 36)}</button>
+        <span>${esc(itemName(item.id))}</span></span>`).join('');
+      return `<details class="d-pair"><summary class="d-row"><span class="d-build">${labels}</span>
+        ${stats(row, false)}${icon('chevron', 16)}</summary><div class="d-pair-note"></div>
+        ${followUps(items, groups)}</details>`;
+    }
+
+    function spellRow(row) {
+      const labels = row.items.map(spell => `<span class="d-identity">${img('spell', spell.id, 32)}
+        <span>${esc(t(spell.name_zh, simplify(spell.name_zh), spell.name_en))}</span></span>`).join('');
+      return `<div class="d-row d-spell-pair"><span class="d-build">${labels}</span>${stats(row, false)}</div>`;
     }
 
     function equipment() {
+      const routes = (detail.itemClusters?.groups || []).filter(group => group.core?.length === 2);
       const groups = [
-        [t('前兩件', '前两件', 'First two'), firstTwo(detail.items?.top || [])],
+        [t('前兩件', '前两件', 'First two'), firstTwo(detail.items?.top || []), row => pairRow(row, routes)],
+        [t('核心比較', '核心比较', 'Compare'), routes, group => pairRow(group, [group]), t(
+          '前兩件依裝備欄順序統計，這裡按推估的起手核心分組。',
+          '前两件按装备栏顺序统计，这里按推测的起手核心分组。',
+          'First two uses inventory slots. Compare groups builds by their likely opening items.'
+        )],
         [t('鞋子', '鞋子', 'Boots'), (detail.boots?.top || []).slice(0, 4)],
+        [t('召喚師技能', '召唤师技能', 'Summoner spells'), (detail.spells?.top || []).slice(0, 5), spellRow],
         [t('單件裝備', '单件装备', 'Single items'), detail.singleItems?.top || []],
       ];
-      return groups.map(([title, rows]) =>
-        rows.length ? headings(title, pick) + rows.map(itemRow).join('') : ''
+      return groups.map(([title, rows, renderRow = itemRow, note]) =>
+        rows.length ? headings(title, pick) + (note ? '<p class="d-compare-note">' + note + '</p>' : '') +
+          rows.map(row => renderRow(row)).join('') : ''
       ).join('') || empty;
     }
 
@@ -297,12 +368,31 @@
       else panel.innerHTML = champion ? equipment() : champions();
     }
 
+    page.addEventListener('toggle', ({target}) => {
+      if (target.open || !target.matches('.d-pair')) return;
+      target.querySelector('[data-pair-item][aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
+      target.querySelector('.d-pair-note').replaceChildren();
+    }, true);
+
     page.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
       const { kind: nextKind, id: nextId, control, value } = button.dataset;
       if (nextKind) return ui.open(nextKind, nextId);
-      if (button.matches('[data-item], .d-estimate')) return toggleInfo(button);
+      if (button.hasAttribute('data-pair-item')) {
+        event.preventDefault();
+        const pair = button.closest('.d-pair');
+        const wasOpen = pair.open;
+        pair.open = true;
+        const previous = pair.querySelector('[data-pair-item][aria-expanded="true"]');
+        previous?.setAttribute('aria-expanded', 'false');
+        const note = pair.querySelector('.d-pair-note');
+        if (wasOpen && previous === button) return note.replaceChildren();
+        button.setAttribute('aria-expanded', 'true');
+        note.innerHTML = itemInfo(button.dataset.pairItem);
+        return;
+      }
+      if (button.matches('[data-item]')) return toggleInfo(button);
       if (button.hasAttribute('data-retry')) return load();
       if (!control || state[control] === value) return;
       if (control === 'tab') {

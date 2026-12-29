@@ -37,6 +37,12 @@ window.attachGestures = function(api) {
       arriving.classList.remove('moving');
       settle(leaving,(commit?dir:-dir)*size,0,()=>leaving.classList.remove('moving'));
       settle(arriving);
+    } else if (mode==='tabs') {
+      if (commit) {
+        n.click();
+        move(current,-dir*size*.18);
+      }
+      settle(current);
     } else if (mode==='back') {
       if (commit) api.back();
       else settle(current);
@@ -87,8 +93,17 @@ window.attachGestures = function(api) {
       } else if (!horizontal || d.grip) {
         drag=null;return;
       } else if (api.inDetail()) {
-        if (dx<0) {drag=null;return;}
-        d.mode='back';d.current=api.top();
+        const layer=api.top();
+        const tab=layer.querySelector('.d-tab button[aria-pressed="true"]');
+        if (tab && (dx<0 || d.x>56)) {
+          d.n=dx<0 ? tab.nextElementSibling : tab.previousElementSibling;
+          if (!d.n) {drag=null;return;}
+          d.mode='tabs';d.dir=Math.sign(dx);
+          d.current=layer.querySelector('.d-panel');
+        } else {
+          if (dx<0) {drag=null;return;}
+          d.mode='back';d.current=layer;
+        }
         d.current.getAnimations().forEach(a=>a.cancel());
       } else if (dx>0 && (api.active()===0 || d.x<56)) {
         d.mode='settings';d.side=true;api.start('settings');
@@ -115,7 +130,7 @@ window.attachGestures = function(api) {
         return;
       }
     }
-    const raw=d.mode==='page'?dx*d.dir:d.mode==='back'?dx:
+    const raw=d.mode==='page'||d.mode==='tabs'?dx*d.dir:d.mode==='back'?dx:
       (d.side?dx:-dy)*(d.mode==='dismiss'?-1:1);
     const now=performance.now(), progress=Math.min(d.size,Math.max(0,raw));
     d.velocity=(progress-d.progress)/Math.max(1,now-d.when);
@@ -123,7 +138,8 @@ window.attachGestures = function(api) {
     if (d.mode==='page') {
       move(d.current,progress*d.dir);
       move(d.next,(progress-d.size)*d.dir);
-    } else if(d.mode==='back') move(d.current,progress);
+    } else if(d.mode==='tabs') move(d.current,progress*d.dir*.24);
+    else if(d.mode==='back') move(d.current,progress);
     else {
       const offset=d.mode==='dismiss'?progress:d.size-progress;
       move(panel,d.side?-offset:0,d.side?0:offset);
