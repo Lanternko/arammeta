@@ -12,16 +12,16 @@
 "key": "46a8428bef3a64cc"
 },
 "augments": {
-"hash": "abf918f98f",
-"key": "2b85e5594b3d3ad0"
+"hash": "552d2d34cb",
+"key": "c672e93eccb79c0f"
 },
 "augments-en": {
-"hash": "e64ac64223",
-"key": "a43832f9a3577bc3"
+"hash": "dd43be44e5",
+"key": "23436257bf03ece3"
 },
 "augments-zh-cn": {
-"hash": "0404134120",
-"key": "7b4cdbd0bbc10b63"
+"hash": "165987f5a2",
+"key": "d942c669569abf1b"
 },
 "champions": {
 "hash": "d4c3412a55",
@@ -156,15 +156,15 @@
 "key": "201e308f78f2cf50"
 },
 "pools": {
-"hash": "9c970a8feb",
-"key": "1cec44cb873956d9"
+"hash": "a5244d6067",
+"key": "0ecfe0e8e9d3b88f"
 },
 "pools-en": {
-"hash": "be29a8f97f",
-"key": "69e10e9b4fa1a9d2"
+"hash": "b3e073d1e4",
+"key": "ef1c319df36900b4"
 },
 "pools-zh-cn": {
-"hash": "d4a79e2cf9",
-"key": "4cb378c2121a3945"
+"hash": "ef8936c7e8",
+"key": "aface2f6545a6ad8"
 }
 }
